@@ -1,6 +1,6 @@
 export const cos201Course = {
   id: 'cos201',
-  code: 'UIL-COS 201',
+  code: 'COS 201',
   title: 'Computer Programming I',
   lecturers: 'Modules 1–5 (Paradigms, OOP & Java Programming)',
   driveUrl: 'https://drive.google.com/file/d/1eFDKS4IEaPamb_sdrs_XiAe8r6fAb8Gn/view?usp=drive_link',

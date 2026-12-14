@@ -325,7 +325,7 @@ export default function StudioHeader() {
               : scopedCourseId === 'ift211'
               ? 'UNILORIN • UIL-IFT 211 DIGITAL LOGIC DESIGN'
               : scopedCourseId === 'cos201'
-              ? 'UNILORIN • UIL-COS 201 COMPUTER PROGRAMMING I'
+              ? 'UNILORIN • COS 201 COMPUTER PROGRAMMING I'
               : 'UNILORIN • CBT EXAM PREP'}
           </span>
         </div>

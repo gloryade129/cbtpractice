@@ -245,8 +245,8 @@ export default function StudioFooter() {
             </div>
             <div className={styles.contactCell}>
               <span className={styles.cellLabel}>Course 03</span>
-              <Link href="/cos201" data-route-label="UIL-COS 201" className={styles.cellValue}>
-                UIL-COS 201: Programming I
+              <Link href="/cos201" data-route-label="COS 201" className={styles.cellValue}>
+                COS 201: Programming I
               </Link>
               <a
                 href="https://drive.google.com/file/d/1eFDKS4IEaPamb_sdrs_XiAe8r6fAb8Gn/view?usp=drive_link"
@@ -292,7 +292,7 @@ export default function StudioFooter() {
           <span>
             {scopedCourse
               ? `Unilorin CBT Prep • ${scopedCourse.code}`
-              : 'Unilorin CBT Prep Portal • UIL-MCM 201, UIL-IFT 211 & UIL-COS 201'}
+              : 'Unilorin CBT Prep Portal • UIL-MCM 201, UIL-IFT 211 & COS 201'}
           </span>
           <span>Good luck in your exams</span>
         </div>
