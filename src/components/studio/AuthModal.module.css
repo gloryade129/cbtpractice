@@ -1,0 +1,149 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(23, 23, 23, 0.56);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 480px;
+  background: #f2f2f0;
+  color: #171717;
+  border: 1px solid #b9b9b5;
+  padding: clamp(22px, 3vw, 32px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.closeBtn {
+  border: 1px solid #d8d8d5;
+  background: transparent;
+  color: #171717;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0 0 14px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tabRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid #b9b9b5;
+  background: #e5e5e2;
+}
+
+.tabBtn {
+  border: none;
+  background: transparent;
+  color: #858585;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabActive {
+  background: #171717;
+  color: #f2f2f0;
+}
+
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #202020;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldLabel {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b9b9b5;
+  background: #ffffff;
+  color: #171717;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.userCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #e5e5e2;
+  border: 1px solid #b9b9b5;
+}
+
+.userName {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.userEmail {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #858585;
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}

@@ -1,0 +1,172 @@
+.loadingWrap {
+  padding: calc(var(--page-top) + 40px) var(--gutter) 80px;
+}
+
+.loadingBox {
+  max-width: 520px;
+  padding: 24px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
+}
+
+.courseLandingPage {
+  padding: var(--page-top) var(--gutter) 72px;
+}
+
+.landingGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 440px);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .landingGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.heroHeadline {
+  margin: 0;
+  font-size: clamp(2.1rem, 0.5rem + 4vw, 3.85rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: #171717;
+}
+
+.courseSubTitle {
+  margin: 14px 0 8px;
+  font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+  font-weight: 600;
+  color: #171717;
+}
+
+.courseSummary {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.56;
+  color: #475569;
+  max-width: 60ch;
+}
+
+.howItWorks {
+  border-top: 1px solid var(--hair-strong);
+  padding-top: 18px;
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 620px) {
+  .stepsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stepBox {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  padding: 14px 16px;
+}
+
+.stepNum {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.stepBox strong {
+  display: block;
+  font-size: 14.5px;
+  margin-bottom: 4px;
+}
+
+.stepBox p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.landingLinks {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.authCard {
+  background: var(--surface);
+  border: 1px solid #171717;
+  padding: clamp(20px, 2.8vw, 28px);
+}
+
+.authBadge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f2f2f0;
+  background: #171717;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+
+/* Fallback generic gate */
+.gatePage {
+  padding: var(--page-top) var(--gutter) 72px;
+  display: flex;
+  justify-content: center;
+}
+
+.gateCard {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  border: 1px solid var(--hair-strong);
+  padding: clamp(22px, 3.5vw, 36px);
+}
+
+.topRow {
+  margin-bottom: 14px;
+}
+
+.stepPill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.desc {
+  margin: 0 0 22px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.formBox {
+  padding-top: 18px;
+  border-top: 1px solid var(--hair-strong);
+}

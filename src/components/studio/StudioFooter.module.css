@@ -1,0 +1,138 @@
+.footer {
+  background-color: var(--footer-stone);
+  color: #171717;
+  border-top: 1px solid rgba(23, 23, 23, 0.14);
+}
+
+.inner {
+  padding: clamp(36px, 5vw, 56px) var(--gutter) 28px;
+}
+
+.ctaLink {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 32px;
+  color: #171717 !important;
+}
+
+.ctaCopy {
+  transition: transform 240ms var(--ease-out);
+}
+
+.ctaLink:hover .ctaCopy {
+  transform: translateX(8px);
+}
+
+.ctaHeading {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 1rem + 4vw, 4rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  color: #171717;
+}
+
+.ctaSub {
+  margin: 0;
+  max-width: 460px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(23, 23, 23, 0.72);
+}
+
+.ctaArrowWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  flex-shrink: 0;
+}
+
+.ctaArrow {
+  width: clamp(60px, 9vw, 136px);
+  height: clamp(60px, 9vw, 136px);
+  color: #171717;
+  transition: transform 640ms var(--ease);
+}
+
+.ctaLink:hover .ctaArrow {
+  transform: translate(5px, -5px);
+}
+
+.contactsGrid {
+  padding: 22px 0;
+  border-top: 1px solid rgba(23, 23, 23, 0.16);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 24px;
+}
+
+@media (min-width: 860px) {
+  .contactsGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.contactCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (min-width: 860px) {
+  .contactCellLast {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+.cellLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(23, 23, 23, 0.56);
+}
+
+.cellValue {
+  width: fit-content;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #171717 !important;
+  border-bottom: 1px solid transparent;
+  transition: border-color 220ms var(--ease-out);
+}
+
+.cellValue:hover {
+  border-bottom-color: #171717;
+}
+
+.copyBtn {
+  width: fit-content;
+  border: 1px solid #171717;
+  background: #171717;
+  color: #f2f2f0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.bottomBar {
+  padding-top: 18px;
+  border-top: 1px solid rgba(23, 23, 23, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(23, 23, 23, 0.68);
+}

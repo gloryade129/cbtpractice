@@ -1,0 +1,390 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { Share2, Check, Lock, ArrowRight } from 'lucide-react';
+import { COURSE_LIST } from '@/data/courses';
+import { useCbt } from '@/context/CbtProvider';
+import { computeReadiness } from '@/lib/cbtUtils';
+import AuthForm from '@/components/studio/AuthForm';
+import FadeInSection from '@/components/studio/FadeInSection';
+import styles from './HomeClient.module.css';
+
+function computeNextStep(progress) {
+  const mcm = COURSE_LIST[0];
+  const ift = COURSE_LIST[1];
+  const mcmProg = progress?.[mcm.id] || {};
+  const iftProg = progress?.[ift.id] || {};
+
+  const nextMcmMod = mcm.modules.find((m) => (mcmProg.moduleBest?.[m.id] || 0) < mcm.masteryThreshold);
+  if (nextMcmMod) {
+    return {
+      stepTag: `UIL-MCM 201 • Module ${nextMcmMod.number} of ${mcm.modules.length}`,
+      title: `Read "${nextMcmMod.shortTitle || nextMcmMod.title}" & score 85%+ on the drill`,
+      ctaLabel: `Open Module ${nextMcmMod.number} Notes →`,
+      href: `/course/${mcm.id}/notes?mod=${nextMcmMod.id}`,
+      routeLabel: 'Study Notes',
+    };
+  }
+
+  const mcmBestMock = mcmProg.mockHistory?.length
+    ? Math.max(...mcmProg.mockHistory.map((h) => h.pct))
+    : 0;
+  if (mcmBestMock < mcm.masteryThreshold) {
+    return {
+      stepTag: 'UIL-MCM 201 • Final Step',
+      title: 'All 6 modules mastered! Take the 45-question UIL-MCM 201 Timed Mock.',
+      ctaLabel: 'Start MCM 201 Timed Mock →',
+      href: `/course/${mcm.id}/mock`,
+      routeLabel: 'Timed CBT Mock',
+    };
+  }
+
+  const nextIftMod = ift.modules.find((m) => (iftProg.moduleBest?.[m.id] || 0) < ift.masteryThreshold);
+  if (nextIftMod) {
+    return {
+      stepTag: `UIL-IFT 211 • Chapter ${nextIftMod.number} of ${ift.modules.length}`,
+      title: `MCM 201 Mastered! Next: Read "${nextIftMod.shortTitle || nextIftMod.title}"`,
+      ctaLabel: `Open Chapter ${nextIftMod.number} Notes →`,
+      href: `/course/${ift.id}/notes?mod=${nextIftMod.id}`,
+      routeLabel: 'Study Notes',
+    };
+  }
+
+  const iftBestMock = iftProg.mockHistory?.length
+    ? Math.max(...iftProg.mockHistory.map((h) => h.pct))
+    : 0;
+  if (iftBestMock < ift.masteryThreshold) {
+    return {
+      stepTag: 'UIL-IFT 211 • Final Step',
+      title: 'All 5 chapters mastered! Take the 45-question UIL-IFT 211 Timed Mock.',
+      ctaLabel: 'Start IFT 211 Timed Mock →',
+      href: `/course/${ift.id}/mock`,
+      routeLabel: 'Timed CBT Mock',
+    };
+  }
+
+  return {
+    stepTag: 'Both Courses Mastered (85%+)',
+    title: 'You cleared both mastery gates! Review weak spots or check the Coursemate Leaderboard.',
+    ctaLabel: 'View Coursemate Leaderboard →',
+    href: '/leaderboard',
+    routeLabel: 'Leaderboard',
+  };
+}
+
+export default function HomeClient() {
+  const { progress, user, authLoading } = useCbt();
+  const [copiedKey, setCopiedKey] = useState(null);
+
+  const copyCourseLink = async (key, path) => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${path}`);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2400);
+    } catch {
+      setCopiedKey(null);
+    }
+  };
+
+  const scrollToAuth = () => {
+    const el = document.getElementById('get-started-card');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const input = el.querySelector('input');
+      if (input) setTimeout(() => input.focus(), 350);
+    }
+  };
+
+  // Logged-in Guided Dashboard View
+  if (!authLoading && user) {
+    const firstName = (user.fullName || user.email || 'Scholar').split(' ')[0];
+    const nextStep = computeNextStep(progress);
+
+    return (
+      <div className={styles.page}>
+        <section className={styles.hero}>
+          <div className={styles.signedTopRow}>
+            <div>
+              <span className="sr-meta">Welcome back, {firstName} • Guided Exam Prep</span>
+              <h1 className={styles.signedHeadline}>Your CBT Study Roadmap</h1>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => copyCourseLink('mcm201', '/mcm201')}
+                className="btn-secondary"
+              >
+                {copiedKey === 'mcm201' ? <Check size={14} /> : <Share2 size={14} />}
+                <span>{copiedKey === 'mcm201' ? 'MCM 201 Link Copied' : 'Copy MCM 201 Link'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => copyCourseLink('ift211', '/ift211')}
+                className="btn-secondary"
+              >
+                {copiedKey === 'ift211' ? <Check size={14} /> : <Share2 size={14} />}
+                <span>{copiedKey === 'ift211' ? 'IFT 211 Link Copied' : 'Copy IFT 211 Link'}</span>
+              </button>
+              <Link href="/leaderboard" data-route-label="Leaderboard" className="btn-secondary">
+                Leaderboard
+              </Link>
+            </div>
+          </div>
+
+          <div className={styles.nextStepBanner}>
+            <div>
+              <span className={styles.nextStepTag}>Recommended Next Step • {nextStep.stepTag}</span>
+              <h2 className={styles.nextStepTitle}>{nextStep.title}</h2>
+            </div>
+            <Link href={nextStep.href} data-route-label={nextStep.routeLabel} className="btn-primary">
+              <span>{nextStep.ctaLabel}</span>
+            </Link>
+          </div>
+        </section>
+
+        <section className={styles.coursesSection}>
+          <div className={styles.sectionHead}>
+            <span className="sr-meta">Your 2 Exam Courses (In Recommended Order)</span>
+            <span className="sr-meta">Goal: 85%+ Per Module &amp; Timed Mock</span>
+          </div>
+
+          <div className={styles.courseGrid}>
+            {COURSE_LIST.map((course, idx) => {
+              const cs = progress[course.id] || {};
+              const readiness = computeReadiness(course, cs);
+              const passedMods = course.modules.filter(
+                (m) => (cs.moduleBest?.[m.id] || 0) >= course.masteryThreshold
+              ).length;
+              const bestMock = cs.mockHistory?.length
+                ? Math.max(...cs.mockHistory.map((h) => h.pct))
+                : null;
+
+              return (
+                <div
+                  key={course.id}
+                  className={styles.courseCard}
+                  style={{ '--card-accent': course.accent }}
+                >
+                  <div className={styles.cardTopRow}>
+                    <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
+                      COURSE 0{idx + 1} • {idx === 0 ? 'START HERE' : 'NEXT COURSE'}
+                    </span>
+                    <span className="sr-mono" style={{ fontSize: '12px', fontWeight: 700 }}>
+                      {readiness}% READY
+                    </span>
+                  </div>
+
+                  <h2 className={styles.cardTitle}>
+                    {course.code} — {course.title}
+                  </h2>
+                  <p className={styles.cardLecturers}>{course.lecturers}</p>
+                  <p className={styles.cardSummary}>{course.summary}</p>
+
+                  <div className={styles.progressTrack}>
+                    <div className={styles.progressFill} style={{ width: `${readiness}%` }} />
+                  </div>
+
+                  <div className={styles.cardStats}>
+                    <span>
+                      Modules Mastered:{' '}
+                      <strong>
+                        {passedMods}/{course.modules.length}
+                      </strong>
+                    </span>
+                    <span>
+                      Best Timed Mock: <strong>{bestMock !== null ? `${bestMock}%` : 'Not taken'}</strong>
+                    </span>
+                  </div>
+
+                  <div className={styles.cardActions}>
+                    <Link
+                      href={`/${course.id}`}
+                      data-route-label={course.code}
+                      className="btn-primary"
+                    >
+                      <span>Open Step-by-Step Guide</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => copyCourseLink(course.id, `/${course.id}`)}
+                      className="btn-secondary"
+                    >
+                      {copiedKey === course.id ? <Check size={14} /> : <Share2 size={14} />}
+                      <span>
+                        {copiedKey === course.id
+                          ? 'Link Copied'
+                          : `Copy ${course.code} Link`}
+                      </span>
+                    </button>
+                    {course.driveUrl && (
+                      <a
+                        href={course.driveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.driveInlineLink}
+                      >
+                        Original Material (Drive) ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // Logged-Out Student Landing View (Clear Purpose + Step 1 Sign Up Right in the Hero)
+  return (
+    <div className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.landingGrid}>
+          <div>
+            <span className="sr-meta" style={{ display: 'block', marginBottom: '14px' }}>
+              University of Ilorin • CBT Exam Study &amp; Practice Platform
+            </span>
+            <h1 className={styles.headline}>
+              <span className="line-mask">
+                <span className="line-reveal" style={{ animationDelay: '30ms' }}>
+                  {'ACE YOUR MCM\u00A0201 &'}
+                </span>
+              </span>
+              <span className="line-mask">
+                <span className="line-reveal" style={{ animationDelay: '120ms' }}>
+                  {'IFT\u00A0211 CBT EXAMS'}
+                </span>
+              </span>
+            </h1>
+
+            <p className={styles.landingSub}>
+              Everything you need to read, understand, and practice for tomorrow&apos;s CBT tests —{' '}
+              <span className="sr-serif">simplified lecture notes</span>, module-by-module CBT
+              drills with instant explanations, and 45-question timed mocks.
+            </p>
+
+            <div className={styles.howItWorks}>
+              <div className="sr-meta" style={{ marginBottom: '12px' }}>
+                How It Works — 4 Simple Steps
+              </div>
+              <div className={styles.stepsGrid}>
+                <div className={styles.stepBox}>
+                  <span className={styles.stepNum}>STEP 01</span>
+                  <strong>Create Free Account</strong>
+                  <p>Sign up with your name &amp; email to unlock all courses and save progress.</p>
+                </div>
+                <div className={styles.stepBox}>
+                  <span className={styles.stepNum}>STEP 02</span>
+                  <strong>Read Short Notes</strong>
+                  <p>Study simplified summaries, handwritten class traps, and circuit diagrams.</p>
+                </div>
+                <div className={styles.stepBox}>
+                  <span className={styles.stepNum}>STEP 03</span>
+                  <strong>Drill Each Module</strong>
+                  <p>Practice 20 shuffled CBT questions per topic with instant explanations (85%+).</p>
+                </div>
+                <div className={styles.stepBox}>
+                  <span className={styles.stepNum}>STEP 04</span>
+                  <strong>Take Timed Mock</strong>
+                  <p>Sit 45 questions in 25 minutes and rank on the coursemate leaderboard.</p>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '18px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => copyCourseLink('mcm201', '/mcm201')}
+                className="btn-secondary btn-sm"
+              >
+                {copiedKey === 'mcm201' ? <Check size={14} /> : <Share2 size={14} />}
+                <span>{copiedKey === 'mcm201' ? 'MCM 201 Link Copied' : 'Copy MCM 201 Link'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => copyCourseLink('ift211', '/ift211')}
+                className="btn-secondary btn-sm"
+              >
+                {copiedKey === 'ift211' ? <Check size={14} /> : <Share2 size={14} />}
+                <span>{copiedKey === 'ift211' ? 'IFT 211 Link Copied' : 'Copy IFT 211 Link'}</span>
+              </button>
+            </div>
+          </div>
+
+          <FadeInSection delay={120} y={18}>
+            <div id="get-started-card" className={styles.authCard}>
+              <div className={styles.authBadge}>Step 1 Required Before Studying</div>
+              <AuthForm
+                defaultTab="signup"
+                heading="Start Studying Now"
+                subheading="Create a free account or sign in to unlock all notes, CBT drills, and timed mocks."
+              />
+            </div>
+          </FadeInSection>
+        </div>
+      </section>
+
+      {/* Course Preview Section */}
+      <section className={styles.coursesSection} aria-label="Courses Included">
+        <div className={styles.sectionHead}>
+          <span className="sr-meta">What&apos;s Inside After Sign-Up (220 Verified Questions)</span>
+          <span className="sr-meta">Sign up above to unlock</span>
+        </div>
+
+        <div className={styles.courseGrid}>
+          {COURSE_LIST.map((course, idx) => (
+            <div
+              key={course.id}
+              className={styles.courseCard}
+              style={{ '--card-accent': course.accent }}
+            >
+              <div className={styles.cardTopRow}>
+                <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
+                  COURSE 0{idx + 1} • {course.subcategory}
+                </span>
+                <span className={styles.lockTag}>
+                  <Lock size={11} />
+                  <span>Account Required</span>
+                </span>
+              </div>
+
+              <h2 className={styles.cardTitle}>
+                {course.code} — {course.title}
+              </h2>
+              <p className={styles.cardLecturers}>{course.lecturers}</p>
+              <p className={styles.cardSummary}>{course.summary}</p>
+
+              <div className={styles.cardActions}>
+                <button type="button" onClick={scrollToAuth} className="btn-primary btn-sm">
+                  Sign Up to Unlock {course.code} ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyCourseLink(course.id, `/${course.id}`)}
+                  className="btn-secondary btn-sm"
+                >
+                  {copiedKey === course.id ? <Check size={13} /> : <Share2 size={13} />}
+                  <span>{copiedKey === course.id ? 'Copied' : `Copy ${course.code} Link`}</span>
+                </button>
+                {course.driveUrl && (
+                  <a
+                    href={course.driveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.driveInlineLink}
+                  >
+                    Original Material (Drive) ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

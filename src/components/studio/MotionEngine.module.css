@@ -1,0 +1,57 @@
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 185;
+  display: none;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.curtainActive {
+  display: grid;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fill {
+  fill: #171717;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(12px, 1.8vw, 24px);
+  color: #f2f2f0;
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 7vw, 5.2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-transform: uppercase;
+  will-change: transform, opacity;
+  padding-inline: 24px;
+  text-align: center;
+}
+
+.dot {
+  width: clamp(8px, 1vw, 12px);
+  height: clamp(8px, 1vw, 12px);
+  border-radius: 999px;
+  background-color: #f2f2f0;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none !important;
+  }
+}
