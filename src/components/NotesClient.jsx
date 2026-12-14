@@ -31,15 +31,29 @@ export default function NotesClient({ course: initialCourse }) {
               &larr; {course.code} Hub
             </Link>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              {course.driveUrl && (
-                <a
-                  href={course.driveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary btn-sm"
-                >
-                  Original Material (Drive) ↗
-                </a>
+              {course.driveLinks?.length ? (
+                course.driveLinks.map((d) => (
+                  <a
+                    key={d.url}
+                    href={d.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary btn-sm"
+                  >
+                    {d.label} ↗
+                  </a>
+                ))
+              ) : (
+                course.driveUrl && (
+                  <a
+                    href={course.driveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary btn-sm"
+                  >
+                    Original Material (Drive) ↗
+                  </a>
+                )
               )}
               <span className="sr-meta">Step 1 of 3 • Study Notes</span>
             </div>

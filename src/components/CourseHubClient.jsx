@@ -157,15 +157,29 @@ export default function CourseHubClient({ course: initialCourse }) {
                 >
                   Weak-Spot Drill ({weakCount})
                 </Link>
-                {course.driveUrl && (
-                  <a
-                    href={course.driveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary"
-                  >
-                    Original Material (Drive) ↗
-                  </a>
+                {course.driveLinks?.length ? (
+                  course.driveLinks.map((d) => (
+                    <a
+                      key={d.url}
+                      href={d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary"
+                    >
+                      {d.label} ↗
+                    </a>
+                  ))
+                ) : (
+                  course.driveUrl && (
+                    <a
+                      href={course.driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary"
+                    >
+                      Original Material (Drive) ↗
+                    </a>
+                  )
                 )}
               </div>
             </div>

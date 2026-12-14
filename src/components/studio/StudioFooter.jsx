@@ -11,6 +11,7 @@ function detectScopedCourse(pathname) {
   if (!pathname) return null;
   if (pathname.startsWith('/mcm201') || pathname.startsWith('/course/mcm201')) return 'mcm201';
   if (pathname.startsWith('/ift211') || pathname.startsWith('/course/ift211')) return 'ift211';
+  if (pathname.startsWith('/cos201') || pathname.startsWith('/course/cos201')) return 'cos201';
   return null;
 }
 
@@ -146,14 +147,30 @@ export default function StudioFooter() {
             </div>
             <div className={styles.contactCell}>
               <span className={styles.cellLabel}>Source Material</span>
-              <a
-                href={scopedCourse.driveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.cellValue}
-              >
-                Original Material (Drive) ↗
-              </a>
+              {scopedCourse.driveLinks?.length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {scopedCourse.driveLinks.map((d) => (
+                    <a
+                      key={d.url}
+                      href={d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.cellValue}
+                    >
+                      {d.label} ↗
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <a
+                  href={scopedCourse.driveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.cellValue}
+                >
+                  Original Material (Drive) ↗
+                </a>
+              )}
             </div>
             <div className={styles.contactCell}>
               <span className={styles.cellLabel}>Coursemates</span>
@@ -194,6 +211,14 @@ export default function StudioFooter() {
               >
                 Source Materials (Drive) ↗
               </a>
+              <button
+                type="button"
+                onClick={() => copyUrl('mcm201', '/mcm201')}
+                className={styles.copyBtn}
+                style={{ marginTop: '6px' }}
+              >
+                {copiedKey === 'mcm201' ? 'Copied ✓' : 'Copy MCM 201 Link'}
+              </button>
             </div>
             <div className={styles.contactCell}>
               <span className={styles.cellLabel}>Course 02</span>
@@ -209,26 +234,56 @@ export default function StudioFooter() {
               >
                 Source Material PDF (Drive) ↗
               </a>
-            </div>
-            <div className={styles.contactCell}>
-              <span className={styles.cellLabel}>Share MCM 201</span>
-              <button
-                type="button"
-                onClick={() => copyUrl('mcm201', '/mcm201')}
-                className={styles.copyBtn}
-              >
-                {copiedKey === 'mcm201' ? 'Copied ✓' : 'Copy MCM 201 Link'}
-              </button>
-            </div>
-            <div className={`${styles.contactCell} ${styles.contactCellLast}`}>
-              <span className={styles.cellLabel}>Share IFT 211</span>
               <button
                 type="button"
                 onClick={() => copyUrl('ift211', '/ift211')}
                 className={styles.copyBtn}
+                style={{ marginTop: '6px' }}
               >
                 {copiedKey === 'ift211' ? 'Copied ✓' : 'Copy IFT 211 Link'}
               </button>
+            </div>
+            <div className={styles.contactCell}>
+              <span className={styles.cellLabel}>Course 03</span>
+              <Link href="/cos201" data-route-label="UIL-COS 201" className={styles.cellValue}>
+                UIL-COS 201: Programming I
+              </Link>
+              <a
+                href="https://drive.google.com/file/d/1eFDKS4IEaPamb_sdrs_XiAe8r6fAb8Gn/view?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.cellValue}
+                style={{ fontSize: '11.5px', opacity: 0.72 }}
+              >
+                Part 1 PDF (Drive) ↗
+              </a>
+              <a
+                href="https://drive.google.com/file/d/1f6yLmy23LQeoXZMx_33f5qFxG8eowJRQ/view?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.cellValue}
+                style={{ fontSize: '11.5px', opacity: 0.72 }}
+              >
+                Part 2 PDF (Drive) ↗
+              </a>
+            </div>
+            <div className={`${styles.contactCell} ${styles.contactCellLast}`}>
+              <span className={styles.cellLabel}>Share COS 201</span>
+              <button
+                type="button"
+                onClick={() => copyUrl('cos201', '/cos201')}
+                className={styles.copyBtn}
+              >
+                {copiedKey === 'cos201' ? 'Copied ✓' : 'Copy COS 201 Link'}
+              </button>
+              <Link
+                href="/leaderboard"
+                data-route-label="Leaderboard"
+                className={styles.cellValue}
+                style={{ marginTop: '8px', fontSize: '12px' }}
+              >
+                View All Leaderboards &rarr;
+              </Link>
             </div>
           </div>
         )}
@@ -237,7 +292,7 @@ export default function StudioFooter() {
           <span>
             {scopedCourse
               ? `Unilorin CBT Prep • ${scopedCourse.code}`
-              : 'Unilorin CBT Prep Portal • UIL-MCM 201 & UIL-IFT 211'}
+              : 'Unilorin CBT Prep Portal • UIL-MCM 201, UIL-IFT 211 & UIL-COS 201'}
           </span>
           <span>Good luck in your exams</span>
         </div>

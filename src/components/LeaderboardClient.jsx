@@ -12,14 +12,15 @@ export default function LeaderboardClient() {
   const { user, progress, setAuthModalOpen } = useCbt();
   const searchParams = useSearchParams();
   const paramCourse = searchParams.get('course');
-  const isScoped = paramCourse === 'mcm201' || paramCourse === 'ift211';
+  const isValidCourse = COURSE_LIST.some((c) => c.id === paramCourse);
+  const isScoped = isValidCourse;
 
   const [courseId, setCourseId] = useState(isScoped ? paramCourse : 'mcm201');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (paramCourse === 'mcm201' || paramCourse === 'ift211') {
+    if (COURSE_LIST.some((c) => c.id === paramCourse)) {
       setCourseId(paramCourse);
     }
   }, [paramCourse]);

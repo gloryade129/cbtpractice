@@ -190,3 +190,61 @@
   color: #b45309;
   background: #fffbeb;
 }
+
+/* Code Blocks (COS 201) */
+.codeCard {
+  border: 1px solid #cbd5e1;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 2px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.codeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 14px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.codeLang {
+  color: #5eead4;
+  font-weight: 700;
+}
+
+.codePre {
+  margin: 0;
+  padding: 12px 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.codeLine {
+  display: flex;
+  gap: 14px;
+  padding: 1px 16px 1px 12px;
+  white-space: pre;
+}
+
+.codeLineHighlight {
+  background: rgba(219, 90, 6, 0.24);
+  border-left: 3px solid #f97316;
+  padding-left: 9px;
+}
+
+.codeNum {
+  min-width: 20px;
+  text-align: right;
+  color: #64748b;
+  user-select: none;
+}

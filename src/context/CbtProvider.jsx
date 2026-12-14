@@ -16,6 +16,7 @@ const emptyCourseProgress = () => ({
 const defaultState = () => ({
   mcm201: emptyCourseProgress(),
   ift211: emptyCourseProgress(),
+  cos201: emptyCourseProgress(),
 });
 
 function loadLocalProgress() {
@@ -27,6 +28,7 @@ function loadLocalProgress() {
     return {
       mcm201: { ...emptyCourseProgress(), ...(parsed.mcm201 || {}) },
       ift211: { ...emptyCourseProgress(), ...(parsed.ift211 || {}) },
+      cos201: { ...emptyCourseProgress(), ...(parsed.cos201 || {}) },
     };
   } catch {
     return defaultState();

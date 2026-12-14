@@ -1,7 +1,9 @@
 import { mcm201Course as mcm201Base } from './mcm201';
 import { ift211Course as ift211Base } from './ift211';
+import { cos201Course as cos201Base } from './cos201';
 import { mcm201SetBQuestions } from './mcm201SetB';
 import { ift211SetBQuestions } from './ift211SetB';
+import { cos201SetBQuestions } from './cos201SetB';
 
 function attachQuestionSets(baseCourse, setBQuestions) {
   return {
@@ -26,15 +28,17 @@ function attachQuestionSets(baseCourse, setBQuestions) {
 
 const mcm201Course = attachQuestionSets(mcm201Base, mcm201SetBQuestions);
 const ift211Course = attachQuestionSets(ift211Base, ift211SetBQuestions);
+const cos201Course = attachQuestionSets(cos201Base, cos201SetBQuestions);
 
-export { mcm201Course, ift211Course };
+export { mcm201Course, ift211Course, cos201Course };
 
 export const COURSES = {
   mcm201: mcm201Course,
   ift211: ift211Course,
+  cos201: cos201Course,
 };
 
-export const COURSE_LIST = [mcm201Course, ift211Course];
+export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course];
 
 export function getCourse(courseId) {
   return COURSES[courseId] || null;

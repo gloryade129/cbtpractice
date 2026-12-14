@@ -10,6 +10,7 @@ function detectScopedCourse(pathname) {
   if (!pathname) return null;
   if (pathname.startsWith('/mcm201') || pathname.startsWith('/course/mcm201')) return 'mcm201';
   if (pathname.startsWith('/ift211') || pathname.startsWith('/course/ift211')) return 'ift211';
+  if (pathname.startsWith('/cos201') || pathname.startsWith('/course/cos201')) return 'cos201';
   return null;
 }
 
@@ -43,11 +44,20 @@ export default function StudioHeader() {
         { key: 'leaderboard', num: '04', href: '/leaderboard?course=ift211', label: 'Leaderboard' },
       ];
     }
+    if (scopedCourseId === 'cos201') {
+      return [
+        { key: 'hub', num: '01', href: '/cos201', label: 'Course Hub' },
+        { key: 'notes', num: '02', href: '/course/cos201/notes', label: 'Study Notes' },
+        { key: 'mock', num: '03', href: '/course/cos201/mock', label: 'Timed Mock' },
+        { key: 'leaderboard', num: '04', href: '/leaderboard?course=cos201', label: 'Leaderboard' },
+      ];
+    }
     return [
       { key: 'index', num: '01', href: '/', label: 'Home' },
       { key: 'mcm201', num: '02', href: '/mcm201', label: 'MCM 201' },
       { key: 'ift211', num: '03', href: '/ift211', label: 'IFT 211' },
-      { key: 'leaderboard', num: '04', href: '/leaderboard', label: 'Leaderboard' },
+      { key: 'cos201', num: '04', href: '/cos201', label: 'COS 201' },
+      { key: 'leaderboard', num: '05', href: '/leaderboard', label: 'Leaderboard' },
     ];
   }, [scopedCourseId]);
 
@@ -68,6 +78,9 @@ export default function StudioHeader() {
       }
       if (item.key === 'ift211') {
         return Boolean(pathname?.startsWith('/ift211') || pathname?.startsWith('/course/ift211'));
+      }
+      if (item.key === 'cos201') {
+        return Boolean(pathname?.startsWith('/cos201') || pathname?.startsWith('/course/cos201'));
       }
       return Boolean(pathname?.startsWith(item.href));
     },
@@ -168,12 +181,16 @@ export default function StudioHeader() {
       ? 'MCM 201'
       : scopedCourseId === 'ift211'
       ? 'IFT 211'
+      : scopedCourseId === 'cos201'
+      ? 'COS 201'
       : 'UIL';
   const brandMask =
     scopedCourseId === 'mcm201'
       ? 'GROUP COMMUNICATION'
       : scopedCourseId === 'ift211'
       ? 'DIGITAL LOGIC DESIGN'
+      : scopedCourseId === 'cos201'
+      ? 'COMPUTER PROGRAMMING I'
       : 'UNILORIN CBT PREP';
   const displayName = user ? (user.fullName || user.email || 'Account').split(' ')[0] : 'Sign In';
 
@@ -307,6 +324,8 @@ export default function StudioHeader() {
               ? 'UNILORIN • UIL-MCM 201 GROUP COMMUNICATION'
               : scopedCourseId === 'ift211'
               ? 'UNILORIN • UIL-IFT 211 DIGITAL LOGIC DESIGN'
+              : scopedCourseId === 'cos201'
+              ? 'UNILORIN • UIL-COS 201 COMPUTER PROGRAMMING I'
               : 'UNILORIN • CBT EXAM PREP'}
           </span>
         </div>

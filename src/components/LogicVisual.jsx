@@ -870,6 +870,280 @@ function renderTiming(d) {
   );
 }
 
+function renderCodeBlock(d) {
+  const lines = String(d.code || '').split('\n');
+  return (
+    <div className={styles.codeCard}>
+      <div className={styles.codeHead}>
+        <span>{d.title || 'Code Trace'}</span>
+        <span className={styles.codeLang}>{d.lang || 'Code'}</span>
+      </div>
+      <pre className={styles.codePre}>
+        <code>
+          {lines.map((line, i) => {
+            const lineNum = i + 1;
+            const isHi = d.highlightLine === lineNum;
+            return (
+              <div
+                key={i}
+                className={`${styles.codeLine} ${isHi ? styles.codeLineHighlight : ''}`}
+              >
+                <span className={styles.codeNum}>{lineNum}</span>
+                <span>{line || ' '}</span>
+              </div>
+            );
+          })}
+        </code>
+      </pre>
+    </div>
+  );
+}
+
+function renderParadigmTree(d) {
+  const blank = d.blankNode || '';
+  const boxStyle = (key, defaultBg, defaultStroke, textColor) => {
+    const isBlank = blank === key;
+    return {
+      fill: isBlank ? '#fff7ed' : defaultBg,
+      stroke: isBlank ? '#db5a06' : defaultStroke,
+      text: isBlank ? '#c2410c' : textColor,
+      isBlank,
+    };
+  };
+
+  const imp = boxStyle('imperative', '#ecfeff', '#0f766e', '#0f766e');
+  const dec = boxStyle('declarative', '#eff6ff', '#1d4ed8', '#1d4ed8');
+  const impSub = [
+    { key: 'procedural', label: 'Procedural' },
+    { key: 'scripting', label: 'Scripting languages' },
+    { key: 'oop', label: 'Object-Oriented' },
+  ];
+  const decSub = [
+    { key: 'functional', label: 'Functional' },
+    { key: 'logic', label: 'Logic' },
+    { key: 'query', label: 'Query-Base' },
+  ];
+
+  return (
+    <div className={styles.svgWrap}>
+      <svg viewBox="0 0 660 220" role="img" aria-label="Programming Paradigms Hierarchy Diagram">
+        <line x1="176" y1="110" x2="262" y2="56" stroke="#334155" strokeWidth="2.2" />
+        <line x1="176" y1="110" x2="262" y2="164" stroke="#334155" strokeWidth="2.2" />
+        <line x1="402" y1="56" x2="452" y2="56" stroke="#334155" strokeWidth="2.2" />
+        <line x1="402" y1="164" x2="452" y2="164" stroke="#334155" strokeWidth="2.2" />
+
+        <rect x="24" y="80" width="152" height="60" rx="4" fill="#0f172a" stroke="#0f172a" strokeWidth="2" />
+        <text x="100" y="106" textAnchor="middle" fontSize="13" fontWeight="700" fill="#ffffff">
+          Programming
+        </text>
+        <text x="100" y="124" textAnchor="middle" fontSize="13" fontWeight="700" fill="#ffffff">
+          Paradigms
+        </text>
+
+        <rect
+          x="262"
+          y="30"
+          width="140"
+          height="52"
+          rx="4"
+          fill={imp.fill}
+          stroke={imp.stroke}
+          strokeWidth="2.2"
+          strokeDasharray={imp.isBlank ? '5,3' : undefined}
+        />
+        <text x="332" y="61" textAnchor="middle" fontSize="13.5" fontWeight="800" fill={imp.text}>
+          {imp.isBlank ? '? (Blank)' : 'Imperative'}
+        </text>
+
+        <rect
+          x="262"
+          y="138"
+          width="140"
+          height="52"
+          rx="4"
+          fill={dec.fill}
+          stroke={dec.stroke}
+          strokeWidth="2.2"
+          strokeDasharray={dec.isBlank ? '5,3' : undefined}
+        />
+        <text x="332" y="169" textAnchor="middle" fontSize="13.5" fontWeight="800" fill={dec.text}>
+          {dec.isBlank ? '? (Blank)' : 'Declarative'}
+        </text>
+
+        <rect x="452" y="16" width="184" height="82" rx="4" fill="#f8fafc" stroke="#0f766e" strokeWidth="2" />
+        {impSub.map((item, idx) => (
+          <text
+            key={item.key}
+            x="468"
+            y={40 + idx * 22}
+            fontSize="12.5"
+            fontWeight="700"
+            fill={blank === item.key ? '#c2410c' : '#0f172a'}
+          >
+            • {blank === item.key ? '? (Missing)' : item.label}
+          </text>
+        ))}
+
+        <rect x="452" y="124" width="184" height="82" rx="4" fill="#f8fafc" stroke="#1d4ed8" strokeWidth="2" />
+        {decSub.map((item, idx) => (
+          <text
+            key={item.key}
+            x="468"
+            y={148 + idx * 22}
+            fontSize="12.5"
+            fontWeight="700"
+            fill={blank === item.key ? '#c2410c' : '#0f172a'}
+          >
+            • {blank === item.key ? '? (Missing)' : item.label}
+          </text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function renderClassDiagram(d) {
+  const blank = d.blankSection || '';
+  const stateItems = d.stateItems || ['Name', 'Age', 'Colour', 'Sex'];
+  const behaviourItems = d.behaviourItems || ['Eating()', 'Drinking()', 'Running()'];
+  const classTitle = d.className || 'Class';
+
+  return (
+    <div className={styles.svgWrap}>
+      <svg viewBox="0 0 600 200" role="img" aria-label="OOP Class State and Behaviour Diagram">
+        <line x1="168" y1="100" x2="290" y2="54" stroke="#334155" strokeWidth="2.4" />
+        <line x1="168" y1="100" x2="290" y2="146" stroke="#334155" strokeWidth="2.4" />
+        <polygon points="282,50 294,52 286,62" fill="#334155" />
+        <polygon points="286,138 294,148 282,150" fill="#334155" />
+
+        <rect
+          x="28"
+          y="70"
+          width="140"
+          height="60"
+          rx="4"
+          fill={blank === 'class' ? '#fff7ed' : '#ecfeff'}
+          stroke={blank === 'class' ? '#db5a06' : '#0f766e'}
+          strokeWidth="2.2"
+        />
+        <text
+          x="98"
+          y="105"
+          textAnchor="middle"
+          fontSize="14"
+          fontWeight="800"
+          fill={blank === 'class' ? '#c2410c' : '#0f766e'}
+        >
+          {blank === 'class' ? '? (Blueprint)' : classTitle}
+        </text>
+
+        <rect
+          x="298"
+          y="14"
+          width="274"
+          height="78"
+          rx="4"
+          fill={blank === 'state' ? '#fff7ed' : '#fefce8'}
+          stroke={blank === 'state' ? '#db5a06' : '#b45309'}
+          strokeWidth="2"
+          strokeDasharray={blank === 'state' ? '5,3' : undefined}
+        />
+        <text
+          x="314"
+          y="36"
+          fontSize="12.5"
+          fontWeight="800"
+          fill={blank === 'state' ? '#c2410c' : '#92400e'}
+        >
+          {blank === 'state' ? '? (Attributes / Data)' : 'State (Attributes)'}
+        </text>
+        <text x="314" y="60" fontSize="12.5" fontWeight="600" fill="#1e293b">
+          {stateItems.join(' • ')}
+        </text>
+
+        <rect
+          x="298"
+          y="108"
+          width="274"
+          height="78"
+          rx="4"
+          fill={blank === 'behaviour' ? '#fff7ed' : '#f0fdf4'}
+          stroke={blank === 'behaviour' ? '#db5a06' : '#15803d'}
+          strokeWidth="2"
+          strokeDasharray={blank === 'behaviour' ? '5,3' : undefined}
+        />
+        <text
+          x="314"
+          y="130"
+          fontSize="12.5"
+          fontWeight="800"
+          fill={blank === 'behaviour' ? '#c2410c' : '#15803d'}
+        >
+          {blank === 'behaviour' ? '? (Methods / Actions)' : 'Behaviour (Methods)'}
+        </text>
+        <text x="314" y="154" fontSize="12.5" fontWeight="600" fill="#1e293b">
+          {behaviourItems.join(' • ')}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function renderJavaPipeline(d) {
+  const blank = d.blankStep || '';
+  const steps = [
+    { key: 'source', title: 'Source Code', sub: 'Welcome.java', bg: '#eff6ff', stroke: '#1d4ed8', color: '#1d4ed8' },
+    { key: 'compiler', title: 'Compiler', sub: 'javac', bg: '#ecfeff', stroke: '#0f766e', color: '#0f766e' },
+    { key: 'bytecode', title: 'Bytecode', sub: 'Welcome.class', bg: '#fffbeb', stroke: '#b45309', color: '#b45309' },
+    { key: 'jvm', title: 'JVM Execution', sub: 'java Welcome', bg: '#f0fdf4', stroke: '#15803d', color: '#15803d' },
+  ];
+
+  return (
+    <div className={styles.svgWrap}>
+      <svg viewBox="0 0 680 120" role="img" aria-label="Java Compilation and Execution Pipeline">
+        {steps.map((s, idx) => {
+          const x = 14 + idx * 168;
+          const isBlank = blank === s.key;
+          return (
+            <g key={s.key}>
+              <rect
+                x={x}
+                y="22"
+                width="140"
+                height="72"
+                rx="4"
+                fill={isBlank ? '#fff7ed' : s.bg}
+                stroke={isBlank ? '#db5a06' : s.stroke}
+                strokeWidth="2.2"
+                strokeDasharray={isBlank ? '5,3' : undefined}
+              />
+              <text
+                x={x + 70}
+                y="52"
+                textAnchor="middle"
+                fontSize="12.5"
+                fontWeight="800"
+                fill={isBlank ? '#c2410c' : s.color}
+              >
+                {isBlank ? '?' : s.title}
+              </text>
+              <text x={x + 70} y="74" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#334155">
+                {isBlank ? 'Missing Stage' : s.sub}
+              </text>
+              {idx < steps.length - 1 && (
+                <>
+                  <line x1={x + 140} y1="58" x2={x + 162} y2="58" stroke="#334155" strokeWidth="2.2" />
+                  <polygon points={`${x + 160},53 ${x + 168},58 ${x + 160},63`} fill="#334155" />
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 export default function LogicVisual({ diagram }) {
   if (!diagram) return null;
 
@@ -907,6 +1181,18 @@ export default function LogicVisual({ diagram }) {
       break;
     case 'timing':
       content = renderTiming(diagram);
+      break;
+    case 'codeBlock':
+      content = renderCodeBlock(diagram);
+      break;
+    case 'paradigmTree':
+      content = renderParadigmTree(diagram);
+      break;
+    case 'classDiagram':
+      content = renderClassDiagram(diagram);
+      break;
+    case 'javaPipeline':
+      content = renderJavaPipeline(diagram);
       break;
     default:
       content = null;

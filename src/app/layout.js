@@ -10,9 +10,9 @@ import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
 
 export const metadata = {
-  title: 'Unilorin CBT Prep | UIL-MCM 201 & UIL-IFT 211',
+  title: 'Unilorin CBT Prep | UIL-MCM 201, UIL-IFT 211 & UIL-COS 201',
   description:
-    'Shareable Swiss-editorial CBT Exam Simulator & Study Hub for UIL-MCM 201 (Group Communication) and UIL-IFT 211 (Digital Logic Design).',
+    'Shareable Swiss-editorial CBT Exam Simulator & Study Hub for UIL-MCM 201 (Group Communication), UIL-IFT 211 (Digital Logic Design), and UIL-COS 201 (Computer Programming I).',
 };
 
 export default function RootLayout({ children }) {

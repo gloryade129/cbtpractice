@@ -143,6 +143,8 @@ export function sessionCookieOptions(maxAge = SESSION_MAX_AGE_SEC) {
   };
 }
 
+const COURSE_IDS = ['mcm201', 'ift211', 'cos201'];
+
 export function emptyCourseProgress() {
   return {
     moduleBest: {},
@@ -155,10 +157,11 @@ export function emptyCourseProgress() {
 }
 
 export function emptyProgress() {
-  return {
-    mcm201: emptyCourseProgress(),
-    ift211: emptyCourseProgress(),
-  };
+  const obj = {};
+  COURSE_IDS.forEach((cid) => {
+    obj[cid] = emptyCourseProgress();
+  });
+  return obj;
 }
 
 function uniq(arr) {
@@ -169,7 +172,7 @@ export function sanitizeProgress(input) {
   const base = emptyProgress();
   if (!input || typeof input !== 'object') return base;
 
-  ['mcm201', 'ift211'].forEach((cid) => {
+  COURSE_IDS.forEach((cid) => {
     const src = input[cid];
     if (!src || typeof src !== 'object') return;
     const modBest = {};
@@ -203,7 +206,7 @@ export function mergeProgress(remoteInput, localInput) {
   const local = sanitizeProgress(localInput);
   const merged = emptyProgress();
 
-  ['mcm201', 'ift211'].forEach((cid) => {
+  COURSE_IDS.forEach((cid) => {
     const r = remote[cid];
     const l = local[cid];
     const modBest = { ...r.moduleBest };
@@ -296,7 +299,7 @@ export async function syncLeaderboardForUser(userRecord) {
   const progress = sanitizeProgress(userRecord.progress);
 
   await Promise.all(
-    ['mcm201', 'ift211'].map(async (courseId) => {
+    COURSE_IDS.map(async (courseId) => {
       const cp = progress[courseId];
       if (!cp.mockHistory || cp.mockHistory.length === 0) {
         await sql`

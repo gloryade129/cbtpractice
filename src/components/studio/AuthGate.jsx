@@ -81,15 +81,29 @@ export default function AuthGate({ course, courseName, children }) {
                   {copied ? <Check size={14} /> : <Share2 size={14} />}
                   <span>{copied ? `${course.code} Link Copied` : `Copy ${course.code} Link`}</span>
                 </button>
-                {course.driveUrl && (
-                  <a
-                    href={course.driveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary btn-sm"
-                  >
-                    Original {course.code} Material (Drive) ↗
-                  </a>
+                {course.driveLinks?.length ? (
+                  course.driveLinks.map((d) => (
+                    <a
+                      key={d.url}
+                      href={d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary btn-sm"
+                    >
+                      {d.label} ↗
+                    </a>
+                  ))
+                ) : (
+                  course.driveUrl && (
+                    <a
+                      href={course.driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary btn-sm"
+                    >
+                      Original {course.code} Material (Drive) ↗
+                    </a>
+                  )
                 )}
               </div>
             </div>
