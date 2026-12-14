@@ -10,9 +10,14 @@ import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
 
 export const metadata = {
-  title: 'Unilorin CBT Prep | UIL-MCM 201, UIL-IFT 211 & UIL-COS 201',
+  title: 'Unilorin CBT Practice',
   description:
-    'Shareable Swiss-editorial CBT Exam Simulator & Study Hub for UIL-MCM 201 (Group Communication), UIL-IFT 211 (Digital Logic Design), and UIL-COS 201 (Computer Programming I).',
+    'Read simplified lecture notes, drill shuffled CBT questions, and take 45-question timed mocks for your Unilorin exams.',
+  openGraph: {
+    title: 'Unilorin CBT Practice',
+    description:
+      'Read simplified lecture notes, drill shuffled CBT questions, and take 45-question timed mocks for your Unilorin exams.',
+  },
 };
 
 export default function RootLayout({ children }) {
