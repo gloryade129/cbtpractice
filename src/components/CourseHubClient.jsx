@@ -31,8 +31,10 @@ function formatAttemptDate(iso) {
 export default function CourseHubClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
   const searchParams = useSearchParams();
+  const hasSetC = Boolean(course.questionSets?.c?.questions?.length);
   const rawSet = searchParams.get('set');
-  const paramSet = rawSet === 'b' || rawSet === 'mix' ? rawSet : 'a';
+  const paramSet =
+    rawSet === 'b' || rawSet === 'mix' || (rawSet === 'c' && hasSetC) ? rawSet : 'a';
   const [activeSet, setActiveSet] = useState(paramSet);
 
   const { progress, resetCourseProgress, isCoursePinned, togglePinCourse } = useCbt();
@@ -68,12 +70,25 @@ export default function CourseHubClient({ course: initialCourse }) {
   const threshold = course.masteryThreshold || 85;
   const setAQuestions = getCourseQuestions(course, 'a');
   const setBQuestions = getCourseQuestions(course, 'b');
+  const setCQuestions = hasSetC ? getCourseQuestions(course, 'c') : [];
   const mixQuestions = getCourseQuestions(course, 'mix');
   const activeQuestions =
-    activeSet === 'b' ? setBQuestions : activeSet === 'mix' ? mixQuestions : setAQuestions;
+    activeSet === 'c' && hasSetC
+      ? setCQuestions
+      : activeSet === 'b'
+      ? setBQuestions
+      : activeSet === 'mix'
+      ? mixQuestions
+      : setAQuestions;
 
   const getScoreKey = (modId) =>
-    activeSet === 'b' ? `${modId}_b` : activeSet === 'mix' ? `${modId}_mix` : modId;
+    activeSet === 'c' && hasSetC
+      ? `${modId}_c`
+      : activeSet === 'b'
+      ? `${modId}_b`
+      : activeSet === 'mix'
+      ? `${modId}_mix`
+      : modId;
 
   const readiness = computeReadiness(course, cs);
   const passedMods = course.modules.filter(
@@ -120,10 +135,14 @@ export default function CourseHubClient({ course: initialCourse }) {
       };
 
   const setLabelTag =
-    activeSet === 'b'
+    activeSet === 'c' && hasSetC
+      ? `Set C (Master ${setCQuestions.length} Qs)`
+      : activeSet === 'b'
       ? 'Set B (Simple Notes)'
       : activeSet === 'mix'
-      ? 'Mix A+B (Shuffled)'
+      ? hasSetC
+        ? 'Mix A+B+C (Shuffled)'
+        : 'Mix A+B (Shuffled)'
       : 'Set A (Original)';
 
   return (
@@ -213,7 +232,13 @@ export default function CourseHubClient({ course: initialCourse }) {
                     <div className={styles.actionTileTop}>
                       <Timer size={15} className={styles.actionTileIcon} aria-hidden="true" />
                       <span className={styles.actionTileTitle}>
-                        Timed Mock ({activeSet === 'b' ? 'Set B' : 'Set A'})
+                        Timed Mock (
+                        {activeSet === 'c' && hasSetC
+                          ? 'Set C'
+                          : activeSet === 'b'
+                          ? 'Set B'
+                          : 'Set A'}
+                        )
                       </span>
                     </div>
                     <span className={styles.actionTileSub}>
@@ -347,15 +372,20 @@ export default function CourseHubClient({ course: initialCourse }) {
                 Question Bank Variant • Separate Progress
               </span>
               <h2 className={styles.setBannerTitle}>
-                {activeSet === 'b'
+                {activeSet === 'c' && hasSetC
+                  ? 'Set C Active — Master CBT Pack (80 Qs, Classes 1–4)'
+                  : activeSet === 'b'
                   ? 'Set B Active — Simple Notes Edition (Direct from Your Notes)'
                   : activeSet === 'mix'
-                  ? 'Mix A+B Active — Fresh Shuffled 15-Q Batches Every Try'
+                  ? `Mix ${hasSetC ? 'A+B+C' : 'A+B'} Active — Fresh Shuffled 15-Q Batches Every Try`
+                  : hasSetC
+                  ? 'New: Set C (80 Master Qs), Set B & Mixed Shuffled Drills Available'
                   : 'New: Set B (Simple Notes) & Mix A+B Shuffled Drills Available'}
               </h2>
               <p className={styles.setBannerSub}>
-                Every drill shuffles question order &amp; A–D choices. Choose <strong>Mix A+B</strong>{' '}
-                for a fresh randomized 15-question batch on every attempt.
+                Every drill shuffles question order &amp; A–D choices. Choose{' '}
+                <strong>{hasSetC ? 'Mix All (A+B+C)' : 'Mix A+B'}</strong> for a fresh randomized
+                15-question batch on every attempt.
               </p>
             </div>
 
@@ -372,15 +402,27 @@ export default function CourseHubClient({ course: initialCourse }) {
                 onClick={() => switchSet('b')}
                 className={`${styles.setBtn} ${activeSet === 'b' ? styles.setBtnActive : ''}`}
               >
-                <span className={styles.setBadge}>NEW</span>
+                <span className={styles.setBadge}>SIMPLE</span>
                 <span>Set B — Simple Notes ({setBQuestions.length} Qs)</span>
               </button>
+              {hasSetC && (
+                <button
+                  type="button"
+                  onClick={() => switchSet('c')}
+                  className={`${styles.setBtn} ${activeSet === 'c' ? styles.setBtnActive : ''}`}
+                >
+                  <span className={styles.setBadge}>NEW</span>
+                  <span>Set C — Master CBT ({setCQuestions.length} Qs)</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => switchSet('mix')}
                 className={`${styles.setBtn} ${activeSet === 'mix' ? styles.setBtnActive : ''}`}
               >
-                <span>Mix A+B ({mixQuestions.length} Qs)</span>
+                <span>
+                  {hasSetC ? `Mix All (${mixQuestions.length} Qs)` : `Mix A+B (${mixQuestions.length} Qs)`}
+                </span>
               </button>
             </div>
           </div>
@@ -457,7 +499,16 @@ export default function CourseHubClient({ course: initialCourse }) {
                       className="btn-primary btn-sm"
                     >
                       2. Practice Drill (
-                      {activeSet === 'b' ? 'Set B' : activeSet === 'mix' ? 'Mix A+B' : 'Set A'})
+                      {activeSet === 'c' && hasSetC
+                        ? 'Set C'
+                        : activeSet === 'b'
+                        ? 'Set B'
+                        : activeSet === 'mix'
+                        ? hasSetC
+                          ? 'Mix All'
+                          : 'Mix A+B'
+                        : 'Set A'}
+                      )
                     </Link>
                   </div>
                 </div>
@@ -504,7 +555,9 @@ export default function CourseHubClient({ course: initialCourse }) {
                 {cs.mockHistory.slice(0, 10).map((h, i) => (
                   <tr key={h.id || h.date + i}>
                     <td>{formatAttemptDate(h.date)}</td>
-                    <td className="sr-mono">{h.setId === 'b' ? 'Set B (Simple)' : 'Set A'}</td>
+                    <td className="sr-mono">
+                      {h.setId === 'c' ? 'Set C (Master)' : h.setId === 'b' ? 'Set B (Simple)' : 'Set A'}
+                    </td>
                     <td className="sr-mono">
                       {h.score} / {h.total}
                     </td>

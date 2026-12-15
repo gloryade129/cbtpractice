@@ -21,8 +21,10 @@ export default function DrillClient({ course: initialCourse }) {
     useCbt();
 
   const isWeakMode = searchParams.get('mode') === 'weak';
+  const hasSetC = Boolean(course.questionSets?.c?.questions?.length);
   const rawSet = searchParams.get('set');
-  const activeSet = rawSet === 'b' || rawSet === 'mix' ? rawSet : 'a';
+  const activeSet =
+    rawSet === 'b' || rawSet === 'mix' || (rawSet === 'c' && hasSetC) ? rawSet : 'a';
   const requestedMod = searchParams.get('mod');
   const activeModId =
     requestedMod === 'all'
@@ -399,6 +401,18 @@ export default function DrillClient({ course: initialCourse }) {
                   >
                     Set B (Simple)
                   </button>
+                  {hasSetC && (
+                    <button
+                      type="button"
+                      className={activeSet === 'c' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                      style={{ border: 'none' }}
+                      onClick={() =>
+                        router.replace(`/course/${course.id}/drill?mod=${activeModId}&set=c`)
+                      }
+                    >
+                      Set C (80 Qs)
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={activeSet === 'mix' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
@@ -407,7 +421,7 @@ export default function DrillClient({ course: initialCourse }) {
                       router.replace(`/course/${course.id}/drill?mod=${activeModId}&set=mix`)
                     }
                   >
-                    Mix A+B
+                    {hasSetC ? 'Mix All' : 'Mix A+B'}
                   </button>
                 </div>
                 <select
@@ -488,8 +502,12 @@ export default function DrillClient({ course: initialCourse }) {
                 <span className={styles.tag}>
                   {activeSet === 'b'
                     ? 'Set B • Simple Notes'
+                    : activeSet === 'c'
+                    ? 'Set C • Master CBT'
                     : activeSet === 'mix'
-                    ? 'Mix A+B'
+                    ? hasSetC
+                      ? 'Mix All'
+                      : 'Mix A+B'
                     : 'Set A'}
                 </span>
               )}

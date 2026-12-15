@@ -111,6 +111,7 @@ export function computeReadiness(course, courseProgress) {
       const bestForMod = Math.max(
         courseProgress.moduleBest?.[m.id] || 0,
         courseProgress.moduleBest?.[`${m.id}_b`] || 0,
+        courseProgress.moduleBest?.[`${m.id}_c`] || 0,
         courseProgress.moduleBest?.[`${m.id}_mix`] || 0
       );
       return acc + bestForMod;

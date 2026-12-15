@@ -16,7 +16,9 @@ import styles from './QuizEngine.module.css';
 export default function MockClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
   const searchParams = useSearchParams();
-  const paramSet = searchParams.get('set') === 'b' ? 'b' : 'a';
+  const hasSetC = Boolean(course.questionSets?.c?.questions?.length);
+  const rawSet = searchParams.get('set');
+  const paramSet = rawSet === 'b' || (rawSet === 'c' && hasSetC) ? rawSet : 'a';
   const { user, recordMockAttempt, maybeTriggerRandomFeedback } = useCbt();
 
   const [selectedSet, setSelectedSet] = useState(paramSet);
@@ -196,13 +198,27 @@ export default function MockClient({ course: initialCourse }) {
                 >
                   Set B — Simple Notes ({getCourseQuestions(course, 'b').length} Qs • NEW)
                 </button>
+                {hasSetC && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSet('c')}
+                    className={selectedSet === 'c' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                  >
+                    Set C — Master CBT Pack ({getCourseQuestions(course, 'c').length} Qs • NEW)
+                  </button>
+                )}
               </div>
             </div>
 
             <ul style={{ lineHeight: 1.85, fontSize: '15px', margin: '0 0 26px' }}>
               <li>
                 <strong>Questions:</strong> {course.mockCount} multiple-choice questions (
-                {selectedSet === 'b' ? 'Set B — Simple Notes Edition' : 'Set A — Original CBT Bank'})
+                {selectedSet === 'c'
+                  ? 'Set C — Master CBT Pack (Classes 1–4)'
+                  : selectedSet === 'b'
+                  ? 'Set B — Simple Notes Edition'
+                  : 'Set A — Original CBT Bank'}
+                )
               </li>
               <li>
                 <strong>Duration:</strong> {course.mockMinutes} minutes (auto-submits at 00:00)
@@ -217,8 +233,13 @@ export default function MockClient({ course: initialCourse }) {
             </ul>
 
             <button type="button" className="btn-primary" onClick={() => startMock(selectedSet)}>
-              Begin {selectedSet === 'b' ? 'Set B (Simple)' : 'Set A'} Timed Mock ({course.mockCount} Qs /{' '}
-              {course.mockMinutes} min)
+              Begin{' '}
+              {selectedSet === 'c'
+                ? 'Set C (Master)'
+                : selectedSet === 'b'
+                ? 'Set B (Simple)'
+                : 'Set A'}{' '}
+              Timed Mock ({course.mockCount} Qs / {course.mockMinutes} min)
             </button>
           </div>
         </div>
@@ -424,8 +445,9 @@ export default function MockClient({ course: initialCourse }) {
         <div className={`${styles.topBar} ${styles.stickyQuizBar}`}>
           <div>
             <strong className="sr-mono">
-              {course.code} MOCK ({session.setId === 'b' ? 'SET B' : 'SET A'}) • Q{session.index + 1} /{' '}
-              {session.questions.length}
+              {course.code} MOCK (
+              {session.setId === 'c' ? 'SET C' : session.setId === 'b' ? 'SET B' : 'SET A'}) • Q
+              {session.index + 1} / {session.questions.length}
             </strong>
             <span className="sr-meta" style={{ marginLeft: '14px' }}>
               Answered: {answeredCount}/{session.questions.length}

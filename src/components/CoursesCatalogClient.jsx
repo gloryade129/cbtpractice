@@ -315,6 +315,7 @@ export default function CoursesCatalogClient() {
               const readiness = user ? computeReadiness(course, cs) : 0;
               const setA = getCourseQuestions(course, 'a').length;
               const setB = getCourseQuestions(course, 'b').length;
+              const setC = course.questionSets?.c?.questions?.length || 0;
               const theoryCount = getCourseTheoryQuestions(course).length;
 
               return (
@@ -353,7 +354,7 @@ export default function CoursesCatalogClient() {
                   <div className={styles.countsRow}>
                     <span>{course.modules.length} Topics</span>
                     <span>•</span>
-                    <span>{setA + setB} CBT Qs</span>
+                    <span>{setA + setB + setC} CBT Qs</span>
                     <span>•</span>
                     <span>{theoryCount} Written Theory Qs</span>
                     {user && (

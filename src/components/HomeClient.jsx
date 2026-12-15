@@ -460,7 +460,10 @@ export default function HomeClient() {
             Featured Categorized Courses (
             {COURSE_LIST.reduce(
               (sum, c) =>
-                sum + (c.questions?.length || 0) + (c.questionSets?.b?.questions?.length || 0),
+                sum +
+                (c.questions?.length || 0) +
+                (c.questionSets?.b?.questions?.length || 0) +
+                (c.questionSets?.c?.questions?.length || 0),
               0
             )}{' '}
             Verified Qs + Written Theory)

@@ -395,6 +395,16 @@ async function main() {
 
     const sender = active[senderIdx];
     const target = pendingUsers[i];
+
+    // Real-time check right before sending so no user verified mid-run ever receives a re-verify email
+    const [freshUser] = await sql`
+      SELECT email_verified FROM cbt_users WHERE uid = ${target.uid} LIMIT 1
+    `;
+    if (freshUser?.email_verified) {
+      console.log(`Skipping ${target.email} (verified in real time)`);
+      continue;
+    }
+
     const code = String(crypto.randomInt(100000, 1000000));
     const codeHash = hashOtpCode(secret, 'verify_email', target.email, code);
 

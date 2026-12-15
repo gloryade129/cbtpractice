@@ -225,14 +225,14 @@ export const cos201Course = {
         <ul>
           <li><strong>History:</strong> Started <strong>1991</strong> as the <strong>Green Project</strong> at Sun Microsystems (James Gosling, Patrick Naughton, Mike Sheridan) for consumer devices; initially named <strong>Oak</strong>, renamed <strong>Java in 1995</strong>; <strong>Java 1.0</strong> released Jan 1996; <strong>Java 2 / J2SE 1.2 (1998)</strong> added Collections &amp; Swing; <strong>Oracle acquired Sun in 2010</strong>. Modern releases: Java 8 (2014 lambdas/streams), Java 9 (2017 modules), Java 11 (2018 LTS), Java 17 (2021 LTS), Java 21 (2023 virtual threads), Java 25 (2025 LTS).</li>
           <li><strong>Editions:</strong> <strong>Java SE</strong> (Standard — desktop/general), <strong>Java EE / Jakarta EE</strong> (Enterprise — large web apps), <strong>Java ME</strong> (Micro — embedded devices).</li>
-          <li><strong>JDK vs. JRE vs. JVM:</strong> <strong>JDK</strong> provides development tools including <code>javac</code>; <strong>JRE</strong> provides runtime components + libraries; <strong>JVM</strong> executes bytecode for platform independence (WORA).</li>
+          <li><strong>JDK vs. JRE vs. JVM:</strong> <strong>JDK</strong> provides development tools including <code>javac</code>; <strong>JRE</strong> provides runtime components + libraries; <strong>JVM</strong> executes bytecode for platform independence (WORA). Compile with <code>javac Hello.java</code> (creates <code>Hello.class</code>) &rarr; run with <code>java Hello</code> (no extension); a <code>.jar</code> bundles <code>.class</code> files.</li>
         </ul>
 
         <h3>2. Java Program Components, Errors &amp; Naming Rules</h3>
         <table class="study-table">
           <thead><tr><th>Element / Rule</th><th>Exact Exam Requirement</th></tr></thead>
           <tbody>
-            <tr><td><strong><code>package</code> &amp; <code>import</code></strong></td><td>When used, <code>package</code> must appear <strong>before</strong> <code>import</code> and class declarations.</td></tr>
+            <tr><td><strong><code>package</code> &amp; <code>import</code></strong></td><td><code>package</code> states the folder/group this class belongs to (first line if used; omitted &rarr; default package); <code>import</code> brings in external classes (<code>java.lang</code> with <code>String</code>/<code>System</code> is auto-imported; <code>java.util.Scanner</code> reads user input).</td></tr>
             <tr><td><strong>Public Class Filename</strong></td><td>If a class is <code>public class Student</code>, its file MUST be named <code>Student.java</code>.</td></tr>
             <tr><td><strong><code>public static void main(String[] args)</code></strong></td><td><code>public</code> (JVM access) • <code>static</code> (call without object) • <code>void</code> (no return) • <code>String[] args</code> (CLI arguments).</td></tr>
             <tr><td><strong>Three Error Types</strong></td><td><strong>Syntax</strong> (missing <code>;</code> caught by compiler) • <strong>Runtime</strong> (e.g., <code>10 / 0</code>) • <strong>Logical</strong> (runs cleanly but wrong output, e.g., <code>length + width</code> for area).</td></tr>
@@ -240,6 +240,9 @@ export const cos201Course = {
             <tr><td><strong>Identifier Rules (7)</strong></td><td>Must start with letter, <code>_</code>, or <code>$</code> (never digit or space, no keywords). Valid: <code>studentName, _total, $salary, student1, total_score</code>. <strong>Invalid:</strong> <code>1student, student name, class, _</code> (single underscore reserved in modern Java!).</td></tr>
           </tbody>
         </table>
+        <div class="handwritten-alert">
+          <strong>Part 3 Java Notes Highlights:</strong> Verify setup with <code>java -version</code> &amp; <code>javac -version</code>. Java is <strong>case-sensitive</strong> (<code>Void &ne; void</code>) and allows only <strong>one <code>public</code> class per file</strong>. Every statement ends with <code>;</code> and code blocks sit inside <code>{ }</code>.
+        </div>
       `,
     },
     {
@@ -272,8 +275,8 @@ export const cos201Course = {
         <table class="study-table">
           <thead><tr><th>Variable Kind</th><th>Where Declared &amp; Scope</th><th>Lifetime</th></tr></thead>
           <tbody>
-            <tr><td><strong>Local Variable</strong></td><td>Inside method, constructor, or block; accessible only inside it.</td><td>Ends when execution leaves the method/block.</td></tr>
-            <tr><td><strong>Instance Variable</strong></td><td>Inside class, outside methods/blocks; separate copy per object.</td><td>Created by <code>new</code>; lives until eligible for garbage collection.</td></tr>
+            <tr><td><strong>Local Variable</strong></td><td>Inside method, constructor, or block; no default value (must assign before use).</td><td>Ends when execution leaves the method/block.</td></tr>
+            <tr><td><strong>Instance Variable</strong></td><td>Inside class, outside methods; gets defaults (<code>0</code>, <code>false</code>, <code>null</code>).</td><td>Created by <code>new</code>; lives until eligible for garbage collection.</td></tr>
             <tr><td><strong>Static (Class) Variable</strong></td><td>Declared with <code>static</code>; shared by all objects of the class.</td><td>While the class remains loaded by the JVM.</td></tr>
             <tr><td><strong>Constant (<code>final</code>)</strong></td><td><code>final</code> prevents reassignment; <code>static final double PI = 3.142;</code></td><td>Class-wide constant using <code>UPPER_SNAKE_CASE</code>.</td></tr>
           </tbody>
@@ -285,7 +288,8 @@ export const cos201Course = {
           <li><strong>Ternary Operator:</strong> <code>condition ? expr1 : expr2;</code> (e.g., <code>age &gt;= 18 ? "Adult" : "Minor"</code>).</li>
           <li><strong>Precedence (High &rarr; Low):</strong> <code>()</code> &rarr; Unary (<code>++, --, !</code>) &rarr; <code>*, /, %</code> &rarr; <code>+, -</code> &rarr; Relational (<code>&lt;, &gt;, &lt;=, &gt;=</code>) &rarr; Equality (<code>==, !=</code>) &rarr; <code>&amp;&amp;</code> &rarr; <code>||</code> &rarr; <code>?:</code> &rarr; Assignment (<code>=, +=, -=, *=, /=</code>). Example: <code>10 + 5 * 2 = 20</code> (not 30).</li>
           <li><strong>Associativity:</strong> Subtraction is <strong>left-associative</strong> (<code>20 - 5 - 3 = 12</code>); Assignment is <strong>right-associative</strong> (<code>a = b = c = 10</code> sets all three to 10).</li>
-          <li><strong>Type Conversion:</strong> <em>Implicit Widening</em> (<code>int 10 + 5.5 = 15.5</code> double) vs. <em>Explicit Casting</em> (<code>(int) 15.8 = 15</code> discards fractional part).</li>
+          <li><strong>Type Conversion:</strong> <em>Implicit Widening</em> (<code>int 10 + 5.5 = 15.5</code> double) vs. <em>Explicit Casting</em> (<code>(int) 15.8 = 15</code> discards fractional part — written as <code>Int(3.5)</code> in handwritten class notes; <code>10 + (int) 3.5 = 13</code>).</li>
+          <li><strong>Class Logic &amp; Ternary Traps:</strong> Class notes write logical math symbols (<code>&and;, &or;, ~</code>) which are written in Java as <code>&amp;&amp;, ||, !</code>. Compound operators: <code>x += 15</code> adds 15, <code>x *= 3</code> multiplies by 3. Ternary example: <code>(age &lt;= 9) ? "NGT" : "GT"</code> returns <code>"GT"</code> when <code>age = 12</code>.</li>
           <li><strong>Short-Circuit Evaluation:</strong> With <code>&amp;&amp;</code>, if the first condition is <code>false</code>, the second is skipped; with <code>||</code>, if the first condition is <code>true</code>, the second is skipped.</li>
         </ul>
       `,

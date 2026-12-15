@@ -4,6 +4,7 @@ import { cos201Course as cos201Base } from './cos201';
 import { mcm201SetBQuestions } from './mcm201SetB';
 import { ift211SetBQuestions } from './ift211SetB';
 import { cos201SetBQuestions } from './cos201SetB';
+import { cos201SetCQuestions } from './cos201SetC';
 import { THEORY_BANK } from './theoryBank';
 
 const COURSE_MATERIALS = {
@@ -117,6 +118,70 @@ const COURSE_MATERIALS = {
       pages: 14,
       badge: 'Part 2 PDF',
     },
+    {
+      id: 'cos-p3-java',
+      title: 'COS 201 Content — Part 3: Introduction to Java Notes (Handwritten + Summary)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-part3-java.pdf',
+      pages: 7,
+      badge: 'Part 3 PDF • NEW',
+    },
+    {
+      id: 'cos-master-80q',
+      title: 'COS 201 Master CBT Practice Questions & Answer Key (80 Qs, Classes 1–4)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-master-cbt-80q.pdf',
+      pages: 9,
+      badge: '80-Q CBT Bank • NEW',
+    },
+    {
+      id: 'cos-class-1',
+      title: 'COS 201 Class 1 Note — Intro to Programming & PDLC (10 Nov)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-class1.pdf',
+      pages: 3,
+      badge: 'Class 1 Note',
+    },
+    {
+      id: 'cos-class-2',
+      title: 'COS 201 Class 2 Note — Language Uses, Translators & Paradigms (17 Nov)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-class2.pdf',
+      pages: 6,
+      badge: 'Class 2 Note',
+    },
+    {
+      id: 'cos-class-3',
+      title: 'COS 201 Class 3 Note — Prolog, Scripting, OOP & Java Intro (24 Nov)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-class3.pdf',
+      pages: 5,
+      badge: 'Class 3 Note',
+    },
+    {
+      id: 'cos-class-4',
+      title: 'COS 201 Class 4 Note — Java Basics, Types, Variables & Operators (1 Dec)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-class4-java.pdf',
+      pages: 9,
+      badge: 'Class 4 Note',
+    },
+    {
+      id: 'cos-student-note',
+      title: 'COS 201 Complete Student Study Note (Revision Pack)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-student-study-note.pdf',
+      pages: 34,
+      badge: '34-Page Guide',
+    },
+    {
+      id: 'cos-credible-guide',
+      title: 'COS 201 Comprehensive Lecture Study Guide (by Credible)',
+      kind: 'pdf',
+      localUrl: '/materials/cos201-comprehensive-guide-credible.pdf',
+      pages: 29,
+      badge: '29-Page Guide',
+    },
   ],
 };
 
@@ -153,7 +218,7 @@ const COURSE_CATALOG_META = {
   },
 };
 
-function attachQuestionSets(baseCourse, setBQuestions) {
+function attachQuestionSets(baseCourse, setBQuestions, setCQuestions = null) {
   const catalogMeta = COURSE_CATALOG_META[baseCourse.id] || {
     facultyId: 'general',
     faculty: 'General Studies',
@@ -165,33 +230,45 @@ function attachQuestionSets(baseCourse, setBQuestions) {
     tags: [],
   };
 
+  const questionSets = {
+    a: {
+      id: 'a',
+      label: 'Set A — Original CBT Bank',
+      shortLabel: 'Set A (Original)',
+      questions: baseCourse.questions,
+    },
+    b: {
+      id: 'b',
+      label: 'Set B — Simple Notes Edition',
+      shortLabel: 'Set B (Simple Notes)',
+      badge: 'NEW • Direct from Notes',
+      questions: setBQuestions,
+    },
+  };
+
+  if (Array.isArray(setCQuestions) && setCQuestions.length > 0) {
+    questionSets.c = {
+      id: 'c',
+      label: 'Set C — Master CBT Pack (Classes 1–4)',
+      shortLabel: `Set C (Master ${setCQuestions.length} Qs)`,
+      badge: `NEW • ${setCQuestions.length} Qs`,
+      questions: setCQuestions,
+    };
+  }
+
   return {
     ...baseCourse,
     ...catalogMeta,
     examFormat: baseCourse.examFormat || catalogMeta.examFormat || 'hybrid',
     materials: COURSE_MATERIALS[baseCourse.id] || [],
     theoryQuestions: THEORY_BANK[baseCourse.id] || [],
-    questionSets: {
-      a: {
-        id: 'a',
-        label: 'Set A — Original CBT Bank',
-        shortLabel: 'Set A (Original)',
-        questions: baseCourse.questions,
-      },
-      b: {
-        id: 'b',
-        label: 'Set B — Simple Notes Edition',
-        shortLabel: 'Set B (Simple Notes)',
-        badge: 'NEW • Direct from Notes',
-        questions: setBQuestions,
-      },
-    },
+    questionSets,
   };
 }
 
 const mcm201Course = attachQuestionSets(mcm201Base, mcm201SetBQuestions);
 const ift211Course = attachQuestionSets(ift211Base, ift211SetBQuestions);
-const cos201Course = attachQuestionSets(cos201Base, cos201SetBQuestions);
+const cos201Course = attachQuestionSets(cos201Base, cos201SetBQuestions, cos201SetCQuestions);
 
 export { mcm201Course, ift211Course, cos201Course };
 
@@ -269,10 +346,14 @@ export function getCourseQuestions(course, setId = 'a') {
   if (setId === 'mix') {
     const aQs = course.questions || [];
     const bQs = course.questionSets?.b?.questions || [];
-    return [...aQs, ...bQs];
+    const cQs = course.questionSets?.c?.questions || [];
+    return [...aQs, ...bQs, ...cQs];
   }
   if (setId === 'b' && course.questionSets?.b?.questions?.length) {
     return course.questionSets.b.questions;
+  }
+  if (setId === 'c' && course.questionSets?.c?.questions?.length) {
+    return course.questionSets.c.questions;
   }
   return course.questions || [];
 }
@@ -281,7 +362,8 @@ export function getAllCourseQuestions(course) {
   if (!course) return [];
   const aQs = course.questions || [];
   const bQs = course.questionSets?.b?.questions || [];
-  return [...aQs, ...bQs];
+  const cQs = course.questionSets?.c?.questions || [];
+  return [...aQs, ...bQs, ...cQs];
 }
 
 export function getCourseTheoryQuestions(course) {

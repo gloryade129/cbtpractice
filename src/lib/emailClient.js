@@ -29,8 +29,8 @@ function getBrevoSenders() {
   const slots = [
     { idx: 1, keyEnv: 'BREVO_API_KEY', emailEnv: 'BREVO_SENDER_EMAIL', nameEnv: 'BREVO_SENDER_NAME', defaultEmail: 'globalgraphics129@gmail.com' },
     { idx: 2, keyEnv: 'BREVO_API_KEY_2', emailEnv: 'BREVO_SENDER_EMAIL_2', nameEnv: 'BREVO_SENDER_NAME_2', defaultEmail: 'adeniranglory129@gmail.com' },
-    { idx: 3, keyEnv: 'BREVO_API_KEY_3', emailEnv: 'BREVO_SENDER_EMAIL_3', nameEnv: 'BREVO_SENDER_NAME_3', defaultEmail: 'globalgraphics129@gmail.com' },
-    { idx: 4, keyEnv: 'BREVO_API_KEY_4', emailEnv: 'BREVO_SENDER_EMAIL_4', nameEnv: 'BREVO_SENDER_NAME_4', defaultEmail: 'globalgraphics129@gmail.com' },
+    { idx: 3, keyEnv: 'BREVO_API_KEY_3', emailEnv: 'BREVO_SENDER_EMAIL_3', nameEnv: 'BREVO_SENDER_NAME_3', defaultEmail: 'globalreachdigitalz135@gmail.com' },
+    { idx: 4, keyEnv: 'BREVO_API_KEY_4', emailEnv: 'BREVO_SENDER_EMAIL_4', nameEnv: 'BREVO_SENDER_NAME_4', defaultEmail: 'globalreach.marketing03@gmail.com' },
   ];
   for (const s of slots) {
     const apiKey = process.env[s.keyEnv];
