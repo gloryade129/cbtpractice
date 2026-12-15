@@ -123,6 +123,16 @@ async function ensureSchema() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_uploaded_files (
+          id TEXT PRIMARY KEY,
+          file_name TEXT NOT NULL,
+          content_type TEXT NOT NULL,
+          file_size INTEGER NOT NULL,
+          data_base64 TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -752,6 +762,29 @@ export async function updateMaterialSubmissionStatus(submissionId, status) {
     SET status = ${normalized}
     WHERE id = ${Number(submissionId)}
     RETURNING id, status
+  `;
+  return rows[0] || null;
+}
+
+export async function saveUploadedFile({ id, fileName, contentType, fileSize, dataBase64 }) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_uploaded_files (id, file_name, content_type, file_size, data_base64)
+    VALUES (${id}, ${fileName}, ${contentType}, ${Number(fileSize) || 0}, ${dataBase64})
+    RETURNING id, file_name, content_type, file_size
+  `;
+  return rows[0];
+}
+
+export async function getUploadedFileById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, file_name, content_type, file_size, data_base64
+    FROM cbt_uploaded_files
+    WHERE id = ${String(id || '')}
+    LIMIT 1
   `;
   return rows[0] || null;
 }

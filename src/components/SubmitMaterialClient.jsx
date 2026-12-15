@@ -80,14 +80,37 @@ export default function SubmitMaterialClient() {
     }
   };
 
+  const maybeCompressImage = async (file) => {
+    if (!file || !file.type?.startsWith('image/') || file.size <= 900 * 1024) {
+      return file;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxEdge = 1800;
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      if (!blob || blob.size >= file.size) return file;
+      const cleanName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+      return new File([blob], cleanName, { type: 'image/jpeg' });
+    } catch {
+      return file;
+    }
+  };
+
   const handleFilesSelected = async (fileList) => {
     const files = Array.from(fileList || []);
     if (!files.length) return;
     setErrMsg('');
     setUploadingCount((c) => c + files.length);
 
-    for (const file of files) {
+    for (const rawFile of files) {
       try {
+        const file = await maybeCompressImage(rawFile);
         const fd = new FormData();
         fd.append('file', file);
         const res = await fetch('/api/upload-material', {
@@ -96,7 +119,7 @@ export default function SubmitMaterialClient() {
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setErrMsg(json.error || `Failed to upload ${file.name}.`);
+          setErrMsg(json.error || `Failed to upload ${rawFile.name}.`);
         } else {
           setUploadedFiles((prev) => [
             ...prev,
@@ -109,7 +132,7 @@ export default function SubmitMaterialClient() {
           ]);
         }
       } catch {
-        setErrMsg(`Upload error on ${file.name}. You can also paste a Google Drive link.`);
+        setErrMsg(`Upload error on ${rawFile.name}. You can also paste a Google Drive link.`);
       } finally {
         setUploadingCount((c) => Math.max(0, c - 1));
       }
@@ -311,7 +334,7 @@ export default function SubmitMaterialClient() {
             </div>
 
             <span className={styles.sectionLabel}>
-              2. Upload Pictures, PDFs, Word or Slides (Max 15 MB per file)
+              2. Upload Pictures, PDFs, Word or Slides (Max 4 MB per file • large photos auto-compressed)
             </span>
             <div className={styles.dropzone}>
               <Upload size={22} aria-hidden="true" />

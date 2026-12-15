@@ -240,12 +240,14 @@ export async function sendMaterialSubmissionEmail({
 
   const filesHtml = uploadedFiles.length
     ? `<div style="margin-bottom:14px;"><strong>Uploaded Files (${uploadedFiles.length}):</strong><ul style="margin:6px 0 0;padding-left:18px;">${uploadedFiles
-        .map(
-          (f) =>
-            `<li style="margin-bottom:4px;"><a href="${escapeHtml(f.url)}">${escapeHtml(
-              f.name
-            )}</a></li>`
-        )
+        .map((f) => {
+          const absUrl = String(f.url || '').startsWith('http')
+            ? f.url
+            : `https://uilcbtpractice.netlify.app${f.url}`;
+          return `<li style="margin-bottom:4px;"><a href="${escapeHtml(absUrl)}">${escapeHtml(
+            f.name
+          )}</a></li>`;
+        })
         .join('')}</ul></div>`
     : '';
 
