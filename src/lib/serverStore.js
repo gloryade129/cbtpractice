@@ -225,6 +225,28 @@ async function ensureSchema() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_system_alerts (
+          id SERIAL PRIMARY KEY,
+          dedupe_key TEXT NOT NULL,
+          severity TEXT NOT NULL DEFAULT 'critical',
+          subsystem TEXT NOT NULL,
+          title TEXT NOT NULL,
+          details TEXT,
+          route TEXT,
+          status TEXT NOT NULL DEFAULT 'open',
+          occurrences INTEGER NOT NULL DEFAULT 1,
+          alert_emailed_at TIMESTAMPTZ,
+          alert_whatsapp_at TIMESTAMPTZ,
+          first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          resolved_at TIMESTAMPTZ
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_cbt_system_alerts_open
+        ON cbt_system_alerts (dedupe_key, status, last_seen_at DESC)
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -1018,6 +1040,7 @@ export async function getAdminOverview() {
     campaignRows,
     auditLogRows,
     dailySignupRows,
+    systemAlertRows,
   ] = await Promise.all([
     sql`
       SELECT
@@ -1120,6 +1143,7 @@ export async function getAdminOverview() {
       GROUP BY d.day_date
       ORDER BY d.day_date ASC
     `,
+    getSystemAlerts(50),
   ]);
 
   const totalUsers = userStatsRes[0]?.total_users || 0;
@@ -1142,6 +1166,7 @@ export async function getAdminOverview() {
       whatsappCount: waRows.length,
       pendingSubmissionsCount: submissionRows.filter((s) => s.status === 'pending').length,
       emailsSentTotal: emailLogRows.length + campaignSentTotal,
+      openAlertsCount: (systemAlertRows || []).filter((a) => a.status === 'open').length,
     },
     presence,
     users: userRows,
@@ -1152,12 +1177,22 @@ export async function getAdminOverview() {
     emailLogs: emailLogRows,
     campaignSummary: campaignRows,
     auditLogs: auditLogRows,
+    systemAlerts: systemAlertRows || [],
     dailySignups: (dailySignupRows || []).map((r) => ({
       dayLabel: String(r.day_label || '').trim(),
       dateStr: String(r.date_str || ''),
       count: Number(r.count || 0),
     })),
     changelog: [
+      {
+        version: 'v4.7',
+        date: '15 Dec 2026',
+        title: 'Proactive Backend Failure Detection & Alerting',
+        highlights: [
+          'Added persistent cbt_system_alerts tracking with cooldown deduplication across API routes, Postgres health checks, and Brevo 4-key relays.',
+          'Wired automatic admin email & WhatsApp incident notifications, 15-minute passive health watchdog, public /api/health endpoint, and System Alerts dashboard controls.',
+        ],
+      },
       {
         version: 'v4.6',
         date: '15 Dec 2026',
@@ -1658,4 +1693,137 @@ export async function findUserByUid(uid) {
     fullName: rows[0].full_name,
     emailVerified: Boolean(rows[0].email_verified),
   };
+}
+
+// ==================== SYSTEM HEALTH & BACKEND ALERTS ====================
+
+export async function pingDatabaseHealth() {
+  const started = Date.now();
+  try {
+    const sql = getSql();
+    await sql`SELECT 1 AS ok`;
+    return { ok: true, latencyMs: Date.now() - started };
+  } catch (err) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - started,
+      error: err?.message || 'Database ping failed',
+    };
+  }
+}
+
+export async function getSystemAlerts(limit = 50) {
+  await ensureSchema();
+  const sql = getSql();
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
+  const rows = await sql`
+    SELECT id, dedupe_key, severity, subsystem, title, details, route, status,
+           occurrences, alert_emailed_at, alert_whatsapp_at,
+           first_seen_at, last_seen_at, resolved_at
+    FROM cbt_system_alerts
+    ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, last_seen_at DESC
+    LIMIT ${safeLimit}
+  `;
+  return rows;
+}
+
+export async function recordSystemAlert({
+  dedupeKey,
+  severity = 'critical',
+  subsystem = 'api',
+  title,
+  details = '',
+  route = '',
+  cooldownMinutes = 60,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const safeKey = String(dedupeKey || 'backend:unknown').slice(0, 140);
+  const safeSeverity = severity === 'warning' ? 'warning' : 'critical';
+  const safeSubsystem = String(subsystem || 'api').slice(0, 48);
+  const safeTitle = String(title || 'Backend failure').slice(0, 220);
+  const safeDetails = String(details || '').slice(0, 1500);
+  const safeRoute = String(route || '').slice(0, 160);
+
+  const existing = await sql`
+    SELECT id, occurrences, alert_emailed_at, alert_whatsapp_at
+    FROM cbt_system_alerts
+    WHERE dedupe_key = ${safeKey} AND status = 'open'
+    ORDER BY last_seen_at DESC
+    LIMIT 1
+  `;
+
+  if (existing[0]) {
+    const row = existing[0];
+    const lastEmailedMs = row.alert_emailed_at ? new Date(row.alert_emailed_at).getTime() : 0;
+    const cooldownMs = Math.max(5, Number(cooldownMinutes) || 60) * 60 * 1000;
+    const shouldNotify = !lastEmailedMs || Date.now() - lastEmailedMs >= cooldownMs;
+
+    const updated = await sql`
+      UPDATE cbt_system_alerts
+      SET occurrences = occurrences + 1,
+          severity = ${safeSeverity},
+          title = ${safeTitle},
+          details = CASE WHEN ${safeDetails} <> '' THEN ${safeDetails} ELSE details END,
+          route = CASE WHEN ${safeRoute} <> '' THEN ${safeRoute} ELSE route END,
+          last_seen_at = NOW()
+      WHERE id = ${row.id}
+      RETURNING *
+    `;
+    return { alert: updated[0], shouldNotify };
+  }
+
+  const inserted = await sql`
+    INSERT INTO cbt_system_alerts (
+      dedupe_key, severity, subsystem, title, details, route, status, occurrences
+    )
+    VALUES (
+      ${safeKey}, ${safeSeverity}, ${safeSubsystem}, ${safeTitle},
+      ${safeDetails}, ${safeRoute}, 'open', 1
+    )
+    RETURNING *
+  `;
+  return { alert: inserted[0], shouldNotify: true };
+}
+
+export async function markSystemAlertNotified(id, { emailed = false, whatsapped = false } = {}) {
+  if (!id) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE cbt_system_alerts
+    SET alert_emailed_at = CASE WHEN ${Boolean(emailed)} THEN NOW() ELSE alert_emailed_at END,
+        alert_whatsapp_at = CASE WHEN ${Boolean(whatsapped)} THEN NOW() ELSE alert_whatsapp_at END
+    WHERE id = ${Number(id)}
+    RETURNING id, alert_emailed_at, alert_whatsapp_at
+  `;
+  return rows[0] || null;
+}
+
+export async function resolveSystemAlertsByKey(dedupeKey) {
+  await ensureSchema();
+  const sql = getSql();
+  const safeKey = String(dedupeKey || '').trim();
+  if (!safeKey) return 0;
+  const rows = await sql`
+    UPDATE cbt_system_alerts
+    SET status = 'resolved', resolved_at = NOW()
+    WHERE dedupe_key = ${safeKey} AND status = 'open'
+    RETURNING id
+  `;
+  return rows.length;
+}
+
+export async function updateSystemAlertStatus(id, status) {
+  await ensureSchema();
+  const sql = getSql();
+  const normalized = status === 'resolved' ? 'resolved' : 'open';
+  const rows = await sql`
+    UPDATE cbt_system_alerts
+    SET status = ${normalized},
+        resolved_at = CASE WHEN ${normalized === 'resolved'} THEN NOW() ELSE NULL END
+    WHERE id = ${Number(id)}
+    RETURNING id, status, resolved_at
+  `;
+  return rows[0] || null;
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   Activity,
+  AlertTriangle,
   Bell,
   CheckCircle2,
   ExternalLink,
@@ -192,6 +193,8 @@ function AdminClientInner() {
   const [isDark, setIsDark] = useState(false);
   const [toast, setToast] = useState({ msg: '', error: false });
   const [actionBusyId, setActionBusyId] = useState('');
+  const [healthBusy, setHealthBusy] = useState('');
+  const [healthResult, setHealthResult] = useState(null);
 
   const [emailModal, setEmailModal] = useState({
     open: false,
@@ -400,6 +403,57 @@ function AdminClientInner() {
       }
     } catch {
       showToast('Unable to update status.', true);
+    }
+  };
+
+  const runHealthCheckAction = async () => {
+    setHealthBusy('check');
+    try {
+      const res = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'run_health_check' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Health check failed.', true);
+        return;
+      }
+      setHealthResult(json.health || null);
+      showToast(
+        `Backend health: ${String(json.health?.status || 'checked').toUpperCase()} (${json.health?.checks?.database?.latencyMs ?? '?'}ms DB, ${json.health?.checks?.brevo?.totalActiveCredits ?? 0} Brevo credits)`
+      );
+      loadOverview(true);
+    } catch {
+      showToast('Network error running health check.', true);
+    } finally {
+      setHealthBusy('');
+    }
+  };
+
+  const sendTestAlertAction = async () => {
+    setHealthBusy('test');
+    try {
+      const res = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send_test_alert' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Could not send test alert.', true);
+        return;
+      }
+      showToast(
+        `Test alert sent to ${authState.admin?.email || ADMIN_EMAIL} via ${json.senderUsed || 'Brevo'}${
+          json.whatsappSent ? ' + WhatsApp' : ''
+        }.`
+      );
+      loadOverview(true);
+    } catch {
+      showToast('Network error sending test alert.', true);
+    } finally {
+      setHealthBusy('');
     }
   };
 
@@ -664,7 +718,10 @@ function AdminClientInner() {
     0
   );
   const totalRelayPoolMax = Math.max(300, brevoAccounts.length * 300);
-  const pendingQueueCount = (stats.pendingSubmissionsCount || 0) + (stats.openReportsCount || 0);
+  const openAlertsCount = stats.openAlertsCount || 0;
+  const pendingQueueCount =
+    (stats.pendingSubmissionsCount || 0) + (stats.openReportsCount || 0) + openAlertsCount;
+  const latestOpenAlert = (data?.systemAlerts || []).find((a) => a.status === 'open') || null;
 
   const firstName =
     String(authState.admin?.fullName || 'Glory').trim().split(/\s+/)[0] || 'Glory';
@@ -709,6 +766,14 @@ function AdminClientInner() {
       label: 'Email Relays',
       Icon: Server,
       badge: `${activeRelaysCount}/${brevoAccounts.length || 4}`,
+    },
+    {
+      id: 'alerts',
+      tab: 'alerts',
+      sub: null,
+      label: 'System Alerts',
+      Icon: AlertTriangle,
+      badge: openAlertsCount || null,
     },
     {
       id: 'system',
@@ -979,9 +1044,13 @@ function AdminClientInner() {
         <div className={styles.mobileTopRight}>
           <button
             type="button"
-            onClick={() => selectView('submissions', pendingQueueCount > 0 ? 'submissions' : 'reports')}
+            onClick={() =>
+              openAlertsCount > 0
+                ? selectView('alerts')
+                : selectView('submissions', (stats.pendingSubmissionsCount || 0) > 0 ? 'submissions' : 'reports')
+            }
             aria-label="Notifications"
-            className={styles.mobileIconBtn}
+            className={`${styles.mobileIconBtn} ${openAlertsCount > 0 ? styles.alertBellActive : ''}`}
           >
             <Bell size={15} />
             {pendingQueueCount > 0 && (
@@ -1067,11 +1136,21 @@ function AdminClientInner() {
           <div className={styles.topBarRight}>
             <button
               type="button"
-              onClick={() => selectView('submissions', 'submissions')}
-              className={styles.topPillBtn}
+              onClick={() =>
+                openAlertsCount > 0
+                  ? selectView('alerts')
+                  : selectView('submissions', 'submissions')
+              }
+              className={`${styles.topPillBtn} ${openAlertsCount > 0 ? styles.alertBellActive : ''}`}
             >
-              <Bell size={15} />
-              <span>{pendingQueueCount > 0 ? `+${pendingQueueCount} pending` : 'Inbox clear'}</span>
+              {openAlertsCount > 0 ? <AlertTriangle size={15} /> : <Bell size={15} />}
+              <span>
+                {openAlertsCount > 0
+                  ? `${openAlertsCount} system alert${openAlertsCount > 1 ? 's' : ''}`
+                  : pendingQueueCount > 0
+                  ? `+${pendingQueueCount} pending`
+                  : 'Inbox clear'}
+              </span>
             </button>
 
             <button
@@ -1115,6 +1194,38 @@ function AdminClientInner() {
             >
               <X size={15} />
             </button>
+          </div>
+        )}
+
+        {latestOpenAlert && (
+          <div className={styles.alertBanner} role="alert">
+            <div className={styles.alertBannerLeft}>
+              <AlertTriangle size={18} style={{ color: 'var(--ad-red)', flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                  Backend Alert ({latestOpenAlert.subsystem}): {latestOpenAlert.title}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                  Seen {latestOpenAlert.occurrences}x &bull; Last {formatDateTime(latestOpenAlert.last_seen_at)}
+                </div>
+              </div>
+            </div>
+            <div className={styles.alertBannerActions}>
+              <button
+                type="button"
+                onClick={() => selectView('alerts')}
+                className={styles.softPrimaryBtn}
+              >
+                Inspect Alerts
+              </button>
+              <button
+                type="button"
+                onClick={() => patchStatus({ alertId: latestOpenAlert.id, status: 'resolved' })}
+                className={styles.softActionBtn}
+              >
+                Resolve
+              </button>
+            </div>
           </div>
         )}
 
@@ -2207,6 +2318,142 @@ function AdminClientInner() {
           </div>
         )}
 
+        {/* ==================== SYSTEM ALERTS & PROACTIVE MONITOR ==================== */}
+        {tab === 'alerts' && (
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>Proactive Backend Failure Monitor</h2>
+                <div style={{ fontSize: 12.5, color: 'var(--ad-muted)', marginTop: 2 }}>
+                  Automatically detects Neon Postgres errors, API 500 crashes, upload failures, and Brevo blocks before students complain
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  disabled={healthBusy === 'check'}
+                  onClick={runHealthCheckAction}
+                  className={styles.softPrimaryBtn}
+                >
+                  <RefreshCw size={12} />
+                  <span>{healthBusy === 'check' ? 'Checking…' : 'Run Live Health Check'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={healthBusy === 'test'}
+                  onClick={sendTestAlertAction}
+                  className={styles.softActionBtn}
+                >
+                  <Send size={12} />
+                  <span>{healthBusy === 'test' ? 'Sending…' : 'Send Test Alert Email'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <span className={`${styles.statusPill} ${styles.pillGreen}`}>
+                Passive 15m Watchdog: Active
+              </span>
+              <span
+                className={`${styles.statusPill} ${
+                  activeRelaysCount > 0 ? styles.pillGreen : styles.pillRed
+                }`}
+              >
+                Brevo Pool: {totalActiveCredits} / {totalRelayPoolMax} credits
+              </span>
+              {healthResult && (
+                <span
+                  className={`${styles.statusPill} ${
+                    healthResult.status === 'healthy'
+                      ? styles.pillGreen
+                      : healthResult.status === 'degraded'
+                      ? styles.pillAmber
+                      : styles.pillRed
+                  }`}
+                >
+                  Live Probe: {healthResult.status.toUpperCase()} ({healthResult.checks?.database?.latencyMs ?? '?'}ms DB)
+                </span>
+              )}
+              <a
+                href="/api/health"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.fileChip}
+              >
+                <span>Health Endpoint: /api/health</span>
+                <ExternalLink size={11} />
+              </a>
+            </div>
+
+            {!(data?.systemAlerts || []).length ? (
+              <div className={styles.softItemCard}>
+                <div className={styles.itemTop}>
+                  <strong>Zero backend incidents recorded</strong>
+                  <span className={`${styles.statusPill} ${styles.pillGreen}`}>All Systems Healthy</span>
+                </div>
+                <p className={styles.itemMsg}>
+                  Every API route, upload endpoint, database connection, and Brevo relay is monitored automatically. Whenever anything fails or drops below 50 total email credits, an alert logs here and emails{' '}
+                  <strong>{ADMIN_EMAIL}</strong> immediately.
+                </p>
+              </div>
+            ) : (
+              <div className={styles.cardGrid}>
+                {(data?.systemAlerts || []).map((a) => (
+                  <div key={a.id} className={styles.softItemCard}>
+                    <div className={styles.itemTop}>
+                      <div>
+                        <strong>{a.title}</strong>
+                        <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                          {a.subsystem} {a.route ? `· ${a.route}` : ''} · Seen {a.occurrences}x
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        <span
+                          className={`${styles.statusPill} ${
+                            a.severity === 'critical' ? styles.pillRed : styles.pillAmber
+                          }`}
+                        >
+                          {a.severity}
+                        </span>
+                        <span
+                          className={`${styles.statusPill} ${
+                            a.status === 'resolved' ? styles.pillGreen : styles.pillAmber
+                          }`}
+                        >
+                          {a.status}
+                        </span>
+                      </div>
+                    </div>
+                    {a.details && (
+                      <p className={styles.itemMsg} style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                        {a.details}
+                      </p>
+                    )}
+                    <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                      First: {formatDateTime(a.first_seen_at)} · Last: {formatDateTime(a.last_seen_at)}
+                      {a.alert_emailed_at ? ` · Emailed: ${formatDateTime(a.alert_emailed_at)}` : ''}
+                    </div>
+                    <div className={styles.itemActions}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patchStatus({
+                            alertId: a.id,
+                            status: a.status === 'resolved' ? 'open' : 'resolved',
+                          })
+                        }
+                        className={styles.softActionBtn}
+                      >
+                        {a.status === 'resolved' ? 'Reopen' : 'Mark Resolved'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ==================== SYSTEM, COURSE MATRIX & CHANGELOG ==================== */}
         {tab === 'system' && (
           <>
@@ -2331,7 +2578,9 @@ function AdminClientInner() {
           type="button"
           onClick={() => setDrawerOpen(true)}
           className={`${styles.bottomTabBtn} ${
-            tab === 'emails' || tab === 'relays' || tab === 'system' ? styles.bottomTabBtnActive : ''
+            tab === 'emails' || tab === 'relays' || tab === 'alerts' || tab === 'system'
+              ? styles.bottomTabBtnActive
+              : ''
           }`}
         >
           <MoreHorizontal size={18} />

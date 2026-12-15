@@ -9,6 +9,7 @@ import {
   sessionCookieOptions,
   verifyAndConsumeEmailOtp,
 } from '@/lib/serverStore';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -70,6 +71,14 @@ export async function POST(request) {
     return res;
   } catch (err) {
     console.error('[auth/verify-email] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/auth/verify-email',
+      severity: 'critical',
+      subsystem: 'auth',
+      title: 'Verify-email endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown error',
+      route: '/api/auth/verify-email',
+    }).catch(() => {});
     return NextResponse.json({ error: 'Unable to verify email right now.' }, { status: 500 });
   }
 }

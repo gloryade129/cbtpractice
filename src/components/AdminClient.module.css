@@ -662,6 +662,40 @@
   border-color: rgba(220, 38, 38, 0.22);
 }
 
+.alertBellActive {
+  background: var(--ad-red-soft);
+  color: var(--ad-red);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.alertBanner {
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--ad-red-soft);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  color: var(--ad-ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.alertBannerLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.alertBannerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ==================== ROW 1: PASTEL GRADIENT KPI CARDS ==================== */
 .kpiGrid {
   display: grid;

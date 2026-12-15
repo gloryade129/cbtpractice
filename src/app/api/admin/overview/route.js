@@ -7,6 +7,7 @@ import {
   readAdminSessionFromCookies,
   updateMaterialSubmissionStatus,
   updateQuestionReportStatus,
+  updateSystemAlertStatus,
   logAdminAction,
 } from '@/lib/serverStore';
 
@@ -93,6 +94,22 @@ export async function PATCH(request) {
         details: `Set status to ${status}`,
       }).catch(() => {});
       return NextResponse.json({ ok: true, submission: updated });
+    }
+
+    if (body.alertId) {
+      const alertId = Number(body.alertId);
+      const status = body.status === 'resolved' ? 'resolved' : 'open';
+      if (!Number.isInteger(alertId) || alertId <= 0) {
+        return NextResponse.json({ error: 'Invalid alertId.' }, { status: 400 });
+      }
+      const updated = await updateSystemAlertStatus(alertId, status);
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'update_system_alert',
+        target: `#${alertId}`,
+        details: `Set alert status to ${status}`,
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, alert: updated });
     }
 
     const reportId = Number(body.reportId);

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedSessionUser, saveFeedback } from '@/lib/serverStore';
 import { sendFeedbackEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -84,6 +85,14 @@ export async function POST(request) {
       emailSent: Boolean(emailRes?.sent),
     });
   } catch (err) {
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/feedback',
+      severity: 'critical',
+      subsystem: 'api',
+      title: 'Feedback submission failed (500)',
+      details: err?.stack || err?.message || 'Unknown feedback error',
+      route: '/api/feedback',
+    }).catch(() => {});
     return NextResponse.json(
       { error: err?.message || 'Unable to save feedback right now.' },
       { status: 500 }

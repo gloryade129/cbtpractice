@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchLeaderboard } from '@/lib/serverStore';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 const VALID_COURSES = ['mcm201', 'ift211', 'cos201'];
 
@@ -12,6 +13,14 @@ export async function GET(request) {
     return NextResponse.json({ rows }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[leaderboard] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/leaderboard',
+      severity: 'critical',
+      subsystem: 'database',
+      title: 'Leaderboard query failed',
+      details: err?.stack || err?.message || 'Unknown leaderboard query error',
+      route: '/api/leaderboard',
+    }).catch(() => {});
     return NextResponse.json({ rows: [] }, { headers: { 'Cache-Control': 'no-store' } });
   }
 }

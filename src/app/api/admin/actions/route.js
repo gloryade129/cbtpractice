@@ -14,6 +14,7 @@ import {
   logAdminEmail,
   readAdminSessionFromCookies,
 } from '@/lib/serverStore';
+import { runSystemHealthCheck, sendTestSystemAlert } from '@/lib/systemAlerts';
 
 function escapeHtml(val) {
   return String(val ?? '')
@@ -213,6 +214,36 @@ export async function POST(request) {
         senderUsed: mailRes.senderUsed,
         messageId: mailRes.messageId,
       });
+    }
+
+    if (action === 'run_health_check') {
+      const health = await runSystemHealthCheck({ notify: true });
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'run_health_check',
+        target: health.status,
+        details: `DB: ${health.checks?.database?.ok ? 'OK' : 'DOWN'} (${health.checks?.database?.latencyMs}ms), Brevo credits: ${health.checks?.brevo?.totalActiveCredits}`,
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, health });
+    }
+
+    if (action === 'send_test_alert') {
+      const res = await sendTestSystemAlert(admin.email);
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'send_test_alert',
+        target: admin.email,
+        details: res.ok
+          ? `Sent via ${res.senderUsed || 'Brevo'}${res.whatsappSent ? ' + WhatsApp' : ''}`
+          : res.error || 'Failed',
+      }).catch(() => {});
+      if (!res.ok) {
+        return NextResponse.json(
+          { error: res.error || 'Could not send test alert.' },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({ ok: true, ...res });
     }
 
     return NextResponse.json({ error: 'Unknown admin action.' }, { status: 400 });

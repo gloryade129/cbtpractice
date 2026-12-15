@@ -45,7 +45,16 @@ function getBrevoSenders() {
   return senders;
 }
 
-async function getLiveBrevoCredits(sender) {
+async function notifyFailureAsync(payload) {
+  try {
+    const mod = await import('./systemAlerts');
+    await mod.reportBackendFailure(payload);
+  } catch {
+    // Never fail an email attempt because alert dispatch threw
+  }
+}
+
+async function getLiveBrevoCredits(sender, { skipFailureAlert = false } = {}) {
   const cached = _creditCache.get(sender.apiKey);
   if (cached && Date.now() - cached.checkedAt < CREDIT_CACHE_TTL_MS) {
     return cached.credits;
@@ -60,6 +69,16 @@ async function getLiveBrevoCredits(sender) {
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (!skipFailureAlert) {
+        notifyFailureAsync({
+          dedupeKey: `brevo:disabled:${sender.label}`,
+          severity: 'critical',
+          subsystem: 'brevo',
+          title: `Brevo relay ${sender.label.toUpperCase()} (${sender.email}) returned HTTP ${res.status}`,
+          details: `GET /v3/account failed with HTTP ${res.status}. Key may be revoked or unauthorized.`,
+          route: 'emailClient:getLiveBrevoCredits',
+        });
+      }
       return null;
     }
     const data = await res.json();
@@ -71,6 +90,16 @@ async function getLiveBrevoCredits(sender) {
     const senderEmail = sender.email || data?.email;
     if (senderEmail) sender.email = senderEmail;
     _creditCache.set(sender.apiKey, { credits, checkedAt: Date.now() });
+    if (!relayEnabled && !skipFailureAlert) {
+      notifyFailureAsync({
+        dedupeKey: `brevo:disabled:${sender.label}`,
+        severity: 'critical',
+        subsystem: 'brevo',
+        title: `Brevo relay ${sender.label.toUpperCase()} (${sender.email}) is disabled / closed`,
+        details: 'Brevo /v3/account returned relay.enabled === false.',
+        route: 'emailClient:getLiveBrevoCredits',
+      });
+    }
     return credits;
   } catch {
     return null;
@@ -123,6 +152,7 @@ export async function sendBrevoEmail({
   htmlContent,
   textContent,
   replyTo,
+  skipFailureAlert = false,
 }) {
   const senders = getBrevoSenders();
   const recipientEmail = String(to || CONTACT_EMAIL).trim();
@@ -135,10 +165,27 @@ export async function sendBrevoEmail({
   // Probe live credits in parallel so empty keys (credits <= 0) are skipped before POST returns a silent 201 drop
   const scored = await Promise.all(
     senders.map(async (sender) => {
-      const credits = await getLiveBrevoCredits(sender);
+      const credits = await getLiveBrevoCredits(sender, { skipFailureAlert });
       return { sender, credits };
     })
   );
+
+  const totalLiveCredits = scored.reduce(
+    (sum, entry) => sum + (typeof entry.credits === 'number' ? entry.credits : 0),
+    0
+  );
+  if (!skipFailureAlert && scored.length > 0 && totalLiveCredits > 0 && totalLiveCredits <= 50) {
+    notifyFailureAsync({
+      dedupeKey: 'brevo:low_pool',
+      severity: 'warning',
+      subsystem: 'brevo',
+      title: `Brevo email relay pool is running low (${totalLiveCredits} credits left)`,
+      details: scored
+        .map((s) => `${s.sender.label.toUpperCase()} (${s.sender.email}): ${s.credits ?? '?'} credits`)
+        .join('\n'),
+      route: 'emailClient:sendBrevoEmail',
+    });
+  }
 
   // Exclude known exhausted keys; sort highest live credits first
   const candidates = scored
@@ -208,6 +255,18 @@ export async function sendBrevoEmail({
   }
 
   const allExhausted = scored.length > 0 && candidates.length === 0;
+  if (!skipFailureAlert) {
+    notifyFailureAsync({
+      dedupeKey: allExhausted ? 'brevo:pool_exhausted' : 'brevo:all_failed',
+      severity: 'critical',
+      subsystem: 'brevo',
+      title: allExhausted
+        ? 'All Brevo email relays have 0 credits remaining'
+        : 'Email delivery failed across all Brevo relays',
+      details: `Subject: ${subject}\nLast error: ${lastError}`,
+      route: 'emailClient:sendBrevoEmail',
+    });
+  }
   return {
     sent: false,
     quotaExhausted: allExhausted,

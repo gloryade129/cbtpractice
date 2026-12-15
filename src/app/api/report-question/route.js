@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedSessionUser, saveQuestionReport } from '@/lib/serverStore';
 import { sendQuestionReportEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -64,6 +65,14 @@ export async function POST(request) {
       emailSent: Boolean(emailRes?.sent),
     });
   } catch (err) {
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/report-question',
+      severity: 'critical',
+      subsystem: 'api',
+      title: 'Question report endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown report-question error',
+      route: '/api/report-question',
+    }).catch(() => {});
     return NextResponse.json(
       { error: err?.message || 'Unable to submit report right now.' },
       { status: 500 }

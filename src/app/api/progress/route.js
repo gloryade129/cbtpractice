@@ -5,6 +5,7 @@ import {
   saveUserRecord,
   syncLeaderboardForUser,
 } from '@/lib/serverStore';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function PUT(request) {
   try {
@@ -29,6 +30,14 @@ export async function PUT(request) {
     return NextResponse.json({ ok: true, progress: record.progress });
   } catch (err) {
     console.error('[progress] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/progress',
+      severity: 'critical',
+      subsystem: 'database',
+      title: 'Progress sync failed (500)',
+      details: err?.stack || err?.message || 'Unknown progress sync error',
+      route: '/api/progress',
+    }).catch(() => {});
     return NextResponse.json({ error: 'Failed to save progress.' }, { status: 500 });
   }
 }

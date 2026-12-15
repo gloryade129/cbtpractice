@@ -11,6 +11,7 @@ import {
   syncLeaderboardForUser,
   verifyPassword,
 } from '@/lib/serverStore';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -63,6 +64,14 @@ export async function POST(request) {
     return res;
   } catch (err) {
     console.error('[auth/login] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/auth/login',
+      severity: 'critical',
+      subsystem: 'auth',
+      title: 'Login endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown login failure',
+      route: '/api/auth/login',
+    }).catch(() => {});
     return NextResponse.json({ error: 'Unable to sign in right now.' }, { status: 500 });
   }
 }

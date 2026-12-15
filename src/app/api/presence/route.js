@@ -5,6 +5,7 @@ import {
   readSessionFromCookies,
   upsertLivePresence,
 } from '@/lib/serverStore';
+import { maybeRunPassiveHealthWatchdog, reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -32,7 +33,7 @@ export async function POST(request) {
       userUid = session.uid;
       userEmail = session.email;
       userName = session.fullName;
-      category = verified ? 'verified' : 'unverified';
+      category = verified?.record?.emailVerified ? 'verified' : 'unverified';
     }
 
     await upsertLivePresence({
@@ -47,8 +48,18 @@ export async function POST(request) {
       pathname: body.pathname || '/',
     });
 
+    maybeRunPassiveHealthWatchdog();
+
     return NextResponse.json({ ok: true, category });
-  } catch {
+  } catch (err) {
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/presence',
+      severity: 'warning',
+      subsystem: 'api',
+      title: 'Live presence tracking error',
+      details: err?.message || 'Presence DB failure',
+      route: '/api/presence',
+    }).catch(() => {});
     return NextResponse.json({ ok: false }, { status: 200 });
   }
 }

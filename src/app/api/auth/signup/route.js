@@ -15,6 +15,7 @@ import {
   syncLeaderboardForUser,
 } from '@/lib/serverStore';
 import { sendVerificationCodeEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -95,6 +96,14 @@ export async function POST(request) {
       verificationSent = Boolean(mailRes?.sent);
       if (!verificationSent) {
         verificationError = mailRes?.error || 'Could not deliver verification email right now.';
+        reportBackendFailure({
+          dedupeKey: 'auth:signup_verification_failed',
+          severity: 'critical',
+          subsystem: 'email',
+          title: 'Signup verification email failed to deliver',
+          details: `Student: ${email}\nError: ${verificationError}`,
+          route: '/api/auth/signup',
+        }).catch(() => {});
       }
     }
 
@@ -110,6 +119,14 @@ export async function POST(request) {
     return res;
   } catch (err) {
     console.error('[auth/signup] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/auth/signup',
+      severity: 'critical',
+      subsystem: 'auth',
+      title: 'Signup endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown signup failure',
+      route: '/api/auth/signup',
+    }).catch(() => {});
     return NextResponse.json({ error: 'Unable to create account right now.' }, { status: 500 });
   }
 }

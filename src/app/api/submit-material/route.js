@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readSessionFromCookies, saveMaterialSubmission } from '@/lib/serverStore';
 import { sendMaterialSubmissionEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -85,6 +86,14 @@ export async function POST(request) {
       emailSent: Boolean(emailRes?.sent),
     });
   } catch (err) {
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/submit-material',
+      severity: 'critical',
+      subsystem: 'uploads',
+      title: 'Course material submission failed (500)',
+      details: err?.stack || err?.message || 'Unknown submit-material error',
+      route: '/api/submit-material',
+    }).catch(() => {});
     return NextResponse.json(
       { error: err?.message || 'Unable to save submission right now.' },
       { status: 500 }

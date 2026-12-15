@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createEmailOtp, getUserByEmail, normalizeEmail } from '@/lib/serverStore';
 import { sendVerificationCodeEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -45,6 +46,14 @@ export async function POST(request) {
     });
 
     if (!mailRes?.sent) {
+      reportBackendFailure({
+        dedupeKey: 'auth:forgot_password_delivery_failed',
+        severity: 'critical',
+        subsystem: 'email',
+        title: 'Password reset email failed to deliver (502)',
+        details: `Target: ${record.email}\nError: ${mailRes?.error || 'Unknown error'}`,
+        route: '/api/auth/forgot-password',
+      }).catch(() => {});
       return NextResponse.json(
         { error: mailRes?.error || 'Could not send password reset email right now.' },
         { status: 502 }
@@ -54,6 +63,14 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, sent: true, resendAfterSec: 60 });
   } catch (err) {
     console.error('[auth/forgot-password] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/auth/forgot-password',
+      severity: 'critical',
+      subsystem: 'auth',
+      title: 'Forgot-password endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown error',
+      route: '/api/auth/forgot-password',
+    }).catch(() => {});
     return NextResponse.json(
       { error: 'Unable to send reset code right now.' },
       { status: 500 }

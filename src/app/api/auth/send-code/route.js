@@ -7,6 +7,7 @@ import {
   normalizeEmail,
 } from '@/lib/serverStore';
 import { sendVerificationCodeEmail } from '@/lib/emailClient';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 export async function POST(request) {
   try {
@@ -82,6 +83,14 @@ export async function POST(request) {
     });
 
     if (!mailRes?.sent) {
+      reportBackendFailure({
+        dedupeKey: 'auth:send_code_delivery_failed',
+        severity: 'critical',
+        subsystem: 'email',
+        title: 'OTP verification email delivery failed (502)',
+        details: `Target: ${targetEmail} (${purpose})\nError: ${mailRes?.error || 'Unknown error'}`,
+        route: '/api/auth/send-code',
+      }).catch(() => {});
       return NextResponse.json(
         {
           error:
@@ -102,6 +111,14 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error('[auth/send-code] error:', err);
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/auth/send-code',
+      severity: 'critical',
+      subsystem: 'auth',
+      title: 'OTP send-code endpoint failed (500)',
+      details: err?.stack || err?.message || 'Unknown send-code error',
+      route: '/api/auth/send-code',
+    }).catch(() => {});
     return NextResponse.json(
       { error: 'Unable to send verification code right now.' },
       { status: 500 }

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { saveUploadedFile } from '@/lib/serverStore';
+import { reportBackendFailure } from '@/lib/systemAlerts';
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB limit for serverless request body + DB storage
 const ALLOWED_EXT = /\.(jpe?g|png|webp|gif|heic|pdf|doc|docx|ppt|pptx|txt)$/i;
@@ -60,6 +61,14 @@ export async function POST(request) {
       contentType,
     });
   } catch (err) {
+    reportBackendFailure({
+      dedupeKey: 'api:500:/api/upload-material',
+      severity: 'critical',
+      subsystem: 'uploads',
+      title: 'File upload storage failed (500)',
+      details: err?.stack || err?.message || 'Unknown upload failure',
+      route: '/api/upload-material',
+    }).catch(() => {});
     return NextResponse.json(
       { error: err?.message || 'Unable to upload file right now.' },
       { status: 500 }
