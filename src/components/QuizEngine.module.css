@@ -277,8 +277,7 @@
 }
 
 @media (max-width: 920px) {
-  .shortcutHint,
-  .footerNavDesktop {
+  .shortcutHint {
     display: none;
   }
 }
