@@ -178,6 +178,7 @@ export default function WhatsAppBotWidget() {
     if (!open || isHiddenRoute || typeof window === 'undefined') return undefined;
     const isNarrow = window.innerWidth <= 680;
     if (isNarrow) {
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
       window.__lenis?.stop();
     }
@@ -186,6 +187,7 @@ export default function WhatsAppBotWidget() {
     };
     window.addEventListener('keydown', onKey);
     return () => {
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       if (isNarrow) window.__lenis?.start();
       window.removeEventListener('keydown', onKey);

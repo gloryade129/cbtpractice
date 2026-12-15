@@ -202,7 +202,7 @@
   padding: 6px 10px;
   border: 1px solid var(--ink);
   background: var(--card-bg);
-  color: var(--ink);
+  color: var(--ink) !important;
   text-decoration: none;
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -212,24 +212,24 @@
 
 .actionBtn:hover {
   background: var(--ink);
-  color: var(--ink-inverse);
+  color: var(--ink-inverse) !important;
 }
 
-.actionPrimary {
+.actionBtn.actionPrimary {
   background: var(--ink);
-  color: var(--ink-inverse);
+  color: var(--ink-inverse) !important;
 }
 
-.actionWhatsApp {
+.actionBtn.actionWhatsApp {
   background: #128c7e;
   border-color: #128c7e;
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
-.actionWhatsApp:hover {
+.actionBtn.actionWhatsApp:hover {
   background: #0e7266;
   border-color: #0e7266;
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 .trackTag {
