@@ -94,6 +94,8 @@ export default function StudioFooter() {
     }
   };
 
+  if (pathname?.startsWith('/admin')) return null;
+
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>

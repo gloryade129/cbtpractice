@@ -3,7 +3,9 @@ import { cookies } from 'next/headers';
 import { neon } from '@neondatabase/serverless';
 
 export const SESSION_COOKIE = 'uil_cbt_session';
+export const ADMIN_COOKIE_NAME = 'uil_cbt_admin_session';
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 days
+const ADMIN_SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 14; // 14 days
 
 let _sql = null;
 let _schemaReady = null;
@@ -167,6 +169,61 @@ async function ensureSchema() {
       await sql`
         CREATE INDEX IF NOT EXISTS idx_cbt_email_otps_lookup
         ON cbt_email_otps (user_uid, target_email, purpose, created_at DESC)
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_admins (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          full_name TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'owner',
+          password_salt TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_login_at TIMESTAMPTZ
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_live_presence (
+          session_id TEXT PRIMARY KEY,
+          user_uid TEXT,
+          user_email TEXT,
+          user_name TEXT,
+          category TEXT NOT NULL DEFAULT 'guest',
+          course_id TEXT,
+          activity TEXT,
+          device_type TEXT,
+          pathname TEXT,
+          last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_cbt_live_presence_seen
+        ON cbt_live_presence (last_seen_at DESC)
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_admin_email_logs (
+          id SERIAL PRIMARY KEY,
+          admin_email TEXT NOT NULL,
+          to_email TEXT NOT NULL,
+          to_name TEXT,
+          subject TEXT NOT NULL,
+          body_preview TEXT,
+          context_type TEXT,
+          context_id TEXT,
+          sender_used TEXT,
+          message_id TEXT,
+          sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_admin_audit_logs (
+          id SERIAL PRIMARY KEY,
+          admin_email TEXT NOT NULL,
+          action TEXT NOT NULL,
+          target TEXT,
+          details TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
       `;
     })().catch((err) => {
       _schemaReady = null;
@@ -697,7 +754,7 @@ export async function syncLeaderboardForUser(userRecord) {
       const modulesMastered = new Set(
         Object.entries(cp.moduleBest || {})
           .filter(([, v]) => v >= 85)
-          .map(([k]) => k.replace(/_(b|mix)$/, ''))
+          .map(([k]) => k.replace(/_(b|c|mix)$/, ''))
       ).size;
 
       await sql`
@@ -947,56 +1004,175 @@ export async function touchWhatsAppSession({ id, chatId, phoneDigits, lastMessag
 export async function getAdminOverview() {
   await ensureSchema();
   const sql = getSql();
-  const [usersRes, lbRes, avgRes, feedbackRows, reportRows, waRows, submissionRows] =
-    await Promise.all([
-      sql`SELECT COUNT(*)::int AS c FROM cbt_users`,
-      sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
-      sql`SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2) AS avg_rating FROM cbt_feedback`,
-      sql`
-        SELECT id, user_email, user_name, course_id, activity_type, score_pct,
-               rating, category, message, page_url, created_at
-        FROM cbt_feedback
-        ORDER BY created_at DESC
-        LIMIT 60
-      `,
-      sql`
-        SELECT id, user_email, user_name, course_id, question_id, set_id,
-               question_excerpt, reason, details, status, created_at
-        FROM cbt_question_reports
-        ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC
-        LIMIT 60
-      `,
-      sql`
-        SELECT id, tracking_code, phone_digits, chat_id, user_name, user_email,
-               course_id, last_message, source, handoff, active_until, created_at, updated_at
-        FROM cbt_whatsapp_sessions
-        ORDER BY updated_at DESC
-        LIMIT 60
-      `,
-      sql`
-        SELECT id, course_code, course_title, exam_format, department,
-               submitter_role, submitter_name, submitter_contact,
-               drive_links, uploaded_files, notes, status, created_at
-        FROM cbt_material_submissions
-        ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC
-        LIMIT 60
-      `,
-    ]);
+  const [
+    userStatsRes,
+    userRows,
+    lbRes,
+    avgRes,
+    feedbackRows,
+    reportRows,
+    waRows,
+    submissionRows,
+    presence,
+    emailLogRows,
+    campaignRows,
+    auditLogRows,
+  ] = await Promise.all([
+    sql`
+      SELECT
+        COUNT(*)::int AS total_users,
+        COUNT(*) FILTER (WHERE email_verified = true)::int AS verified_users,
+        COUNT(*) FILTER (WHERE email_verified = false OR email_verified IS NULL)::int AS unverified_users,
+        COALESCE(SUM(jsonb_array_length(COALESCE(progress->'mcm201'->'mockHistory', '[]'::jsonb)) + jsonb_array_length(COALESCE(progress->'ift211'->'mockHistory', '[]'::jsonb)) + jsonb_array_length(COALESCE(progress->'cos201'->'mockHistory', '[]'::jsonb))), 0)::int AS total_mocks
+      FROM cbt_users
+    `,
+    sql`
+      SELECT
+        u.uid,
+        u.email,
+        u.full_name,
+        u.email_verified,
+        u.email_verified_at,
+        u.created_at,
+        u.updated_at,
+        (
+          jsonb_array_length(COALESCE(u.progress->'mcm201'->'mockHistory', '[]'::jsonb)) +
+          jsonb_array_length(COALESCE(u.progress->'ift211'->'mockHistory', '[]'::jsonb)) +
+          jsonb_array_length(COALESCE(u.progress->'cos201'->'mockHistory', '[]'::jsonb))
+        )::int AS mock_count,
+        EXISTS (
+          SELECT 1 FROM cbt_live_presence p
+          WHERE (p.user_uid = u.uid OR LOWER(TRIM(p.user_email)) = LOWER(TRIM(u.email)))
+            AND p.last_seen_at > NOW() - INTERVAL '2 minutes'
+        ) AS is_online_now
+      FROM cbt_users u
+      ORDER BY is_online_now DESC, u.created_at DESC
+      LIMIT 250
+    `,
+    sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
+    sql`SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2) AS avg_rating FROM cbt_feedback`,
+    sql`
+      SELECT id, user_email, user_name, course_id, activity_type, score_pct,
+             rating, category, message, page_url, created_at
+      FROM cbt_feedback
+      ORDER BY created_at DESC
+      LIMIT 60
+    `,
+    sql`
+      SELECT id, user_email, user_name, course_id, question_id, set_id,
+             question_excerpt, reason, details, status, created_at
+      FROM cbt_question_reports
+      ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC
+      LIMIT 60
+    `,
+    sql`
+      SELECT id, tracking_code, phone_digits, chat_id, user_name, user_email,
+             course_id, last_message, source, handoff, active_until, created_at, updated_at
+      FROM cbt_whatsapp_sessions
+      ORDER BY updated_at DESC
+      LIMIT 60
+    `,
+    sql`
+      SELECT id, course_code, course_title, exam_format, department,
+             submitter_role, submitter_name, submitter_contact,
+             drive_links, uploaded_files, notes, status, created_at
+      FROM cbt_material_submissions
+      ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC
+      LIMIT 60
+    `,
+    getLivePresenceSnapshot(),
+    sql`
+      SELECT id, admin_email, to_email, to_name, subject, body_preview,
+             context_type, context_id, sender_used, message_id, sent_at
+      FROM cbt_admin_email_logs
+      ORDER BY sent_at DESC
+      LIMIT 80
+    `,
+    sql`
+      SELECT campaign_id, COUNT(*)::int AS total_sent, MAX(sent_at) AS last_sent_at
+      FROM cbt_newsletter_sends
+      WHERE status = 'sent'
+      GROUP BY campaign_id
+      ORDER BY MAX(sent_at) DESC
+    `,
+    sql`
+      SELECT id, admin_email, action, target, details, created_at
+      FROM cbt_admin_audit_logs
+      ORDER BY created_at DESC
+      LIMIT 60
+    `,
+  ]);
+
+  const totalUsers = userStatsRes[0]?.total_users || 0;
+  const verifiedUsers = userStatsRes[0]?.verified_users || 0;
+  const unverifiedUsers = userStatsRes[0]?.unverified_users || 0;
+  const verifiedPct = totalUsers ? Math.round((verifiedUsers / totalUsers) * 100) : 0;
+  const campaignSentTotal = campaignRows.reduce((acc, c) => acc + (c.total_sent || 0), 0);
 
   return {
     stats: {
-      studentsCount: usersRes[0]?.c || 0,
+      studentsCount: totalUsers,
+      verifiedUsersCount: verifiedUsers,
+      unverifiedUsersCount: unverifiedUsers,
+      verifiedPct,
       leaderboardCount: lbRes[0]?.c || 0,
+      totalMockAttempts: userStatsRes[0]?.total_mocks || 0,
       feedbackCount: avgRes[0]?.total || 0,
       avgRating: Number(avgRes[0]?.avg_rating || 0),
       openReportsCount: reportRows.filter((r) => r.status === 'open').length,
       whatsappCount: waRows.length,
       pendingSubmissionsCount: submissionRows.filter((s) => s.status === 'pending').length,
+      emailsSentTotal: emailLogRows.length + campaignSentTotal,
     },
+    presence,
+    users: userRows,
     feedback: feedbackRows,
     reports: reportRows,
     whatsappSessions: waRows,
     submissions: submissionRows,
+    emailLogs: emailLogRows,
+    campaignSummary: campaignRows,
+    auditLogs: auditLogRows,
+    changelog: [
+      {
+        version: 'v4.5',
+        date: '15 Dec 2026',
+        title: 'Admin Command Center, Live Presence & Plus Jakarta Sans Redesign',
+        highlights: [
+          'Launched dedicated cbt_admins authentication & Admin Command Center (/admin) with live 15s user radar across Verified, Unverified & Guest categories.',
+          'Added inline Email Reply workflows for Student Feedback, Material Uploads & Question Reports.',
+          'Upgraded typography to Plus Jakarta Sans + Newsreader and placed direct Timed CBT Mock & Written Exam launch cards at the top of every Course Hub.',
+        ],
+      },
+      {
+        version: 'v4.4',
+        date: '15 Dec 2026',
+        title: 'COS 201 Set C (80 Master CBT Qs), 8 Uploaded PDFs & New Netlify Host',
+        highlights: [
+          'Published 8 student-contributed COS 201 PDFs (Part 3 Java Notes, Classes 1–4, 80-Q Master Bank, Student Study Note & Comprehensive Lecture Guide).',
+          'Added Set C (80 Master CBT Qs) alongside Set A (100 Qs) & Set B (75 Qs) cleanly with contributor confirmations sent.',
+          'Migrated uilcbtpractice.netlify.app zero-downtime to globalgraphics129@gmail.com and wired Brevo Key #4 (+300 active credits).',
+        ],
+      },
+      {
+        version: 'v4.3',
+        date: '15 Dec 2026',
+        title: 'Strict Verified Auth, Multi-Key Brevo Failover & Re-Verification Wave 1–2',
+        highlights: [
+          'Implemented 3-step Sign-Up with password preview/confirmation, Forgot Password, blocking verification overlay, and 1-Click Verify email links.',
+          'Fixed silent Brevo 201 zero-credit drops via 30s live /v3/account + relay.enabled credit probing across keys 1–4.',
+          'Dispatched Wave 1 + Wave 2 apology & 1-Click Verify emails to all unverified students while reserving live OTP credits.',
+        ],
+      },
+      {
+        version: 'v4.2',
+        date: '14–15 Dec 2026',
+        title: 'Categorized Course Directory, Written Theory Mode & WhatsApp Community',
+        highlights: [
+          'Structured courses by Faculty/Department/Level/Exam Format (MCM 201, IFT 211, COS 201) with Written Theory mode, Class Rep /submit uploads, and Drive PDF viewer.',
+        ],
+      },
+    ],
   };
 }
 
@@ -1085,4 +1261,368 @@ export async function getUploadedFileById(id) {
     LIMIT 1
   `;
   return rows[0] || null;
+}
+
+// ==================== DEDICATED ADMIN AUTH ====================
+
+export function createAdminInviteToken({ email, ttlHours = 72 }) {
+  const data = {
+    t: 'admin_setup',
+    email: normalizeEmail(email),
+    exp: Date.now() + ttlHours * 60 * 60 * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(data)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSecret())
+    .update(`admin_setup:${encoded}`)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyAdminInviteToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getSecret())
+    .update(`admin_setup:${encoded}`)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed || parsed.t !== 'admin_setup' || !parsed.email || (parsed.exp && parsed.exp < Date.now())) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function createAdminSessionToken(admin) {
+  const data = {
+    t: 'admin',
+    id: admin.id,
+    email: normalizeEmail(admin.email),
+    fullName: admin.fullName || admin.full_name || 'Glory Adeniran',
+    role: admin.role || 'owner',
+    exp: Date.now() + ADMIN_SESSION_MAX_AGE_SEC * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(data)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSecret())
+    .update(`admin:${encoded}`)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyAdminSessionToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getSecret())
+    .update(`admin:${encoded}`)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (
+      !parsed ||
+      parsed.t !== 'admin' ||
+      !parsed.id ||
+      !parsed.email ||
+      (parsed.exp && parsed.exp < Date.now())
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function readAdminSessionFromCookies() {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+  return verifyAdminSessionToken(raw);
+}
+
+export function adminSessionCookieOptions(maxAge = ADMIN_SESSION_MAX_AGE_SEC) {
+  return sessionCookieOptions(maxAge);
+}
+
+export async function hasAnyAdminAccount() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT COUNT(*)::int AS c FROM cbt_admins`;
+  return (rows[0]?.c || 0) > 0;
+}
+
+export async function getAdminByEmail(email) {
+  await ensureSchema();
+  const sql = getSql();
+  const norm = normalizeEmail(email);
+  const rows = await sql`
+    SELECT id, email, full_name, role, created_at, last_login_at
+    FROM cbt_admins
+    WHERE LOWER(TRIM(email)) = ${norm}
+    LIMIT 1
+  `;
+  return rows[0] || null;
+}
+
+export async function createOrResetAdminAccount({ email, fullName, password, role = 'owner' }) {
+  await ensureSchema();
+  const sql = getSql();
+  const norm = normalizeEmail(email);
+  const cleanName = String(fullName || 'Glory Adeniran').trim() || 'Glory Adeniran';
+  const { salt, hash } = hashPassword(password);
+  const id = `adm-${crypto.randomUUID()}`;
+  const rows = await sql`
+    INSERT INTO cbt_admins (id, email, full_name, role, password_salt, password_hash, last_login_at)
+    VALUES (${id}, ${norm}, ${cleanName}, ${role}, ${salt}, ${hash}, NOW())
+    ON CONFLICT (email) DO UPDATE SET
+      full_name = EXCLUDED.full_name,
+      password_salt = EXCLUDED.password_salt,
+      password_hash = EXCLUDED.password_hash,
+      last_login_at = NOW()
+    RETURNING id, email, full_name, role, created_at
+  `;
+  return rows[0];
+}
+
+export async function authenticateAdmin({ email, password }) {
+  await ensureSchema();
+  const sql = getSql();
+  const norm = normalizeEmail(email);
+  const rows = await sql`
+    SELECT id, email, full_name, role, password_salt, password_hash
+    FROM cbt_admins
+    WHERE LOWER(TRIM(email)) = ${norm}
+    LIMIT 1
+  `;
+  const admin = rows[0];
+  if (!admin || !verifyPassword(password, admin.password_salt, admin.password_hash)) {
+    return null;
+  }
+  await sql`UPDATE cbt_admins SET last_login_at = NOW() WHERE id = ${admin.id}`;
+  return {
+    id: admin.id,
+    email: admin.email,
+    fullName: admin.full_name,
+    role: admin.role,
+  };
+}
+
+// ==================== LIVE PRESENCE TRACKING ====================
+
+export async function upsertLivePresence({
+  sessionId,
+  userUid = null,
+  userEmail = null,
+  userName = null,
+  category = 'guest',
+  courseId = 'home',
+  activity = 'browsing',
+  deviceType = 'desktop',
+  pathname = '/',
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const sid = String(sessionId || '').trim().slice(0, 96);
+  if (!sid) return null;
+
+  const allowedCats = new Set(['verified', 'unverified', 'guest', 'admin']);
+  const safeCat = allowedCats.has(category) ? category : 'guest';
+
+  await sql`
+    INSERT INTO cbt_live_presence (
+      session_id, user_uid, user_email, user_name, category,
+      course_id, activity, device_type, pathname, last_seen_at
+    )
+    VALUES (
+      ${sid},
+      ${userUid || null},
+      ${userEmail || null},
+      ${userName || null},
+      ${safeCat},
+      ${String(courseId || 'home').slice(0, 48)},
+      ${String(activity || 'browsing').slice(0, 48)},
+      ${deviceType === 'mobile' ? 'mobile' : 'desktop'},
+      ${String(pathname || '/').slice(0, 180)},
+      NOW()
+    )
+    ON CONFLICT (session_id) DO UPDATE SET
+      user_uid = COALESCE(EXCLUDED.user_uid, cbt_live_presence.user_uid),
+      user_email = COALESCE(EXCLUDED.user_email, cbt_live_presence.user_email),
+      user_name = COALESCE(EXCLUDED.user_name, cbt_live_presence.user_name),
+      category = EXCLUDED.category,
+      course_id = EXCLUDED.course_id,
+      activity = EXCLUDED.activity,
+      device_type = EXCLUDED.device_type,
+      pathname = EXCLUDED.pathname,
+      last_seen_at = NOW()
+  `;
+
+  if (Math.random() < 0.05) {
+    sql`DELETE FROM cbt_live_presence WHERE last_seen_at < NOW() - INTERVAL '24 hours'`.catch(() => {});
+  }
+  return { ok: true };
+}
+
+export async function getLivePresenceSnapshot() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT session_id, user_uid, user_email, user_name, category,
+           course_id, activity, device_type, pathname, last_seen_at
+    FROM cbt_live_presence
+    WHERE last_seen_at > NOW() - INTERVAL '15 minutes'
+    ORDER BY last_seen_at DESC
+    LIMIT 200
+  `;
+
+  const twoMinAgo = Date.now() - 2 * 60 * 1000;
+  const byCategory2m = { verified: 0, unverified: 0, guest: 0, admin: 0 };
+  const byCategory15m = { verified: 0, unverified: 0, guest: 0, admin: 0 };
+  const byCourse = {};
+  const byActivity = {};
+  const byDevice = { mobile: 0, desktop: 0 };
+  let onlineNow2m = 0;
+
+  const liveSessions = rows.map((r) => {
+    const seenAt = r.last_seen_at instanceof Date ? r.last_seen_at : new Date(r.last_seen_at);
+    const isNow = seenAt.getTime() >= twoMinAgo;
+    const cat = r.category || 'guest';
+    byCategory15m[cat] = (byCategory15m[cat] || 0) + 1;
+    if (isNow) {
+      onlineNow2m += 1;
+      byCategory2m[cat] = (byCategory2m[cat] || 0) + 1;
+      const cid = r.course_id || 'home';
+      byCourse[cid] = (byCourse[cid] || 0) + 1;
+      const act = r.activity || 'browsing';
+      byActivity[act] = (byActivity[act] || 0) + 1;
+      const dev = r.device_type === 'mobile' ? 'mobile' : 'desktop';
+      byDevice[dev] = (byDevice[dev] || 0) + 1;
+    }
+    return {
+      sessionId: r.session_id,
+      userUid: r.user_uid,
+      userEmail: r.user_email,
+      userName: r.user_name,
+      category: cat,
+      courseId: r.course_id || 'home',
+      activity: r.activity || 'browsing',
+      deviceType: r.device_type || 'desktop',
+      pathname: r.pathname || '/',
+      isOnlineNow: isNow,
+      lastSeenAt: seenAt.toISOString(),
+    };
+  });
+
+  return {
+    onlineNow2m,
+    active15m: rows.length,
+    byCategory2m,
+    byCategory15m,
+    byCourse,
+    byActivity,
+    byDevice,
+    liveSessions: liveSessions.slice(0, 40),
+  };
+}
+
+// ==================== ADMIN ACTIONS & AUDIT LOGS ====================
+
+export async function logAdminEmail({
+  adminEmail,
+  toEmail,
+  toName = '',
+  subject,
+  bodyPreview = '',
+  contextType = 'direct',
+  contextId = '',
+  senderUsed = '',
+  messageId = '',
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_admin_email_logs (
+      admin_email, to_email, to_name, subject, body_preview,
+      context_type, context_id, sender_used, message_id
+    )
+    VALUES (
+      ${String(adminEmail || '')},
+      ${normalizeEmail(toEmail)},
+      ${String(toName || '')},
+      ${String(subject || '')},
+      ${String(bodyPreview || '').slice(0, 500)},
+      ${String(contextType || 'direct')},
+      ${String(contextId || '')},
+      ${String(senderUsed || '')},
+      ${String(messageId || '')}
+    )
+    RETURNING id, sent_at
+  `;
+  return rows[0];
+}
+
+export async function logAdminAction({ adminEmail, action, target = '', details = '' }) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_admin_audit_logs (admin_email, action, target, details)
+    VALUES (
+      ${String(adminEmail || '')},
+      ${String(action || '')},
+      ${String(target || '')},
+      ${String(details || '').slice(0, 500)}
+    )
+    RETURNING id, created_at
+  `;
+  return rows[0];
+}
+
+export async function adminVerifyStudentUser(uid) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE cbt_users
+    SET email_verified = TRUE,
+        email_verified_at = COALESCE(email_verified_at, NOW()),
+        updated_at = NOW()
+    WHERE uid = ${String(uid || '')}
+    RETURNING uid, email, full_name, email_verified
+  `;
+  return rows[0] || null;
+}
+
+export async function findUserByUid(uid) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT email, uid, full_name, email_verified, email_verified_at
+    FROM cbt_users
+    WHERE uid = ${String(uid || '')}
+    LIMIT 1
+  `;
+  if (!rows[0]) return null;
+  return {
+    email: rows[0].email,
+    uid: rows[0].uid,
+    fullName: rows[0].full_name,
+    emailVerified: Boolean(rows[0].email_verified),
+  };
 }

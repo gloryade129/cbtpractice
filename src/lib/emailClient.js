@@ -577,3 +577,108 @@ export async function sendVerificationCodeEmail({
     textContent,
   });
 }
+
+export async function getBrevoAccountsHealth() {
+  const senders = getBrevoSenders();
+  const results = await Promise.all(
+    senders.map(async (sender) => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch(BREVO_ACCOUNT_URL, {
+          headers: { accept: 'application/json', 'api-key': sender.apiKey },
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (!res.ok) {
+          return {
+            label: sender.label,
+            senderEmail: sender.email,
+            senderName: sender.name,
+            relayEnabled: false,
+            credits: 0,
+            error: `HTTP ${res.status}`,
+          };
+        }
+        const data = await res.json();
+        const relayEnabled = data?.relay?.enabled !== false;
+        const credits = Array.isArray(data?.plan)
+          ? data.plan.reduce((acc, p) => acc + (typeof p.credits === 'number' ? p.credits : 0), 0)
+          : 0;
+        return {
+          label: sender.label,
+          accountEmail: data?.email || sender.email,
+          senderEmail: sender.email || data?.email || '',
+          senderName: sender.name,
+          relayEnabled,
+          credits,
+        };
+      } catch (err) {
+        return {
+          label: sender.label,
+          senderEmail: sender.email,
+          senderName: sender.name,
+          relayEnabled: false,
+          credits: 0,
+          error: err?.message || 'Timeout',
+        };
+      }
+    })
+  );
+  return results;
+}
+
+export async function sendAdminSetupInviteEmail({
+  toEmail,
+  setupUrl,
+  mirrorSetupUrl,
+}) {
+  const htmlContent = renderBrandedEmailFrame({
+    kicker: 'Creator Command Center • Security Setup',
+    heading: 'Create Your Admin Account',
+    bodyHtml: `
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#272725;">
+        Hi <strong>Glory</strong>,
+      </p>
+      <p style="margin:0 0 16px;font-size:14.5px;line-height:1.6;color:#272725;">
+        Your upgraded <strong>Unilorin Exam Prep Admin Command Center</strong> is live with real-time active student tracking, live category analytics, Brevo 4-key relay health, verification controls, and direct email replies for feedback &amp; submissions.
+      </p>
+      <p style="margin:0 0 18px;font-size:14.5px;line-height:1.6;color:#272725;">
+        Use the private setup link below to create your dedicated <strong>Admin Password</strong> and access <code>/admin</code>:
+      </p>
+      <div style="text-align:center;margin:0 0 18px;">
+        <a href="${escapeHtml(setupUrl)}" style="display:inline-block;padding:14px 26px;background:#171717;color:#f2f2f0;font-family:monospace;font-size:12.5px;font-weight:700;text-decoration:none;text-transform:uppercase;letter-spacing:0.05em;">
+          Create My Admin Account &rarr;
+        </a>
+      </div>
+      ${
+        mirrorSetupUrl
+          ? `<p style="margin:0 0 14px;font-size:13px;color:#52524e;">
+              Mirror link (Vercel): <a href="${escapeHtml(mirrorSetupUrl)}" style="color:#db5a06;word-break:break-all;">${escapeHtml(mirrorSetupUrl)}</a>
+            </p>`
+          : ''
+      }
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#52524e;">
+        This setup link expires in <strong>72 hours</strong> and can only be used with <strong>${escapeHtml(toEmail)}</strong>.
+      </p>
+    `,
+    footerNote: `Private Admin Invite • Sent to ${toEmail}`,
+  });
+
+  const textContent = [
+    'Your Unilorin Exam Prep Admin Command Center is ready.',
+    '',
+    `Create your Admin Password (Primary - Netlify): ${setupUrl}`,
+    ...(mirrorSetupUrl ? [`Mirror (Vercel): ${mirrorSetupUrl}`] : []),
+    '',
+    'Expires in 72 hours.',
+  ].join('\n');
+
+  return sendBrevoEmail({
+    to: toEmail,
+    toName: 'Glory Adeniran',
+    subject: 'Create Your Admin Account — UIL Prep Command Center',
+    htmlContent,
+    textContent,
+  });
+}

@@ -112,6 +112,8 @@ export default function EmailVerificationOverlay() {
     };
   }, [modalVisible]);
 
+  if (pathname.startsWith('/admin')) return null;
+
   if (showCelebration && user) {
     const groupUrl = getWhatsAppGroupUrl();
     return (

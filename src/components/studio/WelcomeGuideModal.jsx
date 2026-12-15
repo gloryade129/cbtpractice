@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   X,
   ArrowRight,
@@ -26,6 +27,7 @@ const STEPS = [
 ];
 
 export default function WelcomeGuideModal() {
+  const pathname = usePathname() || '/';
   const {
     welcomeGuideOpen,
     closeWelcomeGuide,
@@ -75,7 +77,7 @@ export default function WelcomeGuideModal() {
     };
   }, [welcomeGuideOpen, closeWelcomeGuide]);
 
-  if (!welcomeGuideOpen) return null;
+  if (!welcomeGuideOpen || pathname.startsWith('/admin')) return null;
 
   const groupUrl = getWhatsAppGroupUrl();
 

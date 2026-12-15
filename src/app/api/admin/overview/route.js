@@ -1,50 +1,79 @@
 import { NextResponse } from 'next/server';
-import { ADMIN_EMAIL } from '@/lib/contactConfig';
-import { isBrevoConfigured } from '@/lib/emailClient';
+import { COURSE_LIST } from '@/data/courses';
+import { getBrevoAccountsHealth, isBrevoConfigured } from '@/lib/emailClient';
 import { isGreenApiConfigured } from '@/lib/greenApi';
 import {
   getAdminOverview,
-  readSessionFromCookies,
-  updateQuestionReportStatus,
+  readAdminSessionFromCookies,
   updateMaterialSubmissionStatus,
+  updateQuestionReportStatus,
+  logAdminAction,
 } from '@/lib/serverStore';
 
-async function requireCreatorAdmin() {
-  const session = await readSessionFromCookies().catch(() => null);
-  if (!session?.email || session.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-    return null;
-  }
-  return session;
-}
-
 export async function GET() {
-  const admin = await requireCreatorAdmin();
+  const admin = await readAdminSessionFromCookies().catch(() => null);
   if (!admin) {
-    return NextResponse.json({ error: 'Creator access required.' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Admin authentication required.', code: 'ADMIN_AUTH_REQUIRED' },
+      { status: 401 }
+    );
   }
 
   try {
-    const overview = await getAdminOverview();
+    const [overview, brevoAccounts] = await Promise.all([
+      getAdminOverview(),
+      getBrevoAccountsHealth().catch(() => []),
+    ]);
+
+    const catalogSummary = COURSE_LIST.map((c) => {
+      const setA = c.questions?.length || 0;
+      const setB = c.questionSets?.b?.questions?.length || 0;
+      const setC = c.questionSets?.c?.questions?.length || 0;
+      const theory = c.theoryQuestions?.length || 0;
+      const materials = c.materials?.length || 0;
+      return {
+        id: c.id,
+        code: c.code,
+        title: c.title,
+        department: c.department,
+        level: c.level,
+        examFormat: c.examFormat,
+        setA,
+        setB,
+        setC,
+        totalCbt: setA + setB + setC,
+        theory,
+        materials,
+      };
+    });
+
     return NextResponse.json({
       ...overview,
-      adminEmail: admin.email,
+      admin,
+      catalogSummary,
+      brevoAccounts,
       integrations: {
         brevo: isBrevoConfigured(),
         greenApi: isGreenApiConfigured(),
+        postgres: true,
+        vercelBlob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       },
     });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || 'Failed to load creator overview.' },
+      { error: err?.message || 'Failed to load admin overview.' },
       { status: 500 }
     );
   }
 }
 
 export async function PATCH(request) {
-  const admin = await requireCreatorAdmin();
+  const admin = await readAdminSessionFromCookies().catch(() => null);
   if (!admin) {
-    return NextResponse.json({ error: 'Creator access required.' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Admin authentication required.', code: 'ADMIN_AUTH_REQUIRED' },
+      { status: 401 }
+    );
   }
 
   try {
@@ -57,6 +86,12 @@ export async function PATCH(request) {
       const allowed = ['pending', 'reviewed', 'published'];
       const status = allowed.includes(body.status) ? body.status : 'published';
       const updated = await updateMaterialSubmissionStatus(submissionId, status);
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'update_submission',
+        target: `#${submissionId}`,
+        details: `Set status to ${status}`,
+      }).catch(() => {});
       return NextResponse.json({ ok: true, submission: updated });
     }
 
@@ -66,10 +101,16 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid reportId.' }, { status: 400 });
     }
     const updated = await updateQuestionReportStatus(reportId, status);
+    await logAdminAction({
+      adminEmail: admin.email,
+      action: 'update_report',
+      target: `#${reportId}`,
+      details: `Set status to ${status}`,
+    }).catch(() => {});
     return NextResponse.json({ ok: true, report: updated });
   } catch (err) {
     return NextResponse.json(
-      { error: err?.message || 'Unable to update report status.' },
+      { error: err?.message || 'Unable to update status.' },
       { status: 500 }
     );
   }

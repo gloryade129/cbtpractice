@@ -22,7 +22,7 @@ function MobileBottomBarInner() {
     }
   }
 
-  const isQuizView = pathname.endsWith('/drill') || pathname.endsWith('/mock');
+  const isQuizView = pathname.endsWith('/drill') || pathname.endsWith('/mock') || pathname.startsWith('/admin');
   const shouldShow = Boolean(user && scopedCourseId && !isQuizView);
 
   useEffect(() => {

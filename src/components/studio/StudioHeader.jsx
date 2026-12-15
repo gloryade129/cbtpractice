@@ -154,6 +154,8 @@ export default function StudioHeader() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  if (pathname?.startsWith('/admin')) return null;
+
   const brandHref = '/';
   const brandMark = 'UIL';
   const brandMask = 'UNILORIN EXAM PREP';

@@ -1,7 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { COURSE_IDS } from '@/data/courses';
+import { usePathname } from 'next/navigation';
+import { COURSE_IDS, detectCourseFromPathname } from '@/data/courses';
 
 const STORAGE_KEY = 'uil_cbt_web_state_v1';
 const WELCOME_GUIDE_STORAGE_KEY = 'uil_prep_welcome_guide_v1';
@@ -56,6 +57,7 @@ function uniq(arr) {
 const CbtContext = createContext(null);
 
 export function CbtProvider({ children }) {
+  const pathname = usePathname() || '/';
   const [progress, setProgress] = useState(defaultState);
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState(null);
@@ -611,6 +613,60 @@ export function CbtProvider({ children }) {
       }
     }
   }, [welcomeGuideOpen]);
+
+  // Route-aware live presence heartbeat (tracks active online categories in real time)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !hydrated || authLoading) return undefined;
+    let sid = '';
+    try {
+      sid = window.sessionStorage.getItem('uil_presence_sid') || '';
+      if (!sid) {
+        sid =
+          (typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `s-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`);
+        window.sessionStorage.setItem('uil_presence_sid', sid);
+      }
+    } catch {
+      sid = `s-${Date.now()}`;
+    }
+
+    const detectActivity = (p) => {
+      if (p.startsWith('/admin')) return 'admin';
+      if (p.endsWith('/mock')) return 'mock';
+      if (p.endsWith('/drill')) return 'drill';
+      if (p.endsWith('/theory')) return 'theory';
+      if (p.endsWith('/notes')) return 'notes';
+      if (p.endsWith('/materials')) return 'materials';
+      return 'browsing';
+    };
+
+    const matchedCourse = detectCourseFromPathname(pathname);
+    const payloadBase = {
+      sessionId: sid,
+      pathname,
+      courseId: matchedCourse?.id || (pathname.startsWith('/courses') ? 'courses' : 'home'),
+      activity: detectActivity(pathname),
+      deviceType: window.innerWidth <= 768 ? 'mobile' : 'desktop',
+    };
+
+    const sendBeat = () => {
+      if (document.visibilityState === 'hidden') return;
+      fetch('/api/presence', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payloadBase,
+          deviceType: window.innerWidth <= 768 ? 'mobile' : 'desktop',
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+
+    sendBeat();
+    const timer = window.setInterval(sendBeat, 35000);
+    return () => window.clearInterval(timer);
+  }, [pathname, hydrated, authLoading, user?.uid, user?.emailVerified]);
 
   return (
     <CbtContext.Provider

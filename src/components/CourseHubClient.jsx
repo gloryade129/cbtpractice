@@ -199,6 +199,50 @@ export default function CourseHubClient({ course: initialCourse }) {
                   <span>{continueAction.label}</span>
                 </Link>
 
+                <div className={styles.examSpotlightGrid}>
+                  <Link
+                    href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
+                    data-route-label="Timed CBT Mock"
+                    className={`${styles.examCard} ${styles.examCardPrimary}`}
+                  >
+                    <div className={styles.examCardTop}>
+                      <span className={styles.examKicker}>Timed Exam Mode</span>
+                      <Timer size={16} aria-hidden="true" />
+                    </div>
+                    <strong className={styles.examCardTitle}>
+                      Timed CBT Mock (
+                      {activeSet === 'c' && hasSetC
+                        ? 'Set C'
+                        : activeSet === 'b'
+                        ? 'Set B'
+                        : 'Set A'}
+                      )
+                    </strong>
+                    <span className={styles.examCardSub}>
+                      {course.mockCount} Qs &bull; {course.mockMinutes || 25} Min &bull; Hall Simulation &rarr;
+                    </span>
+                  </Link>
+
+                  {course.theoryQuestions?.length > 0 && (
+                    <Link
+                      href={`/course/${course.id}/theory`}
+                      data-route-label="Written Exam"
+                      className={`${styles.examCard} ${styles.examCardSecondary}`}
+                    >
+                      <div className={styles.examCardTop}>
+                        <span className={styles.examKicker}>Essay &amp; Theory Mode</span>
+                        <PenTool size={16} aria-hidden="true" />
+                      </div>
+                      <strong className={styles.examCardTitle}>
+                        Written / Theory Exam ({course.theoryQuestions.length} Qs)
+                      </strong>
+                      <span className={styles.examCardSub}>
+                        Model Answers &amp; Marking Guide &rarr;
+                      </span>
+                    </Link>
+                  )}
+                </div>
+
                 <div className={styles.actionGrid}>
                   <Link
                     href={`/course/${course.id}/materials`}
@@ -225,28 +269,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                   </Link>
 
                   <Link
-                    href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
-                    data-route-label="Timed CBT Mock"
-                    className={styles.actionTile}
-                  >
-                    <div className={styles.actionTileTop}>
-                      <Timer size={15} className={styles.actionTileIcon} aria-hidden="true" />
-                      <span className={styles.actionTileTitle}>
-                        Timed Mock (
-                        {activeSet === 'c' && hasSetC
-                          ? 'Set C'
-                          : activeSet === 'b'
-                          ? 'Set B'
-                          : 'Set A'}
-                        )
-                      </span>
-                    </div>
-                    <span className={styles.actionTileSub}>
-                      {course.mockCount} Qs &bull; {course.mockMinutes || 25} Min
-                    </span>
-                  </Link>
-
-                  <Link
                     href={`/course/${course.id}/drill?mode=weak`}
                     data-route-label="Weak-Spot Drill"
                     className={styles.actionTile}
@@ -258,22 +280,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                     <span className={styles.actionTileSub}>Missed &amp; Flagged Qs</span>
                   </Link>
                 </div>
-
-                {course.theoryQuestions?.length > 0 && (
-                  <Link
-                    href={`/course/${course.id}/theory`}
-                    data-route-label="Written Theory"
-                    className={styles.theoryBanner}
-                  >
-                    <div className={styles.actionTileTop}>
-                      <PenTool size={15} className={styles.actionTileIcon} aria-hidden="true" />
-                      <span className={styles.actionTileTitle}>
-                        Written / Essay Practice ({course.theoryQuestions.length} Qs)
-                      </span>
-                    </div>
-                    <span className={styles.actionTileSub}>Model Answers &amp; Marking Guide &rarr;</span>
-                  </Link>
-                )}
               </div>
             </div>
 

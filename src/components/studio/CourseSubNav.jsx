@@ -62,16 +62,16 @@ export default function CourseSubNav() {
     },
     {
       key: 'theory',
-      label: 'Theory',
+      label: 'Written Exam',
       href: `/course/${course.id}/theory`,
-      routeLabel: 'Written Theory',
+      routeLabel: 'Written Exam',
       isActive: pathname.startsWith(`/course/${course.id}/theory`),
     },
     {
       key: 'mock',
-      label: 'Mock',
+      label: 'CBT Mock',
       href: `/course/${course.id}/mock`,
-      routeLabel: 'Timed Mock',
+      routeLabel: 'CBT Mock Exam',
       isActive: pathname.startsWith(`/course/${course.id}/mock`),
     },
     {

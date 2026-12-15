@@ -13,6 +13,8 @@ import {
   Upload,
   Lock,
   Filter,
+  Timer,
+  PenTool,
 } from 'lucide-react';
 import {
   COURSE_LIST,
@@ -158,7 +160,7 @@ export default function CoursesCatalogClient() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by course code (COS 201, IFT 211), title, or department..."
+                placeholder="Search COS 201, IFT 211, title, or dept..."
                 aria-label="Search course directory"
                 className={styles.searchInput}
               />
@@ -192,6 +194,12 @@ export default function CoursesCatalogClient() {
                 ))}
               </select>
             )}
+
+            {hasActiveFilter && (
+              <button type="button" onClick={resetFilters} className={styles.resetBtn}>
+                Reset Filters
+              </button>
+            )}
           </div>
 
           {/* Department Chips */}
@@ -200,7 +208,7 @@ export default function CoursesCatalogClient() {
               <Filter size={11} />
               <span>Department</span>
             </span>
-            <div className={styles.chipRow}>
+            <div className={styles.chipRowScroll}>
               <button
                 type="button"
                 onClick={() => setDept('all')}
@@ -221,59 +229,57 @@ export default function CoursesCatalogClient() {
             </div>
           </div>
 
-          {/* Level, Format & Pinned Chips */}
-          <div className={styles.chipSection}>
-            <span className={styles.filterLabel}>Level &amp; Exam Format</span>
-            <div className={styles.chipRow}>
-              <button
-                type="button"
-                onClick={() => setLevel('all')}
-                className={`${styles.chip} ${level === 'all' ? styles.chipActive : ''}`}
-              >
-                All Levels
-              </button>
-              {levels.map((lvl) => (
+          {/* Level, Exam Format & Pinned */}
+          <div className={styles.metaFilterGrid}>
+            <div className={styles.chipSection}>
+              <span className={styles.filterLabel}>Level &amp; Saved</span>
+              <div className={styles.chipRow}>
                 <button
-                  key={lvl}
                   type="button"
-                  onClick={() => setLevel(lvl)}
-                  className={`${styles.chip} ${level === lvl ? styles.chipActive : ''}`}
+                  onClick={() => setLevel('all')}
+                  className={`${styles.chip} ${level === 'all' ? styles.chipActive : ''}`}
                 >
-                  {lvl}
+                  All Levels
                 </button>
-              ))}
-
-              <span className={styles.chipDivider} aria-hidden="true" />
-
-              {[
-                { id: 'all', label: 'Any Format' },
-                { id: 'cbt', label: 'CBT' },
-                { id: 'written', label: 'Written / Theory' },
-              ].map((fmt) => (
+                {levels.map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setLevel(lvl)}
+                    className={`${styles.chip} ${level === lvl ? styles.chipActive : ''}`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
                 <button
-                  key={fmt.id}
                   type="button"
-                  onClick={() => setFormat(fmt.id)}
-                  className={`${styles.chip} ${format === fmt.id ? styles.chipActive : ''}`}
+                  onClick={() => setPinnedOnly((v) => !v)}
+                  className={`${styles.chip} ${pinnedOnly ? styles.chipPinActive : ''}`}
                 >
-                  {fmt.label}
+                  <Bookmark size={11} fill={pinnedOnly ? 'currentColor' : 'none'} />
+                  <span>Pinned ({pinnedCourses.length})</span>
                 </button>
-              ))}
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setPinnedOnly((v) => !v)}
-                className={`${styles.chip} ${pinnedOnly ? styles.chipPinActive : ''}`}
-              >
-                <Bookmark size={11} fill={pinnedOnly ? 'currentColor' : 'none'} />
-                <span>Pinned ({pinnedCourses.length})</span>
-              </button>
-
-              {hasActiveFilter && (
-                <button type="button" onClick={resetFilters} className={styles.resetBtn}>
-                  Reset Filters
-                </button>
-              )}
+            <div className={styles.chipSection}>
+              <span className={styles.filterLabel}>Exam Format</span>
+              <div className={styles.chipRow}>
+                {[
+                  { id: 'all', label: 'Any Format' },
+                  { id: 'cbt', label: 'CBT' },
+                  { id: 'written', label: 'Written / Theory' },
+                ].map((fmt) => (
+                  <button
+                    key={fmt.id}
+                    type="button"
+                    onClick={() => setFormat(fmt.id)}
+                    className={`${styles.chip} ${format === fmt.id ? styles.chipActive : ''}`}
+                  >
+                    {fmt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -373,14 +379,34 @@ export default function CoursesCatalogClient() {
 
                   <div className={styles.cardActions}>
                     {user ? (
-                      <Link
-                        href={`/${course.id}`}
-                        data-route-label={course.code}
-                        className="btn-primary btn-sm"
-                      >
-                        <span>Open {course.code}</span>
-                        <ArrowRight size={13} />
-                      </Link>
+                      <>
+                        <Link
+                          href={`/${course.id}`}
+                          data-route-label={course.code}
+                          className="btn-primary btn-sm"
+                        >
+                          <span>Open {course.code}</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                        <Link
+                          href={`/course/${course.id}/mock`}
+                          data-route-label="CBT Mock"
+                          className="btn-secondary btn-sm"
+                        >
+                          <Timer size={12} />
+                          <span>CBT Mock</span>
+                        </Link>
+                        {theoryCount > 0 && (
+                          <Link
+                            href={`/course/${course.id}/theory`}
+                            data-route-label="Written Exam"
+                            className="btn-secondary btn-sm"
+                          >
+                            <PenTool size={12} />
+                            <span>Written</span>
+                          </Link>
+                        )}
+                      </>
                     ) : (
                       <button
                         type="button"
