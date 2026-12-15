@@ -282,13 +282,21 @@ export default function StudioFooter() {
               </a>
             </div>
             <div className={`${styles.contactCell} ${styles.contactCellLast}`}>
-              <span className={styles.cellLabel}>Share COS 201</span>
+              <span className={styles.cellLabel}>Class Reps &amp; Ranks</span>
+              <Link
+                href="/submit"
+                data-route-label="Upload Materials"
+                className={styles.cellValue}
+              >
+                Upload Notes / Past Qs &rarr;
+              </Link>
               <button
                 type="button"
-                onClick={() => copyUrl('cos201', '/cos201')}
+                onClick={() => copyUrl('submit', '/submit')}
                 className={styles.copyBtn}
+                style={{ marginTop: '6px' }}
               >
-                {copiedKey === 'cos201' ? 'Copied ✓' : 'Copy COS 201 Link'}
+                {copiedKey === 'submit' ? 'Upload Link Copied ✓' : 'Copy Class Rep Link'}
               </button>
               <Link
                 href="/leaderboard"

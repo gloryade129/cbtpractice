@@ -1,8 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MessageCircle, Send, X, ExternalLink, Sparkles } from 'lucide-react';
+import {
+  MessageCircle,
+  Send,
+  X,
+  ExternalLink,
+  Upload,
+  Check,
+  Sparkles,
+  BookOpen,
+} from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
 import {
   CONTACT_EMAIL,
@@ -19,24 +29,179 @@ function detectCourse(pathname) {
   return { courseId: '', courseCode: '' };
 }
 
+function resolveLocalBotReply(rawMsg, { courseId, courseCode }) {
+  const q = String(rawMsg || '').trim().toLowerCase();
+
+  if (
+    /\b(upload|class\s*rep|rep|submit|drive|document|photo|picture|image|send material|new course|add course)\b/.test(
+      q
+    )
+  ) {
+    return {
+      matched: true,
+      text: 'Class Reps & students can upload pictures, PDFs, Word docs (.doc/.docx), slides, or Google Drive links for BOTH CBT and Written courses — no sign-in needed.',
+      actions: [
+        { label: 'Open Upload Form →', href: '/submit', kind: 'primary' },
+        { label: 'Copy Class Rep Link', actionType: 'copySubmit' },
+      ],
+    };
+  }
+
+  if (/\b(written|theory|essay|long\s*question|marking\s*scheme|past\s*question)\b/.test(q)) {
+    const focus = courseId || 'cos201';
+    return {
+      matched: true,
+      text: 'We now support Written / Theory Exams too! Practice structured essay questions with expandable Model Answers & interactive Key-Point Marking Checklists, or submit your own written course materials.',
+      actions: [
+        {
+          label: `Practice ${(courseCode || 'COS201')} Written Theory →`,
+          href: `/course/${focus}/theory`,
+          kind: 'primary',
+        },
+        { label: 'Upload Written Course', href: '/submit' },
+      ],
+    };
+  }
+
+  if (/\b(cos\s*201|cos201|java|programming|python|oop)\b/.test(q)) {
+    return {
+      matched: true,
+      text: 'COS 201 (Computer Programming I) includes 5 study modules, Part 1 & Part 2 built-in PDFs, 175 CBT questions (Set A, Set B & Mix A+B), plus Written Theory questions.',
+      actions: [
+        { label: 'Open COS 201 Hub', href: '/cos201', kind: 'primary' },
+        { label: 'Read Notes', href: '/course/cos201/notes' },
+        { label: 'Original PDFs', href: '/course/cos201/materials' },
+        { label: 'Written Theory', href: '/course/cos201/theory' },
+      ],
+    };
+  }
+
+  if (/\b(ift\s*211|ift211|digital|logic|gate|boolean|k-?map|flip)\b/.test(q)) {
+    return {
+      matched: true,
+      text: 'UIL-IFT 211 (Digital Logic Design) includes 5 chapters, the bundled PDF reader, SVG logic gate & circuit diagrams, 175 CBT questions, plus Written Theory questions.',
+      actions: [
+        { label: 'Open IFT 211 Hub', href: '/ift211', kind: 'primary' },
+        { label: 'Read Notes', href: '/course/ift211/notes' },
+        { label: 'Original PDF', href: '/course/ift211/materials' },
+        { label: 'Written Theory', href: '/course/ift211/theory' },
+      ],
+    };
+  }
+
+  if (/\b(mcm\s*201|mcm201|group|mass\s*comm|conflict)\b/.test(q)) {
+    return {
+      matched: true,
+      text: 'UIL-MCM 201 (Group Communication) includes handwritten class notes, embedded Drive lecture docs, 210 CBT questions, and Written Theory questions.',
+      actions: [
+        { label: 'Open MCM 201 Hub', href: '/mcm201', kind: 'primary' },
+        { label: 'Read Notes', href: '/course/mcm201/notes' },
+        { label: 'Handwritten & Docs', href: '/course/mcm201/materials' },
+        { label: 'Written Theory', href: '/course/mcm201/theory' },
+      ],
+    };
+  }
+
+  if (/\b(pdf|notes?|materials?|study|drill|mock|practice)\b/.test(q)) {
+    const cid = courseId || 'cos201';
+    return {
+      matched: true,
+      text: 'You can study notes directly with search & Night Mode, read original PDFs right inside the browser without leaving the app, or run CBT drills & Written Theory sessions.',
+      actions: [
+        { label: `Open ${(courseCode || 'COS201')} PDFs →`, href: `/course/${cid}/materials`, kind: 'primary' },
+        { label: 'Read Notes', href: `/course/${cid}/notes` },
+        { label: 'Written Theory', href: `/course/${cid}/theory` },
+        { label: '45-Q Mock', href: `/course/${cid}/mock` },
+      ],
+    };
+  }
+
+  if (/\b(feedback|rate|rating|review|suggest)\b/.test(q)) {
+    return {
+      matched: true,
+      text: 'We read every rating and suggestion! Open the quick feedback form below — it sends straight to Glory’s email.',
+      actions: [{ label: 'Open Feedback Form →', actionType: 'feedback', kind: 'primary' }],
+    };
+  }
+
+  if (/\b(login|sign\s*in|sign\s*up|account|password|leaderboard|rank|night|dark)\b/.test(q)) {
+    return {
+      matched: true,
+      text: 'Sign in with your name and email to unlock all courses, sync progress across devices, and appear on the Coursemate Leaderboard. Use the Moon button in the top bar anytime for Night Study Mode.',
+      actions: [
+        { label: 'Sign In / Create Account', actionType: 'auth', kind: 'primary' },
+        { label: 'Leaderboard', href: courseId ? `/leaderboard?course=${courseId}` : '/leaderboard' },
+      ],
+    };
+  }
+
+  return {
+    matched: false,
+    text: 'I can log this directly for Glory (sends an instant email to adeniranglory129@gmail.com + a tracked #UIL-CBT WhatsApp reference), or you can jump straight to WhatsApp below.',
+    actions: [
+      { label: 'Send to Glory (Email + Tracked ID)', actionType: 'escalate', kind: 'primary' },
+      { label: 'Open Upload Form (/submit)', href: '/submit' },
+    ],
+  };
+}
+
 export default function WhatsAppBotWidget() {
   const pathname = usePathname() || '/';
-  const { user, openFeedbackModal } = useCbt();
+  const { user, openFeedbackModal, setAuthModalOpen } = useCbt();
   const [open, setOpen] = useState(false);
-  const [phone, setPhone] = useState('');
   const [text, setText] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pendingQuery, setPendingQuery] = useState('');
+  const [showEscalate, setShowEscalate] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [copiedSubmit, setCopiedSubmit] = useState(false);
   const [trackingCode, setTrackingCode] = useState('');
   const [customWaUrl, setCustomWaUrl] = useState('');
   const [messages, setMessages] = useState([
     {
       role: 'bot',
-      text: 'Hi! I am the Unilorin CBT Assistant. Pick a quick topic below or send a tracked message — every message gets an instant automated reply + logs directly for Glory (+234 916 804 7236).',
+      text: 'Hi! Ask me for COS 201 / IFT 211 / MCM 201 notes, PDFs, Written Theory practice, or tap below to upload materials as a Class Rep.',
+      actions: [
+        { label: 'Upload Course Materials', href: '/submit', kind: 'primary' },
+        { label: 'COS 201 Hub', href: '/cos201' },
+        { label: 'Written Theory Practice', href: '/course/cos201/theory' },
+      ],
     },
   ]);
 
-  // Hide inside timed CBT mock exams so exam focus stays 100% distraction-free
-  if (pathname.endsWith('/mock') || pathname.startsWith('/admin')) {
+  const threadEndRef = useRef(null);
+
+  const isHiddenRoute = pathname.endsWith('/mock') || pathname.startsWith('/admin');
+
+  // Lock background scroll on mobile bottom sheet & close on Escape
+  useEffect(() => {
+    if (!open || isHiddenRoute || typeof window === 'undefined') return undefined;
+    const isNarrow = window.innerWidth <= 680;
+    if (isNarrow) {
+      document.body.style.overflow = 'hidden';
+      window.__lenis?.stop();
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      if (isNarrow) window.__lenis?.start();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, isHiddenRoute]);
+
+  // Smooth auto-scroll to newest chat bubble
+  useEffect(() => {
+    if (!open) return;
+    const raf = requestAnimationFrame(() => {
+      threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [messages, showEscalate, open]);
+
+  if (isHiddenRoute) {
     return null;
   }
 
@@ -46,15 +211,41 @@ export default function WhatsAppBotWidget() {
     buildTrackedWhatsAppUrl({
       courseCode,
       trackingCode,
-      message: text.trim() || undefined,
+      message: pendingQuery || undefined,
     });
 
-  const sendTrackedMessage = async (rawMsg) => {
-    const cleanMsg = String(rawMsg || '').trim();
-    if (!cleanMsg || busy) return;
+  const copyClassRepLink = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/submit`);
+      setCopiedSubmit(true);
+      setTimeout(() => setCopiedSubmit(false), 2400);
+    } catch {
+      setCopiedSubmit(false);
+    }
+  };
 
-    setMessages((prev) => [...prev, { role: 'user', text: cleanMsg }]);
+  const handleUserQuery = (rawMsg) => {
+    const clean = String(rawMsg || '').trim();
+    if (!clean) return;
+    setPendingQuery(clean);
     setText('');
+
+    const reply = resolveLocalBotReply(clean, { courseId, courseCode, user });
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text: clean },
+      { role: 'bot', text: reply.text, actions: reply.actions },
+    ]);
+    if (!reply.matched) {
+      setShowEscalate(true);
+    }
+  };
+
+  const handleSendToGlory = async (e) => {
+    e?.preventDefault();
+    if (busy) return;
+    const finalMsg = (pendingQuery || text || 'Need assistance on Unilorin CBT & Exam Prep').trim();
     setBusy(true);
 
     try {
@@ -62,7 +253,7 @@ export default function WhatsAppBotWidget() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: cleanMsg,
+          message: finalMsg,
           phone: phone.trim(),
           name: user?.fullName || '',
           email: user?.email || '',
@@ -71,23 +262,29 @@ export default function WhatsAppBotWidget() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data?.trackingCode) {
-        setTrackingCode(data.trackingCode);
-      }
-      if (data?.waDeepLink) {
-        setCustomWaUrl(data.waDeepLink);
-      }
-
-      const statusNote = data?.greenApiSent
-        ? `Sent automated reply to WhatsApp (+${phone.replace(/\D/g, '')}) & notified Glory.`
-        : `Tracked (#${data?.trackingCode || 'UIL-CBT'}) & emailed to Glory (${CONTACT_EMAIL}). Tap green button below to continue in WhatsApp.`;
+      if (data?.trackingCode) setTrackingCode(data.trackingCode);
+      if (data?.waDeepLink) setCustomWaUrl(data.waDeepLink);
+      setShowEscalate(false);
 
       setMessages((prev) => [
         ...prev,
         {
           role: 'bot',
-          text: data?.botPreview || 'Thanks! Your tracked message has been logged.',
-          meta: statusNote,
+          text: data?.greenApiSent
+            ? `Sent to Glory & replied on your WhatsApp (+${phone.replace(/\D/g, '')}) with Ref #${
+                data.trackingCode
+              }.`
+            : `Logged & emailed to Glory (${CONTACT_EMAIL}) with Tracking Ref #${
+                data?.trackingCode || 'UIL-CBT'
+              }. You can also tap below to open WhatsApp directly with your tracking tag.`,
+          actions: [
+            {
+              label: `Continue on WhatsApp (${CONTACT_WHATSAPP_DISPLAY}) →`,
+              href: data?.waDeepLink || waHref,
+              external: true,
+              kind: 'whatsapp',
+            },
+          ],
         },
       ]);
     } catch {
@@ -95,17 +292,20 @@ export default function WhatsAppBotWidget() {
         ...prev,
         {
           role: 'bot',
-          text: `Could not reach server, but you can still tap "Continue on WhatsApp (${CONTACT_WHATSAPP_DISPLAY})" below with your tracked site tag.`,
+          text: `Tap below to message Glory directly on WhatsApp (${CONTACT_WHATSAPP_DISPLAY}) with your tracked tag.`,
+          actions: [
+            {
+              label: `Open WhatsApp (${CONTACT_WHATSAPP_DISPLAY}) →`,
+              href: waHref,
+              external: true,
+              kind: 'whatsapp',
+            },
+          ],
         },
       ]);
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    sendTrackedMessage(text);
   };
 
   return (
@@ -119,114 +319,242 @@ export default function WhatsAppBotWidget() {
         >
           <span className={styles.waDot} aria-hidden="true" />
           <MessageCircle size={17} aria-hidden="true" />
-          <span className={styles.fabLabel}>CBT Help Bot</span>
+          <span className={styles.fabLabel}>Study Bot &amp; Help</span>
         </button>
       ) : (
-        <section className={styles.drawer} aria-label="WhatsApp Support Chatbot">
-          <div className={styles.drawerHead}>
-            <div className={styles.headLeft}>
-              <span className={styles.waDot} aria-hidden="true" />
-              <div>
-                <h2 className={styles.headTitle}>Unilorin CBT Bot</h2>
-                <p className={styles.headSub}>
-                  {trackingCode ? `Tracked Session: #${trackingCode}` : `WhatsApp: ${CONTACT_WHATSAPP_DISPLAY}`}
-                </p>
+        <div
+          className={styles.mobileBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <section
+            className={styles.drawer}
+            aria-label="WhatsApp Support Chatbot"
+            data-lenis-prevent
+          >
+            <div className={styles.drawerHead}>
+              <div className={styles.headLeft}>
+                <span className={styles.waDot} aria-hidden="true" />
+                <div>
+                  <h2 className={styles.headTitle}>Study &amp; WhatsApp Assistant</h2>
+                  <p className={styles.headSub}>
+                    {trackingCode
+                      ? `Tracked Session: #${trackingCode}`
+                      : `WhatsApp: ${CONTACT_WHATSAPP_DISPLAY}`}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className={styles.iconBtn}
+                aria-label="Close support bot"
+              >
+                <X size={15} />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={styles.iconBtn}
-              aria-label="Close support bot"
-            >
-              <X size={15} />
-            </button>
-          </div>
 
-          <div className={styles.thread}>
-            {messages.map((m, idx) => (
-              <div key={idx} className={m.role === 'user' ? styles.bubbleUser : styles.bubbleBot}>
-                <div>{m.text}</div>
-                {m.meta && <span className={styles.trackTag}>{m.meta}</span>}
-              </div>
-            ))}
-          </div>
+            <div
+              className={styles.thread}
+              data-lenis-prevent
+              onWheel={(e) => e.stopPropagation()}
+            >
+              {messages.map((m, idx) =>
+                m.role === 'user' ? (
+                  <div key={idx} className={styles.bubbleUser}>
+                    {m.text}
+                  </div>
+                ) : (
+                  <div key={idx} className={styles.msgBot}>
+                    <div className={styles.bubbleBot}>{m.text}</div>
+                    {m.actions?.length > 0 && (
+                      <div className={styles.msgActions}>
+                        {m.actions.map((act, aIdx) => {
+                          const cls = [
+                            styles.actionBtn,
+                            act.kind === 'primary' ? styles.actionPrimary : '',
+                            act.kind === 'whatsapp' ? styles.actionWhatsApp : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ');
 
-          <div className={styles.quickRow} aria-label="Quick help prompts">
-            <button
-              type="button"
-              onClick={() => sendTrackedMessage('1 - Send study links and built-in PDFs')}
-              className={styles.quickChip}
-            >
-              Study PDFs
-            </button>
-            <button
-              type="button"
-              onClick={() => sendTrackedMessage('2 - Request a new course or material')}
-              className={styles.quickChip}
-            >
-              Request Course
-            </button>
-            <button
-              type="button"
-              onClick={() => sendTrackedMessage('4 - Speak directly with Glory')}
-              className={styles.quickChip}
-            >
-              Ask Glory
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                openFeedbackModal({ courseId: courseId || null, courseCode: courseCode || 'Portal', activityType: 'Support Bot' });
+                          if (act.href && act.external) {
+                            return (
+                              <a
+                                key={aIdx}
+                                href={act.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cls}
+                              >
+                                <span>{act.label}</span>
+                                <ExternalLink size={11} />
+                              </a>
+                            );
+                          }
+                          if (act.href) {
+                            return (
+                              <Link
+                                key={aIdx}
+                                href={act.href}
+                                onClick={() => setOpen(false)}
+                                className={cls}
+                              >
+                                <span>{act.label}</span>
+                              </Link>
+                            );
+                          }
+                          return (
+                            <button
+                              key={aIdx}
+                              type="button"
+                              className={cls}
+                              onClick={() => {
+                                if (act.actionType === 'copySubmit') copyClassRepLink();
+                                if (act.actionType === 'feedback') {
+                                  setOpen(false);
+                                  openFeedbackModal({
+                                    courseId: courseId || null,
+                                    courseCode: courseCode || 'Portal',
+                                    activityType: 'Assistant',
+                                  });
+                                }
+                                if (act.actionType === 'auth') {
+                                  setOpen(false);
+                                  setAuthModalOpen(true);
+                                }
+                                if (act.actionType === 'escalate') {
+                                  setShowEscalate(true);
+                                }
+                              }}
+                            >
+                              {act.actionType === 'copySubmit' && copiedSubmit ? (
+                                <>
+                                  <Check size={11} />
+                                  <span>Copied /submit Link!</span>
+                                </>
+                              ) : (
+                                <span>{act.label}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
+              <div ref={threadEndRef} />
+            </div>
+
+            <div className={styles.quickRow} aria-label="Quick help prompts">
+              <button
+                type="button"
+                onClick={() => handleUserQuery('Upload course materials as Class Rep')}
+                className={styles.quickChip}
+              >
+                <Upload size={10} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                Upload Material
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUserQuery('Written and theory exam practice')}
+                className={styles.quickChip}
+              >
+                <BookOpen size={10} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                Written Exams
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUserQuery('Study PDFs and notes')}
+                className={styles.quickChip}
+              >
+                Study PDFs
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUserQuery('Ask Glory directly on WhatsApp')}
+                className={styles.quickChip}
+              >
+                Ask Glory
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openFeedbackModal({
+                    courseId: courseId || null,
+                    courseCode: courseCode || 'Portal',
+                    activityType: 'Support Bot',
+                  });
+                }}
+                className={styles.quickChip}
+              >
+                <Sparkles size={10} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
+                Feedback
+              </button>
+            </div>
+
+            {showEscalate && (
+              <form onSubmit={handleSendToGlory} className={styles.escalateBox}>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Optional: Your WhatsApp No. (e.g. 0916...)"
+                  aria-label="Your WhatsApp number (optional)"
+                  className={styles.input}
+                />
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="btn-primary btn-sm"
+                    style={{ flex: 1, justifyContent: 'center' }}
+                  >
+                    {busy ? 'Sending...' : 'Send Tracked Alert to Glory →'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => setShowEscalate(false)}
+                  >
+                    Hide
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleUserQuery(text);
               }}
-              className={styles.quickChip}
+              className={styles.form}
             >
-              <Sparkles size={10} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
-              Feedback
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className={styles.form}>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Your WhatsApp No. (optional, e.g. 0916...)"
-              aria-label="Your WhatsApp number (optional)"
-              className={styles.input}
-            />
-            <div className={styles.sendRow}>
               <input
                 type="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Ask a question or request help..."
-                aria-label="Message to CBT support bot"
+                placeholder="Ask anything (PDFs, Written, Upload)..."
+                aria-label="Ask the study assistant"
                 className={styles.input}
               />
-              <button type="submit" disabled={busy || !text.trim()} className={styles.sendBtn}>
+              <button type="submit" disabled={!text.trim()} className={styles.sendBtn}>
                 <Send size={13} />
-                <span>{busy ? '...' : 'Send'}</span>
+                <span>Send</span>
               </button>
+            </form>
+
+            <div className={styles.contactFoot}>
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+              <a href={waHref} target="_blank" rel="noopener noreferrer">
+                WhatsApp {CONTACT_WHATSAPP_DISPLAY} ↗
+              </a>
             </div>
-          </form>
-
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.waContinue}
-          >
-            <span>Continue on WhatsApp ({CONTACT_WHATSAPP_DISPLAY})</span>
-            <ExternalLink size={12} />
-          </a>
-
-          <div className={styles.contactFoot}>
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-            <span>Tag: [UIL-CBT{trackingCode ? ` #${trackingCode}` : ''}]</span>
-          </div>
-        </section>
+          </section>
+        </div>
       )}
     </div>
   );

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Share2, Check, FileText, Shuffle, Timer, Target } from 'lucide-react';
+import { Share2, Check, FileText, Shuffle, Timer, Target, PenTool } from 'lucide-react';
 import { getCourse, getCourseQuestions } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness, formatTime } from '@/lib/cbtUtils';
@@ -221,6 +221,22 @@ export default function CourseHubClient({ course: initialCourse }) {
                     <span className={styles.actionTileSub}>Missed &amp; Flagged Qs</span>
                   </Link>
                 </div>
+
+                {course.theoryQuestions?.length > 0 && (
+                  <Link
+                    href={`/course/${course.id}/theory`}
+                    data-route-label="Written Theory"
+                    className={styles.theoryBanner}
+                  >
+                    <div className={styles.actionTileTop}>
+                      <PenTool size={15} className={styles.actionTileIcon} aria-hidden="true" />
+                      <span className={styles.actionTileTitle}>
+                        Written / Essay Practice ({course.theoryQuestions.length} Qs)
+                      </span>
+                    </div>
+                    <span className={styles.actionTileSub}>Model Answers &amp; Marking Guide &rarr;</span>
+                  </Link>
+                )}
               </div>
             </div>
 

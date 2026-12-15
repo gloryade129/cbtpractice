@@ -43,11 +43,14 @@ function resolveRouteLabel(urlObj, anchorEl) {
   if (customLabel) return customLabel;
   const cleanPath = urlObj.pathname.replace(/\/+$/, '') || '/';
   if (cleanPath === '/') return 'Index';
+  if (cleanPath === '/submit') return 'Upload Course';
+  if (cleanPath === '/admin') return 'Creator Desk';
   if (cleanPath === '/leaderboard') return 'Leaderboard';
   if (cleanPath === '/mcm201' || cleanPath === '/course/mcm201') return 'UIL-MCM 201';
   if (cleanPath === '/ift211' || cleanPath === '/course/ift211') return 'UIL-IFT 211';
   if (cleanPath === '/cos201' || cleanPath === '/course/cos201') return 'COS 201';
   if (cleanPath.endsWith('/materials')) return 'Course PDFs';
+  if (cleanPath.endsWith('/theory')) return 'Written Theory';
   if (cleanPath.endsWith('/notes')) return 'Study Notes';
   if (cleanPath.endsWith('/drill')) {
     return urlObj.search.includes('mode=weak') ? 'Weak-Spot Drill' : 'Module Drill';

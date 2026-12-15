@@ -62,7 +62,8 @@ export default function StudioHeader() {
       { key: 'mcm201', num: '02', href: '/mcm201', label: 'MCM 201' },
       { key: 'ift211', num: '03', href: '/ift211', label: 'IFT 211' },
       { key: 'cos201', num: '04', href: '/cos201', label: 'COS 201' },
-      { key: 'leaderboard', num: '05', href: '/leaderboard', label: 'Leaderboard' },
+      { key: 'submit', num: '05', href: '/submit', label: 'Upload Course' },
+      { key: 'leaderboard', num: '06', href: '/leaderboard', label: 'Leaderboard' },
     ];
   }, [scopedCourseId]);
 

@@ -147,9 +147,11 @@ export default function HomeClient() {
             <span className={styles.campusDot} aria-hidden="true" />
             <span>{studentsStatLabel}</span>
             <span aria-hidden="true">•</span>
-            <span>{questionsStatLabel}</span>
+            <span>{questionsStatLabel} + Written Theory</span>
             <span aria-hidden="true">•</span>
-            <span>Built-in PDF Reader &amp; Instant Explanations</span>
+            <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
+              Class Rep? Upload Notes/PDFs &rarr;
+            </Link>
           </div>
         </section>
 
@@ -305,9 +307,11 @@ export default function HomeClient() {
               <span className={styles.campusDot} aria-hidden="true" />
               <span>{studentsStatLabel}</span>
               <span aria-hidden="true">•</span>
-              <span>{questionsStatLabel}</span>
+              <span>{questionsStatLabel} + Written Theory</span>
               <span aria-hidden="true">•</span>
-              <span>3 Active Exam Courses</span>
+              <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
+                Class Rep? Upload CBT &amp; Written Courses &rarr;
+              </Link>
             </div>
 
             <div className={styles.howItWorks}>

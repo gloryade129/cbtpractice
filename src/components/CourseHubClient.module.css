@@ -139,6 +139,25 @@
   }
 }
 
+.theoryBanner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.theoryBanner:hover {
+  border-color: var(--ink);
+  background: var(--card-bg);
+}
+
 .gatePanel {
   background: var(--surface);
   border: 1px solid var(--hair-strong);

@@ -4,6 +4,7 @@ import { cos201Course as cos201Base } from './cos201';
 import { mcm201SetBQuestions } from './mcm201SetB';
 import { ift211SetBQuestions } from './ift211SetB';
 import { cos201SetBQuestions } from './cos201SetB';
+import { THEORY_BANK } from './theoryBank';
 
 const COURSE_MATERIALS = {
   mcm201: [
@@ -122,7 +123,9 @@ const COURSE_MATERIALS = {
 function attachQuestionSets(baseCourse, setBQuestions) {
   return {
     ...baseCourse,
+    examFormat: baseCourse.examFormat || 'hybrid',
     materials: COURSE_MATERIALS[baseCourse.id] || [],
+    theoryQuestions: THEORY_BANK[baseCourse.id] || [],
     questionSets: {
       a: {
         id: 'a',
@@ -177,4 +180,9 @@ export function getAllCourseQuestions(course) {
   const aQs = course.questions || [];
   const bQs = course.questionSets?.b?.questions || [];
   return [...aQs, ...bQs];
+}
+
+export function getCourseTheoryQuestions(course) {
+  if (!course) return [];
+  return course.theoryQuestions || THEORY_BANK[course.id] || [];
 }

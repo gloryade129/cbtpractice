@@ -6,6 +6,7 @@ import {
   getAdminOverview,
   readSessionFromCookies,
   updateQuestionReportStatus,
+  updateMaterialSubmissionStatus,
 } from '@/lib/serverStore';
 
 async function requireCreatorAdmin() {
@@ -48,6 +49,17 @@ export async function PATCH(request) {
 
   try {
     const body = await request.json().catch(() => ({}));
+    if (body.submissionId) {
+      const submissionId = Number(body.submissionId);
+      if (!Number.isInteger(submissionId) || submissionId <= 0) {
+        return NextResponse.json({ error: 'Invalid submissionId.' }, { status: 400 });
+      }
+      const allowed = ['pending', 'reviewed', 'published'];
+      const status = allowed.includes(body.status) ? body.status : 'published';
+      const updated = await updateMaterialSubmissionStatus(submissionId, status);
+      return NextResponse.json({ ok: true, submission: updated });
+    }
+
     const reportId = Number(body.reportId);
     const status = body.status === 'resolved' ? 'resolved' : 'open';
     if (!Number.isInteger(reportId) || reportId <= 0) {

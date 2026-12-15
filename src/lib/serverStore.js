@@ -106,6 +106,23 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS idx_cbt_wa_chat_active
         ON cbt_whatsapp_sessions (chat_id, active_until DESC)
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_material_submissions (
+          id SERIAL PRIMARY KEY,
+          course_code TEXT NOT NULL,
+          course_title TEXT,
+          exam_format TEXT NOT NULL DEFAULT 'cbt',
+          department TEXT,
+          submitter_role TEXT DEFAULT 'student',
+          submitter_name TEXT,
+          submitter_contact TEXT,
+          drive_links JSONB NOT NULL DEFAULT '[]'::jsonb,
+          uploaded_files JSONB NOT NULL DEFAULT '[]'::jsonb,
+          notes TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -622,32 +639,41 @@ export async function touchWhatsAppSession({ id, chatId, phoneDigits, lastMessag
 export async function getAdminOverview() {
   await ensureSchema();
   const sql = getSql();
-  const [usersRes, lbRes, avgRes, feedbackRows, reportRows, waRows] = await Promise.all([
-    sql`SELECT COUNT(*)::int AS c FROM cbt_users`,
-    sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
-    sql`SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2) AS avg_rating FROM cbt_feedback`,
-    sql`
-      SELECT id, user_email, user_name, course_id, activity_type, score_pct,
-             rating, category, message, page_url, created_at
-      FROM cbt_feedback
-      ORDER BY created_at DESC
-      LIMIT 60
-    `,
-    sql`
-      SELECT id, user_email, user_name, course_id, question_id, set_id,
-             question_excerpt, reason, details, status, created_at
-      FROM cbt_question_reports
-      ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC
-      LIMIT 60
-    `,
-    sql`
-      SELECT id, tracking_code, phone_digits, chat_id, user_name, user_email,
-             course_id, last_message, source, handoff, active_until, created_at, updated_at
-      FROM cbt_whatsapp_sessions
-      ORDER BY updated_at DESC
-      LIMIT 60
-    `,
-  ]);
+  const [usersRes, lbRes, avgRes, feedbackRows, reportRows, waRows, submissionRows] =
+    await Promise.all([
+      sql`SELECT COUNT(*)::int AS c FROM cbt_users`,
+      sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
+      sql`SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2) AS avg_rating FROM cbt_feedback`,
+      sql`
+        SELECT id, user_email, user_name, course_id, activity_type, score_pct,
+               rating, category, message, page_url, created_at
+        FROM cbt_feedback
+        ORDER BY created_at DESC
+        LIMIT 60
+      `,
+      sql`
+        SELECT id, user_email, user_name, course_id, question_id, set_id,
+               question_excerpt, reason, details, status, created_at
+        FROM cbt_question_reports
+        ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC
+        LIMIT 60
+      `,
+      sql`
+        SELECT id, tracking_code, phone_digits, chat_id, user_name, user_email,
+               course_id, last_message, source, handoff, active_until, created_at, updated_at
+        FROM cbt_whatsapp_sessions
+        ORDER BY updated_at DESC
+        LIMIT 60
+      `,
+      sql`
+        SELECT id, course_code, course_title, exam_format, department,
+               submitter_role, submitter_name, submitter_contact,
+               drive_links, uploaded_files, notes, status, created_at
+        FROM cbt_material_submissions
+        ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, created_at DESC
+        LIMIT 60
+      `,
+    ]);
 
   return {
     stats: {
@@ -657,10 +683,12 @@ export async function getAdminOverview() {
       avgRating: Number(avgRes[0]?.avg_rating || 0),
       openReportsCount: reportRows.filter((r) => r.status === 'open').length,
       whatsappCount: waRows.length,
+      pendingSubmissionsCount: submissionRows.filter((s) => s.status === 'pending').length,
     },
     feedback: feedbackRows,
     reports: reportRows,
     whatsappSessions: waRows,
+    submissions: submissionRows,
   };
 }
 
@@ -672,6 +700,57 @@ export async function updateQuestionReportStatus(reportId, status) {
     UPDATE cbt_question_reports
     SET status = ${normalized}
     WHERE id = ${Number(reportId)}
+    RETURNING id, status
+  `;
+  return rows[0] || null;
+}
+
+export async function saveMaterialSubmission({
+  courseCode,
+  courseTitle,
+  examFormat,
+  department,
+  submitterRole,
+  submitterName,
+  submitterContact,
+  driveLinks,
+  uploadedFiles,
+  notes,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_material_submissions (
+      course_code, course_title, exam_format, department,
+      submitter_role, submitter_name, submitter_contact,
+      drive_links, uploaded_files, notes
+    )
+    VALUES (
+      ${courseCode},
+      ${courseTitle || null},
+      ${examFormat || 'cbt'},
+      ${department || null},
+      ${submitterRole || 'student'},
+      ${submitterName || null},
+      ${submitterContact || null},
+      ${JSON.stringify(driveLinks || [])}::jsonb,
+      ${JSON.stringify(uploadedFiles || [])}::jsonb,
+      ${notes || null}
+    )
+    RETURNING id, created_at
+  `;
+  return rows[0];
+}
+
+export async function updateMaterialSubmissionStatus(submissionId, status) {
+  await ensureSchema();
+  const sql = getSql();
+  const allowed = ['pending', 'reviewed', 'published'];
+  const normalized = allowed.includes(status) ? status : 'pending';
+  const rows = await sql`
+    UPDATE cbt_material_submissions
+    SET status = ${normalized}
+    WHERE id = ${Number(submissionId)}
     RETURNING id, status
   `;
   return rows[0] || null;

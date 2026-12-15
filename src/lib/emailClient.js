@@ -21,8 +21,8 @@ export async function sendBrevoEmail({ subject, htmlContent, replyTo }) {
     return { sent: false, reason: 'BREVO_API_KEY missing' };
   }
 
-  const senderEmail = process.env.BREVO_SENDER_EMAIL || CONTACT_EMAIL;
-  const senderName = process.env.BREVO_SENDER_NAME || 'Unilorin CBT Practice';
+  const senderEmail = process.env.BREVO_SENDER_EMAIL || 'globalgraphics129@gmail.com';
+  const senderName = process.env.BREVO_SENDER_NAME || 'Unilorin Exam Prep';
 
   const payload = {
     sender: { name: senderName, email: senderEmail },
@@ -216,5 +216,71 @@ export async function sendWhatsAppAlertEmail({
     }`,
     htmlContent,
     replyTo: userEmail,
+  });
+}
+
+export async function sendMaterialSubmissionEmail({
+  courseCode,
+  courseTitle,
+  examFormat,
+  department,
+  submitterRole,
+  submitterName,
+  submitterContact,
+  driveLinks = [],
+  uploadedFiles = [],
+  notes,
+}) {
+  const formatLabel =
+    examFormat === 'written'
+      ? 'Written / Theory Exam'
+      : examFormat === 'hybrid'
+      ? 'Both (CBT + Written)'
+      : 'CBT Exam';
+
+  const filesHtml = uploadedFiles.length
+    ? `<div style="margin-bottom:14px;"><strong>Uploaded Files (${uploadedFiles.length}):</strong><ul style="margin:6px 0 0;padding-left:18px;">${uploadedFiles
+        .map(
+          (f) =>
+            `<li style="margin-bottom:4px;"><a href="${escapeHtml(f.url)}">${escapeHtml(
+              f.name
+            )}</a></li>`
+        )
+        .join('')}</ul></div>`
+    : '';
+
+  const linksHtml = driveLinks.length
+    ? `<div style="margin-bottom:14px;"><strong>Drive / External Links (${driveLinks.length}):</strong><ul style="margin:6px 0 0;padding-left:18px;">${driveLinks
+        .map(
+          (u) =>
+            `<li style="margin-bottom:4px;"><a href="${escapeHtml(u)}">${escapeHtml(u)}</a></li>`
+        )
+        .join('')}</ul></div>`
+    : '';
+
+  const notesHtml = notes
+    ? `<div style="background:#f9f9f7;border:1px solid #d4d4d0;padding:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;">${escapeHtml(
+        notes
+      )}</div>`
+    : '';
+
+  const htmlContent = renderCardShell(
+    'Course Material Submission',
+    `${courseCode}${courseTitle ? ` — ${courseTitle}` : ''}`,
+    [
+      { label: 'Course Code', value: courseCode },
+      { label: 'Exam Format', value: formatLabel },
+      { label: 'Department', value: department || 'Not specified' },
+      { label: 'Role', value: submitterRole === 'class_rep' ? 'Class Rep' : 'Student' },
+      { label: 'Submitted By', value: submitterName || 'Anonymous' },
+      { label: 'Contact', value: submitterContact || 'Not provided' },
+    ],
+    `${filesHtml}${linksHtml}${notesHtml}`
+  );
+
+  return sendBrevoEmail({
+    subject: `[New Course Upload] ${courseCode} (${formatLabel}) — ${submitterName || 'Student'}`,
+    htmlContent,
+    replyTo: submitterContact && submitterContact.includes('@') ? submitterContact : undefined,
   });
 }

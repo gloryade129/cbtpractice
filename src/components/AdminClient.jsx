@@ -52,6 +52,21 @@ export default function AdminClient() {
     }
   };
 
+  const toggleSubmissionStatus = async (submissionId, nextStatus) => {
+    try {
+      const res = await fetch('/api/admin/overview', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionId, status: nextStatus }),
+      });
+      if (res.ok) {
+        loadOverview();
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   if (!data && !loading) {
     return (
       <div className={styles.page}>
@@ -128,6 +143,10 @@ export default function AdminClient() {
               <span className="sr-meta">WhatsApp Chats</span>
               <div className={styles.kpiVal}>{data.stats.whatsappCount}</div>
             </div>
+            <div className={styles.kpiCard}>
+              <span className="sr-meta">Pending Uploads</span>
+              <div className={styles.kpiVal}>{data.stats.pendingSubmissionsCount || 0}</div>
+            </div>
           </div>
 
           <div className={styles.tabs}>
@@ -137,6 +156,13 @@ export default function AdminClient() {
               className={tab === 'feedback' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
             >
               Feedback ({data.feedback.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('submissions')}
+              className={tab === 'submissions' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+            >
+              Course Uploads ({(data.submissions || []).length})
             </button>
             <button
               type="button"
@@ -223,6 +249,80 @@ export default function AdminClient() {
                     </div>
                   </div>
                 ))
+              )}
+            </div>
+          )}
+
+          {tab === 'submissions' && (
+            <div className={styles.list}>
+              {!(data.submissions || []).length ? (
+                <p>No course materials submitted yet. Share /submit with Class Reps!</p>
+              ) : (
+                data.submissions.map((s) => {
+                  const files = Array.isArray(s.uploaded_files) ? s.uploaded_files : [];
+                  const links = Array.isArray(s.drive_links) ? s.drive_links : [];
+                  return (
+                    <div key={s.id} className={styles.card}>
+                      <div className={styles.cardTop}>
+                        <strong className="sr-mono">
+                          {s.course_code} • {String(s.exam_format || 'cbt').toUpperCase()} •{' '}
+                          {s.submitter_role === 'class_rep' ? 'CLASS REP' : 'STUDENT'}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleSubmissionStatus(
+                              s.id,
+                              s.status === 'published' ? 'pending' : 'published'
+                            )
+                          }
+                          className={
+                            s.status === 'published' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'
+                          }
+                        >
+                          {s.status === 'published' ? 'Published ✓ (Reopen)' : 'Mark Published'}
+                        </button>
+                      </div>
+                      {s.course_title && (
+                        <p style={{ margin: '0 0 6px', fontWeight: 600 }}>{s.course_title}</p>
+                      )}
+                      {s.notes && <p className={styles.cardBody}>{s.notes}</p>}
+                      {(files.length > 0 || links.length > 0) && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+                          {files.map((f, i) => (
+                            <a
+                              key={i}
+                              href={f.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-secondary btn-sm"
+                            >
+                              <span>{f.name}</span>
+                              <ExternalLink size={11} />
+                            </a>
+                          ))}
+                          {links.map((u, i) => (
+                            <a
+                              key={i}
+                              href={u}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-secondary btn-sm"
+                            >
+                              <span>Drive Link {i + 1}</span>
+                              <ExternalLink size={11} />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      <div className={styles.cardMeta}>
+                        Status: {String(s.status || 'pending').toUpperCase()} • Dept:{' '}
+                        {s.department || 'N/A'} • {s.submitter_name || 'Anon'} (
+                        {s.submitter_contact || 'No contact'})
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
           )}
