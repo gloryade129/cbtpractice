@@ -1228,14 +1228,16 @@ function AdminClientInner() {
 
                       {chartBars.map((bar, idx) => {
                         const isPeak = idx === peakIndex && bar.value > 0;
-                        const pct = Math.max(18, Math.round((bar.value / maxChartVal) * 92));
+                        const pct = Math.max(20, Math.round((bar.value / maxChartVal) * 92));
                         return (
                           <div key={bar.label} className={styles.barCol}>
-                            <div
-                              className={`${styles.barColumnFill} ${isPeak ? styles.barColumnPeak : ''}`}
-                              style={{ height: `${pct}%` }}
-                            >
-                              <span className={styles.barValuePill}>{bar.value}</span>
+                            <div className={styles.barColumnSlot}>
+                              <div
+                                className={`${styles.barColumnFill} ${isPeak ? styles.barColumnPeak : ''}`}
+                                style={{ height: `${pct}%` }}
+                              >
+                                <span className={styles.barValuePill}>{bar.value}</span>
+                              </div>
                             </div>
                             <span className={`${styles.barXLabel} ${isPeak ? styles.barXLabelPeak : ''}`}>
                               {bar.label}
