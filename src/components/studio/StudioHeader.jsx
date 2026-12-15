@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './StudioHeader.module.css';
 
@@ -24,6 +25,7 @@ export default function StudioHeader() {
   const [drawerPath, setDrawerPath] = useState(null);
   const [clockText, setClockText] = useState('--:--:--');
   const [dotPos, setDotPos] = useState({ left: 0, visible: false });
+  const [isDark, setIsDark] = useState(false);
 
   const scopedCourseId = detectScopedCourse(pathname);
 
@@ -32,24 +34,27 @@ export default function StudioHeader() {
       return [
         { key: 'hub', num: '01', href: '/mcm201', label: 'Course Hub' },
         { key: 'notes', num: '02', href: '/course/mcm201/notes', label: 'Study Notes' },
-        { key: 'mock', num: '03', href: '/course/mcm201/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '04', href: '/leaderboard?course=mcm201', label: 'Leaderboard' },
+        { key: 'materials', num: '03', href: '/course/mcm201/materials', label: 'Materials (PDF)' },
+        { key: 'mock', num: '04', href: '/course/mcm201/mock', label: 'Timed Mock' },
+        { key: 'leaderboard', num: '05', href: '/leaderboard?course=mcm201', label: 'Leaderboard' },
       ];
     }
     if (scopedCourseId === 'ift211') {
       return [
         { key: 'hub', num: '01', href: '/ift211', label: 'Course Hub' },
         { key: 'notes', num: '02', href: '/course/ift211/notes', label: 'Study Notes' },
-        { key: 'mock', num: '03', href: '/course/ift211/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '04', href: '/leaderboard?course=ift211', label: 'Leaderboard' },
+        { key: 'materials', num: '03', href: '/course/ift211/materials', label: 'Materials (PDF)' },
+        { key: 'mock', num: '04', href: '/course/ift211/mock', label: 'Timed Mock' },
+        { key: 'leaderboard', num: '05', href: '/leaderboard?course=ift211', label: 'Leaderboard' },
       ];
     }
     if (scopedCourseId === 'cos201') {
       return [
         { key: 'hub', num: '01', href: '/cos201', label: 'Course Hub' },
         { key: 'notes', num: '02', href: '/course/cos201/notes', label: 'Study Notes' },
-        { key: 'mock', num: '03', href: '/course/cos201/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '04', href: '/leaderboard?course=cos201', label: 'Leaderboard' },
+        { key: 'materials', num: '03', href: '/course/cos201/materials', label: 'Materials (PDF)' },
+        { key: 'mock', num: '04', href: '/course/cos201/mock', label: 'Timed Mock' },
+        { key: 'leaderboard', num: '05', href: '/leaderboard?course=cos201', label: 'Leaderboard' },
       ];
     }
     return [
@@ -167,6 +172,28 @@ export default function StudioHeader() {
   }, []);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    setIsDark(document.documentElement.getAttribute('data-theme') === 'dark');
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    if (typeof document !== 'undefined') {
+      if (next) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+    }
+    try {
+      localStorage.setItem('uil_cbt_theme', next ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setDrawerPath(null);
@@ -244,6 +271,16 @@ export default function StudioHeader() {
 
             <button
               type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light paper mode' : 'Switch to night study mode'}
+              title={isDark ? 'Light paper mode' : 'Night study mode'}
+              className={styles.themeBtn}
+            >
+              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAuthModalOpen(true)}
               className={styles.authPill}
             >
@@ -252,20 +289,31 @@ export default function StudioHeader() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-overlay"
-            className={styles.menuTrigger}
-          >
-            <span>{mobileOpen ? 'Close' : 'Menu'}</span>
-            <span className={`${styles.burger} ${mobileOpen ? styles.burgerOpen : ''}`} aria-hidden="true">
-              <span />
-              <span />
-            </span>
-          </button>
+          <div className={styles.mobileActions}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light paper mode' : 'Switch to night study mode'}
+              title={isDark ? 'Light paper mode' : 'Night study mode'}
+              className={styles.themeBtn}
+            >
+              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-overlay"
+              className={styles.menuTrigger}
+            >
+              <span>{mobileOpen ? 'Close' : 'Menu'}</span>
+              <span className={`${styles.burger} ${mobileOpen ? styles.burgerOpen : ''}`} aria-hidden="true">
+                <span />
+                <span />
+              </span>
+            </button>
+          </div>
         </div>
       </header>
 

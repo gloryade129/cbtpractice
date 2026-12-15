@@ -16,20 +16,20 @@
   margin: -6px 0 2px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .tabRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid #b9b9b5;
-  background: #e5e5e2;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
 }
 
 .tabBtn {
   border: none;
   background: transparent;
-  color: #64748b;
+  color: var(--muted);
   padding: 10px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -40,8 +40,8 @@
 }
 
 .tabActive {
-  background: #171717;
-  color: #f2f2f0;
+  background: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .form {
@@ -62,23 +62,23 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .input {
   width: 100%;
   padding: 11px 12px;
-  border: 1px solid #b9b9b5;
-  background: #ffffff;
-  color: #171717;
+  border: 1px solid var(--hair-strong);
+  background: var(--card-bg);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .error {
   margin: 0;
   font-size: 13px;
-  color: #b91c1c;
+  color: var(--danger);
   font-weight: 500;
 }
 

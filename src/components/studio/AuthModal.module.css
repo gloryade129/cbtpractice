@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 220;
-  background: rgba(23, 23, 23, 0.56);
+  background: var(--backdrop-scrim);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -12,10 +12,10 @@
 .modal {
   width: 100%;
   max-width: 480px;
-  background: #f2f2f0;
-  color: #171717;
-  border: 1px solid #b9b9b5;
-  padding: clamp(22px, 3vw, 32px);
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--hair-strong);
+  padding: clamp(20px, 3vw, 32px);
 }
 
 .head {
@@ -26,9 +26,9 @@
 }
 
 .closeBtn {
-  border: 1px solid #d8d8d5;
+  border: 1px solid var(--hair);
   background: transparent;
-  color: #171717;
+  color: var(--ink);
   width: 34px;
   height: 34px;
   border-radius: 999px;
@@ -54,14 +54,14 @@
 .tabRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid #b9b9b5;
-  background: #e5e5e2;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
 }
 
 .tabBtn {
   border: none;
   background: transparent;
-  color: #858585;
+  color: var(--muted);
   padding: 10px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -72,15 +72,15 @@
 }
 
 .tabActive {
-  background: #171717;
-  color: #f2f2f0;
+  background: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .note {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #202020;
+  color: var(--ink-soft);
 }
 
 .form {
@@ -101,17 +101,17 @@
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #b9b9b5;
-  background: #ffffff;
-  color: #171717;
+  border: 1px solid var(--hair-strong);
+  background: var(--card-bg);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .userCard {
@@ -119,8 +119,8 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background: #e5e5e2;
-  border: 1px solid #b9b9b5;
+  background: var(--surface);
+  border: 1px solid var(--hair-strong);
 }
 
 .userName {
@@ -131,13 +131,13 @@
 .userEmail {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #858585;
+  color: var(--muted);
 }
 
 .error {
   margin: 0;
   font-size: 13px;
-  color: #b91c1c;
+  color: var(--danger);
   font-weight: 500;
 }
 

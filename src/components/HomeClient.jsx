@@ -262,6 +262,17 @@ export default function HomeClient() {
               drills with instant explanations, and 45-question timed mocks.
             </p>
 
+            <div className={styles.mobileFirstAuth}>
+              <div className={styles.authCard}>
+                <div className={styles.authBadge}>Step 1 Required Before Studying</div>
+                <AuthForm
+                  defaultTab="signup"
+                  heading="Start Studying Now"
+                  subheading="Create a free account or sign in to unlock all notes, CBT drills, and timed mocks."
+                />
+              </div>
+            </div>
+
             <div className={styles.howItWorks}>
               <div className="sr-meta" style={{ marginBottom: '12px' }}>
                 How It Works — 4 Simple Steps
@@ -318,16 +329,18 @@ export default function HomeClient() {
             </div>
           </div>
 
-          <FadeInSection delay={120} y={18}>
-            <div id="get-started-card" className={styles.authCard}>
-              <div className={styles.authBadge}>Step 1 Required Before Studying</div>
-              <AuthForm
-                defaultTab="signup"
-                heading="Start Studying Now"
-                subheading="Create a free account or sign in to unlock all notes, CBT drills, and timed mocks."
-              />
-            </div>
-          </FadeInSection>
+          <div className={styles.desktopAuthCol}>
+            <FadeInSection delay={120} y={18}>
+              <div id="get-started-card" className={styles.authCard}>
+                <div className={styles.authBadge}>Step 1 Required Before Studying</div>
+                <AuthForm
+                  defaultTab="signup"
+                  heading="Start Studying Now"
+                  subheading="Create a free account or sign in to unlock all notes, CBT drills, and timed mocks."
+                />
+              </div>
+            </FadeInSection>
+          </div>
         </div>
       </section>
 

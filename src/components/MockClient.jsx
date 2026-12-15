@@ -20,6 +20,7 @@ export default function MockClient({ course: initialCourse }) {
   const [selectedSet, setSelectedSet] = useState(paramSet);
   const [session, setSession] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all');
 
   useEffect(() => {
@@ -375,10 +376,13 @@ export default function MockClient({ course: initialCourse }) {
     const chosen = session.responses[session.index];
     const answeredCount = Object.keys(session.responses).length;
     const isFlagged = session.flaggedLocal.has(q.id);
+    const progressPct = session.questions.length
+      ? Math.round(((session.index + 1) / session.questions.length) * 100)
+      : 0;
 
     return (
       <div className={styles.page}>
-        <div className={styles.topBar}>
+        <div className={`${styles.topBar} ${styles.stickyQuizBar}`}>
           <div>
             <strong className="sr-mono">
               {course.code} MOCK ({session.setId === 'b' ? 'SET B' : 'SET A'}) • Q{session.index + 1} /{' '}
@@ -409,6 +413,13 @@ export default function MockClient({ course: initialCourse }) {
 
         <div className={styles.quizShell}>
           <div className={styles.quizPanel}>
+            <div className={styles.progressHairline} aria-hidden="true">
+              <div
+                className={styles.progressHairlineFill}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
             <div className={styles.quizHeader}>
               <span className={styles.tag}>Exam Mode (Feedback Shown After Submit)</span>
               <button
@@ -450,7 +461,7 @@ export default function MockClient({ course: initialCourse }) {
               ))}
             </div>
 
-            <div className={styles.footerNav}>
+            <div className={`${styles.footerNav} ${styles.footerNavDesktop}`}>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
@@ -503,6 +514,109 @@ export default function MockClient({ course: initialCourse }) {
             </div>
           </aside>
         </div>
+
+        <div className={styles.mobileDock} aria-label="Mobile exam controls">
+          <button
+            type="button"
+            className={styles.dockBtn}
+            disabled={session.index === 0}
+            onClick={() => setSession((prev) => ({ ...prev, index: prev.index - 1 }))}
+          >
+            &larr; Prev
+          </button>
+          <button
+            type="button"
+            className={styles.dockBtn}
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open exam question palette"
+          >
+            Q {session.index + 1}/{session.questions.length}
+          </button>
+          <button
+            type="button"
+            className={styles.dockBtn}
+            onClick={() => {
+              setSession((prev) => {
+                const next = new Set(prev.flaggedLocal);
+                if (next.has(q.id)) next.delete(q.id);
+                else next.add(q.id);
+                return { ...prev, flaggedLocal: next };
+              });
+            }}
+            aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
+          >
+            {isFlagged ? '★' : '☆'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.dockBtn} ${styles.dockPrimary}`}
+            onClick={() => {
+              if (session.index === session.questions.length - 1) {
+                setConfirmOpen(true);
+              } else {
+                setSession((prev) => ({ ...prev, index: prev.index + 1 }));
+              }
+            }}
+          >
+            {session.index === session.questions.length - 1 ? 'Submit' : 'Next →'}
+          </button>
+        </div>
+
+        {drawerOpen && (
+          <div
+            className={styles.drawerBackdrop}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Exam Palette Drawer"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDrawerOpen(false);
+            }}
+          >
+            <div className={styles.drawerSheet}>
+              <div className={styles.drawerHead}>
+                <span className="sr-meta">
+                  Exam Palette ({answeredCount}/{session.questions.length} answered)
+                </span>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className={styles.paletteGrid}>
+                {session.questions.map((item, i) => {
+                  const classes = [
+                    styles.palBtn,
+                    i === session.index ? styles.palCurrent : '',
+                    session.responses[i] !== undefined ? styles.palAnswered : '',
+                    session.flaggedLocal.has(item.id) ? styles.palFlagged : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={classes}
+                      onClick={() => {
+                        setSession((prev) => ({ ...prev, index: i }));
+                        setDrawerOpen(false);
+                      }}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className={styles.legend}>
+                <span>Black = Answered</span>
+                <span>Orange Border = Flagged</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {confirmOpen && (
           <div className={styles.modalBackdrop} role="dialog" aria-modal="true">

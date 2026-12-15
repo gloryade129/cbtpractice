@@ -15,8 +15,8 @@
 
 .landingGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 440px);
-  gap: clamp(28px, 4vw, 64px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 440px);
+  gap: clamp(22px, 4vw, 64px);
   align-items: start;
 }
 
@@ -28,26 +28,26 @@
 
 .heroHeadline {
   margin: 0;
-  font-size: clamp(2.1rem, 0.5rem + 4vw, 3.85rem);
+  font-size: clamp(2rem, 0.5rem + 4vw, 3.85rem);
   font-weight: 500;
   line-height: 0.96;
   letter-spacing: -0.03em;
   text-transform: uppercase;
-  color: #171717;
+  color: var(--ink);
 }
 
 .courseSubTitle {
   margin: 14px 0 8px;
   font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
   font-weight: 600;
-  color: #171717;
+  color: var(--ink);
 }
 
 .courseSummary {
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   font-size: 15px;
   line-height: 1.56;
-  color: #475569;
+  color: var(--text-secondary);
   max-width: 60ch;
 }
 
@@ -94,7 +94,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.45;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .landingLinks {
@@ -106,8 +106,8 @@
 
 .authCard {
   background: var(--surface);
-  border: 1px solid #171717;
-  padding: clamp(20px, 2.8vw, 28px);
+  border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 28px);
 }
 
 .authBadge {
@@ -117,10 +117,24 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #f2f2f0;
-  background: #171717;
+  color: var(--ink-inverse);
+  background: var(--ink);
   padding: 4px 10px;
   margin-bottom: 12px;
+}
+
+.mobileFirstAuth {
+  display: none;
+  margin: 18px 0 22px;
+}
+
+@media (max-width: 960px) {
+  .mobileFirstAuth {
+    display: block;
+  }
+  .desktopAuthCol {
+    display: none;
+  }
 }
 
 /* Fallback generic gate */
@@ -163,7 +177,7 @@
   margin: 0 0 22px;
   font-size: 14.5px;
   line-height: 1.55;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .formBox {

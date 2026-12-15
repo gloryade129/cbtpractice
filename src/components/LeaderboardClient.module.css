@@ -28,11 +28,12 @@
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 1.18rem;
-  color: #202020;
+  color: var(--ink-soft);
 }
 
 .switcher {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

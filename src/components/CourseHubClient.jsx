@@ -12,6 +12,22 @@ import StepBar from '@/components/studio/StepBar';
 import FadeInSection from '@/components/studio/FadeInSection';
 import styles from './CourseHubClient.module.css';
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatAttemptDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  // Shift to Africa/Lagos (UTC+1) deterministically so SSR and client match byte-for-byte.
+  const wat = new Date(d.getTime() + 3600 * 1000);
+  const dd = String(wat.getUTCDate()).padStart(2, '0');
+  const mon = MONTHS[wat.getUTCMonth()];
+  const yyyy = wat.getUTCFullYear();
+  const hh = String(wat.getUTCHours()).padStart(2, '0');
+  const mm = String(wat.getUTCMinutes()).padStart(2, '0');
+  return `${dd} ${mon} ${yyyy}, ${hh}:${mm}`;
+}
+
 export default function CourseHubClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
   const searchParams = useSearchParams();
@@ -71,6 +87,21 @@ export default function CourseHubClient({ course: initialCourse }) {
   const nextMod =
     course.modules.find((m) => (cs.moduleBest?.[getScoreKey(m.id)] || 0) < threshold) ||
     course.modules[0];
+  const unpassedMods = course.modules.filter(
+    (m) => (cs.moduleBest?.[getScoreKey(m.id)] || 0) < threshold
+  );
+  const weakestMod = unpassedMods.length
+    ? [...unpassedMods].sort(
+        (a, b) =>
+          (cs.moduleBest?.[getScoreKey(a.id)] || 0) -
+          (cs.moduleBest?.[getScoreKey(b.id)] || 0)
+      )[0]
+    : null;
+  const ringRadius = 27;
+  const ringCirc = Number((2 * Math.PI * ringRadius).toFixed(2));
+  const ringOffset = Number(
+    (ringCirc * (1 - Math.min(100, Math.max(0, readiness)) / 100)).toFixed(2)
+  );
   const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
 
   const continueAction = allModsPassed
@@ -137,6 +168,13 @@ export default function CourseHubClient({ course: initialCourse }) {
                   {continueAction.label}
                 </Link>
                 <Link
+                  href={`/course/${course.id}/materials`}
+                  data-route-label="Course Materials"
+                  className="btn-secondary"
+                >
+                  Study Original PDFs
+                </Link>
+                <Link
                   href={`/course/${course.id}/drill?mod=all&set=${activeSet}`}
                   data-route-label="Mixed Shuffled Drill"
                   className="btn-secondary"
@@ -186,9 +224,22 @@ export default function CourseHubClient({ course: initialCourse }) {
 
             <FadeInSection delay={120} className={styles.gatePanel}>
               <div className={styles.gateTop}>
-                <div>
-                  <span className="sr-meta">Course Readiness</span>
-                  <div className={styles.readinessNum}>{readiness}%</div>
+                <div className={styles.ringWrap}>
+                  <svg className={styles.ringSvg} viewBox="0 0 64 64" aria-hidden="true">
+                    <circle className={styles.ringTrack} cx="32" cy="32" r={ringRadius} />
+                    <circle
+                      className={styles.ringFill}
+                      cx="32"
+                      cy="32"
+                      r={ringRadius}
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <div>
+                    <span className="sr-meta">Course Readiness</span>
+                    <div className={styles.readinessNum}>{readiness}%</div>
+                  </div>
                 </div>
                 <div className={styles.kpiCol}>
                   <div>
@@ -224,6 +275,36 @@ export default function CourseHubClient({ course: initialCourse }) {
                   </span>
                 </div>
               </div>
+
+              {(weakCount > 0 || weakestMod) && (
+                <div className={styles.spotlightBox}>
+                  <div>
+                    <span className={styles.spotlightTitle}>
+                      {weakCount > 0
+                        ? `Focus Spotlight: ${weakCount} Missed/Flagged Qs`
+                        : `Focus Spotlight: ${unitLabel} ${weakestMod.number} (${
+                            cs.moduleBest?.[getScoreKey(weakestMod.id)] || 0
+                          }% / ${threshold}%)`}
+                    </span>
+                    <p className={styles.spotlightDesc}>
+                      {weakCount > 0
+                        ? 'Clear your missed or flagged questions right away.'
+                        : weakestMod.title}
+                    </p>
+                  </div>
+                  <Link
+                    href={
+                      weakCount > 0
+                        ? `/course/${course.id}/drill?mode=weak`
+                        : `/course/${course.id}/drill?mod=${weakestMod.id}&set=${activeSet}`
+                    }
+                    data-route-label="Focus Drill"
+                    className="btn-primary btn-sm"
+                  >
+                    <span>{weakCount > 0 ? 'Drill Weak Spots →' : 'Drill Topic →'}</span>
+                  </Link>
+                </div>
+              )}
             </FadeInSection>
           </div>
         </section>
@@ -392,7 +473,7 @@ export default function CourseHubClient({ course: initialCourse }) {
               <tbody>
                 {cs.mockHistory.slice(0, 10).map((h, i) => (
                   <tr key={h.id || h.date + i}>
-                    <td>{new Date(h.date).toLocaleString()}</td>
+                    <td>{formatAttemptDate(h.date)}</td>
                     <td className="sr-mono">{h.setId === 'b' ? 'Set B (Simple)' : 'Set A'}</td>
                     <td className="sr-mono">
                       {h.score} / {h.total}

@@ -8,11 +8,31 @@ import {
 import StudioHeader from '@/components/studio/StudioHeader';
 import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
+import MobileBottomBar from '@/components/studio/MobileBottomBar';
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f2f2f0' },
+    { media: '(prefers-color-scheme: dark)', color: '#141413' },
+  ],
+};
 
 export const metadata = {
   title: 'Unilorin CBT Practice',
   description:
     'Read simplified lecture notes, drill shuffled CBT questions, and take 45-question timed mocks for your Unilorin exams.',
+  icons: {
+    icon: '/icon-192.png',
+    apple: '/apple-touch-icon.png',
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Unilorin CBT',
+  },
   openGraph: {
     title: 'Unilorin CBT Practice',
     description:
@@ -22,8 +42,14 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('uil_cbt_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -40,6 +66,7 @@ export default function RootLayout({ children }) {
             <RouteContentWrapper>{children}</RouteContentWrapper>
             <StudioFooter />
             <AuthModal />
+            <MobileBottomBar />
           </div>
         </CbtProvider>
       </body>

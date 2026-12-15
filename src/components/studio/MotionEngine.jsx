@@ -46,6 +46,8 @@ function resolveRouteLabel(urlObj, anchorEl) {
   if (cleanPath === '/leaderboard') return 'Leaderboard';
   if (cleanPath === '/mcm201' || cleanPath === '/course/mcm201') return 'UIL-MCM 201';
   if (cleanPath === '/ift211' || cleanPath === '/course/ift211') return 'UIL-IFT 211';
+  if (cleanPath === '/cos201' || cleanPath === '/course/cos201') return 'COS 201';
+  if (cleanPath.endsWith('/materials')) return 'Course PDFs';
   if (cleanPath.endsWith('/notes')) return 'Study Notes';
   if (cleanPath.endsWith('/drill')) {
     return urlObj.search.includes('mode=weak') ? 'Weak-Spot Drill' : 'Module Drill';
@@ -71,11 +73,12 @@ export function PageTransitionCurtain() {
   const [active, setActive] = useState(false);
   const [labelText, setLabelText] = useState('');
 
-  // Lenis Smooth Scroll
+  // Lenis Smooth Scroll (desktop fine-pointer only; mobile uses native inertia)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    if (!finePointer || reduced) return;
 
     const lenis = new Lenis({
       duration: 1.1,

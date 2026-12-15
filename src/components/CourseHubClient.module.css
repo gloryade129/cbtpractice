@@ -9,8 +9,10 @@
 
 .breadcrumbRow {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 18px;
 }
 
@@ -25,7 +27,7 @@
 }
 
 .backLink:hover {
-  color: #171717 !important;
+  color: var(--ink) !important;
 }
 
 .heroGrid {
@@ -43,7 +45,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2.1rem, 0.5rem + 4.4vw, 4rem);
+  font-size: clamp(2rem, 0.5rem + 4.4vw, 4rem);
   font-weight: 500;
   line-height: 0.96;
   letter-spacing: -0.03em;
@@ -55,7 +57,7 @@
   font-family: var(--font-serif);
   font-style: italic;
   font-size: clamp(1.1rem, 1rem + 0.4vw, 1.35rem);
-  color: #202020;
+  color: var(--ink-soft);
 }
 
 .actions {
@@ -73,18 +75,73 @@
 .gateTop {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
+  gap: 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--hair-strong);
   margin-bottom: 14px;
 }
 
+.ringWrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ringSvg {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--hair-strong);
+  stroke-width: 5;
+}
+
+.ringFill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms var(--ease-out);
+}
+
 .readinessNum {
   font-family: var(--font-mono);
-  font-size: 2.4rem;
+  font-size: 2rem;
   font-weight: 600;
   line-height: 1;
-  margin-top: 4px;
+  margin-top: 2px;
+}
+
+.spotlightBox {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(219, 90, 6, 0.3);
+  background: rgba(219, 90, 6, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.spotlightTitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.spotlightDesc {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-top: 2px;
 }
 
 .kpiCol {
@@ -228,7 +285,27 @@
   .arc { display: none; }
   .modMain { grid-area: main; }
   .modStats { grid-area: stats; }
-  .modBtns { grid-area: btns; }
+  .modBtns {
+    grid-area: btns;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .gateTop {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .kpiCol {
+    width: 100%;
+    text-align: left;
+    justify-content: space-between;
+  }
+  .modBtns {
+    grid-template-columns: 1fr;
+  }
 }
 
 .historySection {
@@ -261,13 +338,13 @@
   margin: 4px 0 2px;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #171717;
+  color: var(--ink);
 }
 
 .setBannerSub {
   margin: 0;
   font-size: 13px;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 .setToggleGroup {
@@ -280,10 +357,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   border: 1px solid var(--hair-strong);
   background: var(--bg);
-  color: #171717;
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
@@ -291,14 +368,25 @@
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
+@media (max-width: 600px) {
+  .setToggleGroup {
+    width: 100%;
+    flex-direction: column;
+  }
+  .setBtn {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 .setBtn:hover {
-  border-color: #171717;
+  border-color: var(--ink);
 }
 
 .setBtnActive {
-  background: #171717;
-  border-color: #171717;
-  color: #f2f2f0;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-inverse);
 }
 
 .setBadge {

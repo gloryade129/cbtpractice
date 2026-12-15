@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#171717"/>
+  <rect x="44" y="44" width="424" height="424" rx="68" fill="none" stroke="#f2f2f0" stroke-opacity="0.14" stroke-width="6"/>
+  <circle cx="404" cy="112" r="26" fill="#db5a06"/>
+  <text x="256" y="294" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="168" font-weight="700" letter-spacing="-8" fill="#f2f2f0">UIL</text>
+  <text x="256" y="388" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="42" font-weight="600" letter-spacing="8" fill="#a8a8a0">CBT PREP</text>
+</svg>

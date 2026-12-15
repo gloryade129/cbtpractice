@@ -39,19 +39,19 @@
 }
 
 .step:hover {
-  background: rgba(23, 23, 23, 0.04);
-  color: #171717 !important;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink) !important;
 }
 
 .current {
-  background: #171717;
-  color: #f2f2f0 !important;
+  background: var(--ink);
+  color: var(--ink-inverse) !important;
   font-weight: 600;
 }
 
 .current:hover {
-  background: #171717;
-  color: #f2f2f0 !important;
+  background: var(--ink);
+  color: var(--ink-inverse) !important;
 }
 
 .done {

@@ -1,20 +1,20 @@
 .footer {
   background-color: var(--footer-stone);
-  color: #171717;
-  border-top: 1px solid rgba(23, 23, 23, 0.14);
+  color: var(--ink);
+  border-top: 1px solid var(--hair-strong);
 }
 
 .inner {
-  padding: clamp(36px, 5vw, 56px) var(--gutter) 28px;
+  padding: clamp(32px, 5vw, 56px) var(--gutter) 28px;
 }
 
 .ctaLink {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 24px;
-  padding-bottom: 32px;
-  color: #171717 !important;
+  gap: 20px;
+  padding-bottom: 28px;
+  color: var(--ink) !important;
 }
 
 .ctaCopy {
@@ -27,11 +27,11 @@
 
 .ctaHeading {
   margin: 0 0 12px;
-  font-size: clamp(2rem, 1rem + 4vw, 4rem);
+  font-size: clamp(1.85rem, 1rem + 4vw, 4rem);
   font-weight: 500;
   line-height: 0.96;
   letter-spacing: -0.03em;
-  color: #171717;
+  color: var(--ink);
 }
 
 .ctaSub {
@@ -39,7 +39,7 @@
   max-width: 460px;
   font-size: 15px;
   line-height: 1.55;
-  color: rgba(23, 23, 23, 0.72);
+  color: var(--text-secondary);
 }
 
 .ctaArrowWrap {
@@ -51,9 +51,9 @@
 }
 
 .ctaArrow {
-  width: clamp(60px, 9vw, 136px);
-  height: clamp(60px, 9vw, 136px);
-  color: #171717;
+  width: clamp(52px, 9vw, 136px);
+  height: clamp(52px, 9vw, 136px);
+  color: var(--ink);
   transition: transform 640ms var(--ease);
 }
 
@@ -63,10 +63,16 @@
 
 .contactsGrid {
   padding: 22px 0;
-  border-top: 1px solid rgba(23, 23, 23, 0.16);
+  border-top: 1px solid var(--hair-strong);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px 24px;
+  gap: 18px 20px;
+}
+
+@media (max-width: 480px) {
+  .contactsGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (min-width: 860px) {
@@ -93,27 +99,27 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(23, 23, 23, 0.56);
+  color: var(--muted);
 }
 
 .cellValue {
   width: fit-content;
   font-size: 13.5px;
   font-weight: 500;
-  color: #171717 !important;
+  color: var(--ink) !important;
   border-bottom: 1px solid transparent;
   transition: border-color 220ms var(--ease-out);
 }
 
 .cellValue:hover {
-  border-bottom-color: #171717;
+  border-bottom-color: var(--ink);
 }
 
 .copyBtn {
   width: fit-content;
-  border: 1px solid #171717;
-  background: #171717;
-  color: #f2f2f0;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--ink-inverse);
   border-radius: 999px;
   padding: 6px 14px;
   font-size: 11px;
@@ -125,7 +131,7 @@
 
 .bottomBar {
   padding-top: 18px;
-  border-top: 1px solid rgba(23, 23, 23, 0.16);
+  border-top: 1px solid var(--hair-strong);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -134,5 +140,5 @@
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(23, 23, 23, 0.68);
+  color: var(--text-secondary);
 }

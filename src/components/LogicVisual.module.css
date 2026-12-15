@@ -2,7 +2,8 @@
   margin: 0 0 18px;
   padding: 16px 18px;
   border: 1px solid var(--hair-strong);
-  background: #ffffff;
+  background: #fafaf8;
+  color: #171717;
   overflow-x: auto;
 }
 

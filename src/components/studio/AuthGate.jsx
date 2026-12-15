@@ -48,6 +48,17 @@ export default function AuthGate({ course, courseName, children }) {
               </p>
               <p className={styles.courseSummary}>{course.summary}</p>
 
+              <div className={styles.mobileFirstAuth}>
+                <div className={styles.authCard}>
+                  <div className={styles.authBadge}>Step 1 Required Before Studying</div>
+                  <AuthForm
+                    defaultTab="signup"
+                    heading={`Start ${course.code} Prep`}
+                    subheading={`Create a free account or sign in to unlock ${course.code} notes, drills, and timed mocks.`}
+                  />
+                </div>
+              </div>
+
               <div className={styles.howItWorks}>
                 <div className="sr-meta" style={{ marginBottom: '12px' }}>
                   Step-by-Step Study Process
@@ -108,13 +119,15 @@ export default function AuthGate({ course, courseName, children }) {
               </div>
             </div>
 
-            <div className={styles.authCard}>
-              <div className={styles.authBadge}>Step 1 Required Before Studying</div>
-              <AuthForm
-                defaultTab="signup"
-                heading={`Start ${course.code} Prep`}
-                subheading={`Create a free account or sign in to unlock ${course.code} notes, drills, and timed mocks.`}
-              />
+            <div className={styles.desktopAuthCol}>
+              <div className={styles.authCard}>
+                <div className={styles.authBadge}>Step 1 Required Before Studying</div>
+                <AuthForm
+                  defaultTab="signup"
+                  heading={`Start ${course.code} Prep`}
+                  subheading={`Create a free account or sign in to unlock ${course.code} notes, drills, and timed mocks.`}
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -146,10 +146,17 @@ export default function StudioFooter() {
               </Link>
             </div>
             <div className={styles.contactCell}>
-              <span className={styles.cellLabel}>Source Material</span>
-              {scopedCourse.driveLinks?.length ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {scopedCourse.driveLinks.map((d) => (
+              <span className={styles.cellLabel}>Course Materials</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Link
+                  href={`/course/${scopedCourse.id}/materials`}
+                  data-route-label="Course Materials"
+                  className={styles.cellValue}
+                >
+                  Open Built-in PDF Reader →
+                </Link>
+                {scopedCourse.driveLinks?.length ? (
+                  scopedCourse.driveLinks.map((d) => (
                     <a
                       key={d.url}
                       href={d.url}
@@ -159,18 +166,18 @@ export default function StudioFooter() {
                     >
                       {d.label} ↗
                     </a>
-                  ))}
-                </div>
-              ) : (
-                <a
-                  href={scopedCourse.driveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.cellValue}
-                >
-                  Original Material (Drive) ↗
-                </a>
-              )}
+                  ))
+                ) : (
+                  <a
+                    href={scopedCourse.driveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.cellValue}
+                  >
+                    Original Material (Drive) ↗
+                  </a>
+                )}
+              </div>
             </div>
             <div className={styles.contactCell}>
               <span className={styles.cellLabel}>Coursemates</span>

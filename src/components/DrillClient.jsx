@@ -28,6 +28,7 @@ export default function DrillClient({ course: initialCourse }) {
 
   const cs = progress[course.id] || {};
   const [session, setSession] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const lastSessionIdsRef = useRef([]);
 
   const startSession = useCallback(
@@ -322,6 +323,9 @@ export default function DrillClient({ course: initialCourse }) {
     Object.keys(session.responses).forEach((k) => {
       if (session.responses[k] === session.questions[k].answer) liveCorrect++;
     });
+    const progressPct = session.questions.length
+      ? Math.round(((session.index + 1) / session.questions.length) * 100)
+      : 0;
 
     return (
       <div className={styles.page}>
@@ -398,6 +402,13 @@ export default function DrillClient({ course: initialCourse }) {
 
         <div className={styles.quizShell}>
           <div className={styles.quizPanel}>
+            <div className={styles.progressHairline} aria-hidden="true">
+              <div
+                className={styles.progressHairlineFill}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
             <div className={styles.quizHeader}>
               <div>
                 <strong className="sr-mono">
@@ -484,7 +495,7 @@ export default function DrillClient({ course: initialCourse }) {
               </div>
             )}
 
-            <div className={styles.footerNav}>
+            <div className={`${styles.footerNav} ${styles.footerNavDesktop}`}>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
@@ -539,6 +550,103 @@ export default function DrillClient({ course: initialCourse }) {
             </div>
           </aside>
         </div>
+
+        <div className={styles.mobileDock} aria-label="Mobile drill controls">
+          <button
+            type="button"
+            className={styles.dockBtn}
+            disabled={session.index === 0}
+            onClick={handlePrev}
+          >
+            &larr; Prev
+          </button>
+          <button
+            type="button"
+            className={styles.dockBtn}
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open question grid"
+          >
+            Q {session.index + 1}/{session.questions.length}
+          </button>
+          <button
+            type="button"
+            className={styles.dockBtn}
+            onClick={() => toggleFlag(course.id, q.id)}
+            aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
+          >
+            {isFlagged ? '★' : '☆'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.dockBtn} ${styles.dockPrimary}`}
+            onClick={handleNext}
+          >
+            {session.index === session.questions.length - 1 ? 'Finish' : 'Next →'}
+          </button>
+        </div>
+
+        {drawerOpen && (
+          <div
+            className={styles.drawerBackdrop}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Question Grid Drawer"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDrawerOpen(false);
+            }}
+          >
+            <div className={styles.drawerSheet}>
+              <div className={styles.drawerHead}>
+                <span className="sr-meta">
+                  Question Navigator ({answeredCount}/{session.questions.length})
+                </span>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className={styles.paletteGrid}>
+                {session.questions.map((item, i) => {
+                  const resp = session.responses[i];
+                  const flagged = (cs.flaggedIds || []).includes(item.id);
+                  const classes = [
+                    styles.palBtn,
+                    i === session.index ? styles.palCurrent : '',
+                    resp !== undefined
+                      ? resp === item.answer
+                        ? styles.palCorrect
+                        : styles.palWrong
+                      : '',
+                    flagged ? styles.palFlagged : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={classes}
+                      onClick={() => {
+                        setSession((prev) => ({ ...prev, index: i }));
+                        setDrawerOpen(false);
+                      }}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className={styles.legend}>
+                <span>Green = Correct</span>
+                <span>Red = Missed</span>
+                <span>Orange Border = Flagged</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

@@ -69,7 +69,7 @@ export default function LeaderboardClient() {
               fontWeight: 600,
               letterSpacing: '0.05em',
               textTransform: 'uppercase',
-              color: '#858585',
+              color: 'var(--muted)',
             }}
           >
             &larr; Back to {isScoped ? activeCourse.code : 'Home'}
@@ -155,7 +155,7 @@ export default function LeaderboardClient() {
               ? `Your Score on ${activeCourse.code}: ${localBestMock.pct}% (${localBestMock.score}/${localBestMock.total})`
               : `No Mock Attempts Posted Yet for ${activeCourse.code}`}
           </h2>
-          <p style={{ margin: '0 0 18px', color: '#475569' }}>
+          <p style={{ margin: '0 0 18px', color: 'var(--text-secondary)' }}>
             Be the first coursemate to sign in and complete a 45-question timed mock!
           </p>
           <Link
@@ -163,7 +163,7 @@ export default function LeaderboardClient() {
             data-route-label="Timed CBT Mock"
             className="btn-primary"
           >
-            Start {activeCourse.code} Timed Mock &rarr;
+            <span>Start {activeCourse.code} Timed Mock &rarr;</span>
           </Link>
         </div>
       )}

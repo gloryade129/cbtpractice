@@ -1,0 +1,70 @@
+.bar {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 65;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--header-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--hair-strong);
+    padding-top: 6px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding-left: 6px;
+    padding-right: 6px;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 8px;
+  transition: color 0.2s ease, background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabActive {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--accent-soft);
+}
+
+.icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+
+.dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.tabActive .dot {
+  background: var(--ink);
+}
