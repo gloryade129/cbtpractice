@@ -3,19 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import {
-  Search,
-  X,
-  Bookmark,
-  Share2,
-  Check,
-  ArrowRight,
-  Upload,
-  Lock,
-  Filter,
-  Timer,
-  PenTool,
-} from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import {
   COURSE_LIST,
   getCatalogDepartments,
@@ -136,11 +124,9 @@ export default function CoursesCatalogClient() {
           <span className="sr-meta">Unilorin Categorized Directory • CBT &amp; Written Courses</span>
           <div className={styles.topActions}>
             <button type="button" onClick={copyCurrentFilterLink} className="btn-secondary btn-sm">
-              {copiedKey === 'filtered' ? <Check size={13} /> : <Share2 size={13} />}
               <span>{copiedKey === 'filtered' ? 'Directory Link Copied' : 'Copy Filtered Link'}</span>
             </button>
             <Link href="/submit" data-route-label="Upload Course" className="btn-primary btn-sm">
-              <Upload size={13} />
               <span>Add / Upload Course</span>
             </Link>
           </div>
@@ -204,10 +190,7 @@ export default function CoursesCatalogClient() {
 
           {/* Department Chips */}
           <div className={styles.chipSection}>
-            <span className={styles.filterLabel}>
-              <Filter size={11} />
-              <span>Department</span>
-            </span>
+            <span className={styles.filterLabel}>Department</span>
             <div className={styles.chipRowScroll}>
               <button
                 type="button"
@@ -256,7 +239,6 @@ export default function CoursesCatalogClient() {
                   onClick={() => setPinnedOnly((v) => !v)}
                   className={`${styles.chip} ${pinnedOnly ? styles.chipPinActive : ''}`}
                 >
-                  <Bookmark size={11} fill={pinnedOnly ? 'currentColor' : 'none'} />
                   <span>Pinned ({pinnedCourses.length})</span>
                 </button>
               </div>
@@ -331,13 +313,10 @@ export default function CoursesCatalogClient() {
                   style={{ '--card-accent': course.accent || '#171717' }}
                 >
                   <div className={styles.cardTop}>
-                    <div className={styles.badges}>
-                      <span className={styles.deptBadge}>{course.department}</span>
-                      <span className={styles.metaBadge}>{course.level}</span>
-                      <span className={styles.metaBadge}>
-                        {formatExamFormatLabel(course.examFormat)}
-                      </span>
-                    </div>
+                    <span className={styles.cardMetaLine}>
+                      {course.department} &bull; {course.level} &bull;{' '}
+                      {formatExamFormatLabel(course.examFormat)}
+                    </span>
 
                     <button
                       type="button"
@@ -346,7 +325,6 @@ export default function CoursesCatalogClient() {
                       aria-label={pinned ? `Unpin ${course.code}` : `Pin ${course.code} to Home`}
                       className={`${styles.pinBtn} ${pinned ? styles.pinBtnActive : ''}`}
                     >
-                      <Bookmark size={13} fill={pinned ? 'currentColor' : 'none'} />
                       <span>{pinned ? 'Pinned' : 'Pin'}</span>
                     </button>
                   </div>
@@ -386,14 +364,12 @@ export default function CoursesCatalogClient() {
                           className="btn-primary btn-sm"
                         >
                           <span>Open {course.code}</span>
-                          <ArrowRight size={13} />
                         </Link>
                         <Link
                           href={`/course/${course.id}/mock`}
                           data-route-label="CBT Mock"
                           className="btn-secondary btn-sm"
                         >
-                          <Timer size={12} />
                           <span>CBT Mock</span>
                         </Link>
                         {theoryCount > 0 && (
@@ -402,7 +378,6 @@ export default function CoursesCatalogClient() {
                             data-route-label="Written Exam"
                             className="btn-secondary btn-sm"
                           >
-                            <PenTool size={12} />
                             <span>Written</span>
                           </Link>
                         )}
@@ -413,7 +388,6 @@ export default function CoursesCatalogClient() {
                         onClick={() => setAuthModalOpen(true)}
                         className="btn-primary btn-sm"
                       >
-                        <Lock size={12} />
                         <span>Sign In to Open</span>
                       </button>
                     )}
@@ -423,7 +397,6 @@ export default function CoursesCatalogClient() {
                       onClick={() => copyShareUrl(course.id, `/${course.id}`)}
                       className="btn-secondary btn-sm"
                     >
-                      {copiedKey === course.id ? <Check size={13} /> : <Share2 size={13} />}
                       <span>{copiedKey === course.id ? 'Copied' : 'Copy Link'}</span>
                     </button>
                   </div>
@@ -447,7 +420,6 @@ export default function CoursesCatalogClient() {
             </p>
           </div>
           <Link href="/submit" data-route-label="Upload Course" className="btn-primary">
-            <Upload size={14} />
             <span>Upload Department Materials &rarr;</span>
           </Link>
         </div>

@@ -196,7 +196,7 @@ export default function MockClient({ course: initialCourse }) {
                   onClick={() => setSelectedSet('b')}
                   className={selectedSet === 'b' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                 >
-                  Set B — Simple Notes ({getCourseQuestions(course, 'b').length} Qs • NEW)
+                  Set B — Simple Notes ({getCourseQuestions(course, 'b').length} Qs)
                 </button>
                 {hasSetC && (
                   <button
@@ -204,7 +204,7 @@ export default function MockClient({ course: initialCourse }) {
                     onClick={() => setSelectedSet('c')}
                     className={selectedSet === 'c' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                   >
-                    Set C — Master CBT Pack ({getCourseQuestions(course, 'c').length} Qs • NEW)
+                    Set C — Master CBT Pack ({getCourseQuestions(course, 'c').length} Qs)
                   </button>
                 )}
               </div>

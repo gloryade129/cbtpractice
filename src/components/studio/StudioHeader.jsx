@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Moon, Sun, HelpCircle } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { detectCourseFromPathname } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './StudioHeader.module.css';
@@ -17,7 +17,7 @@ const GLOBAL_NAV_ITEMS = [
 
 export default function StudioHeader() {
   const pathname = usePathname();
-  const { user, setAuthModalOpen, openWelcomeGuide } = useCbt();
+  const { user, setAuthModalOpen } = useCbt();
   const navRef = useRef(null);
   const linkRefs = useRef({});
   const [scrolled, setScrolled] = useState(false);
@@ -211,16 +211,6 @@ export default function StudioHeader() {
 
             <button
               type="button"
-              onClick={openWelcomeGuide}
-              aria-label="Open site guide and WhatsApp group"
-              title="Site Guide & Group"
-              className={styles.themeBtn}
-            >
-              <HelpCircle size={15} aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light paper mode' : 'Switch to night study mode'}
               title={isDark ? 'Light paper mode' : 'Night study mode'}
@@ -234,22 +224,11 @@ export default function StudioHeader() {
               onClick={() => setAuthModalOpen(true)}
               className={styles.authPill}
             >
-              <span className={`${styles.authDot} ${user ? styles.authDotOn : ''}`} />
               <span>{displayName}</span>
             </button>
           </div>
 
           <div className={styles.mobileActions}>
-            <button
-              type="button"
-              onClick={openWelcomeGuide}
-              aria-label="Open site guide and WhatsApp group"
-              title="Site Guide & Group"
-              className={styles.themeBtn}
-            >
-              <HelpCircle size={15} aria-hidden="true" />
-            </button>
-
             <button
               type="button"
               onClick={toggleTheme}

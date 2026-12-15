@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Share2, Check, FileText, Shuffle, Timer, Target, PenTool, Bookmark } from 'lucide-react';
 import { getCourse, getCourseQuestions, formatExamFormatLabel } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness, formatTime } from '@/lib/cbtUtils';
@@ -160,11 +159,9 @@ export default function CourseHubClient({ course: initialCourse }) {
                 className="btn-secondary btn-sm"
                 aria-pressed={pinned}
               >
-                <Bookmark size={13} fill={pinned ? 'currentColor' : 'none'} />
                 <span>{pinned ? 'Pinned to Home' : 'Pin to Home'}</span>
               </button>
               <button type="button" onClick={copyCourseLink} className="btn-secondary btn-sm">
-                {copied ? <Check size={13} /> : <Share2 size={13} />}
                 <span>{copied ? `${course.code} Link Copied` : `Copy ${course.code} Link`}</span>
               </button>
             </div>
@@ -207,7 +204,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                   >
                     <div className={styles.examCardTop}>
                       <span className={styles.examKicker}>Timed Exam Mode</span>
-                      <Timer size={16} aria-hidden="true" />
                     </div>
                     <strong className={styles.examCardTitle}>
                       Timed CBT Mock (
@@ -231,7 +227,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                     >
                       <div className={styles.examCardTop}>
                         <span className={styles.examKicker}>Essay &amp; Theory Mode</span>
-                        <PenTool size={16} aria-hidden="true" />
                       </div>
                       <strong className={styles.examCardTitle}>
                         Written / Theory Exam ({course.theoryQuestions.length} Qs)
@@ -249,10 +244,7 @@ export default function CourseHubClient({ course: initialCourse }) {
                     data-route-label="Course Materials"
                     className={styles.actionTile}
                   >
-                    <div className={styles.actionTileTop}>
-                      <FileText size={15} className={styles.actionTileIcon} aria-hidden="true" />
-                      <span className={styles.actionTileTitle}>Original PDFs</span>
-                    </div>
+                    <span className={styles.actionTileTitle}>Original PDFs</span>
                     <span className={styles.actionTileSub}>Built-in Reader &amp; Drive</span>
                   </Link>
 
@@ -261,10 +253,7 @@ export default function CourseHubClient({ course: initialCourse }) {
                     data-route-label="Mixed Shuffled Drill"
                     className={styles.actionTile}
                   >
-                    <div className={styles.actionTileTop}>
-                      <Shuffle size={15} className={styles.actionTileIcon} aria-hidden="true" />
-                      <span className={styles.actionTileTitle}>Mixed Drill</span>
-                    </div>
+                    <span className={styles.actionTileTitle}>Mixed Drill</span>
                     <span className={styles.actionTileSub}>20 Shuffled Questions</span>
                   </Link>
 
@@ -273,10 +262,7 @@ export default function CourseHubClient({ course: initialCourse }) {
                     data-route-label="Weak-Spot Drill"
                     className={styles.actionTile}
                   >
-                    <div className={styles.actionTileTop}>
-                      <Target size={15} className={styles.actionTileIcon} aria-hidden="true" />
-                      <span className={styles.actionTileTitle}>Weak Spots ({weakCount})</span>
-                    </div>
+                    <span className={styles.actionTileTitle}>Weak Spots ({weakCount})</span>
                     <span className={styles.actionTileSub}>Missed &amp; Flagged Qs</span>
                   </Link>
                 </div>
@@ -408,7 +394,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                 onClick={() => switchSet('b')}
                 className={`${styles.setBtn} ${activeSet === 'b' ? styles.setBtnActive : ''}`}
               >
-                <span className={styles.setBadge}>SIMPLE</span>
                 <span>Set B — Simple Notes ({setBQuestions.length} Qs)</span>
               </button>
               {hasSetC && (
@@ -417,7 +402,6 @@ export default function CourseHubClient({ course: initialCourse }) {
                   onClick={() => switchSet('c')}
                   className={`${styles.setBtn} ${activeSet === 'c' ? styles.setBtnActive : ''}`}
                 >
-                  <span className={styles.setBadge}>NEW</span>
                   <span>Set C — Master CBT ({setCQuestions.length} Qs)</span>
                 </button>
               )}

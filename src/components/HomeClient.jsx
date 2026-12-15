@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Share2, Check, Lock, ArrowRight, ExternalLink, HelpCircle, Bookmark, Upload } from 'lucide-react';
 import { COURSE_LIST, formatExamFormatLabel } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness } from '@/lib/cbtUtils';
@@ -74,9 +73,9 @@ export default function HomeClient() {
   }, []);
 
   const studentsStatLabel = campusStats?.studentsCount
-    ? `${campusStats.studentsCount}+ Unilorin Students`
-    : '360+ Unilorin Students';
-  const questionsStatLabel = `${campusStats?.totalQuestions || 560} Verified CBT Qs`;
+    ? `${campusStats.studentsCount}+ Unilorin students`
+    : '420+ Unilorin students';
+  const questionsStatLabel = `${campusStats?.totalQuestions || 640}+ CBT & Written Qs`;
 
   const copyCourseLink = async (key, path) => {
     if (typeof window === 'undefined') return;
@@ -113,11 +112,9 @@ export default function HomeClient() {
             </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <Link href="/courses" data-route-label="Course Directory" className="btn-primary btn-sm">
-                <span>Browse All Courses ({COURSE_LIST.length})</span>
-                <ArrowRight size={14} />
+                <span>Browse All Courses ({COURSE_LIST.length}) &rarr;</span>
               </Link>
               <Link href="/submit" data-route-label="Upload Course" className="btn-secondary btn-sm">
-                <Upload size={13} />
                 <span>Upload Course</span>
               </Link>
               <Link href="/leaderboard" data-route-label="Leaderboard" className="btn-secondary btn-sm">
@@ -137,13 +134,12 @@ export default function HomeClient() {
           </div>
 
           <div className={styles.campusStrip} aria-label="Campus Study Pulse">
-            <span className={styles.campusDot} aria-hidden="true" />
             <span>{studentsStatLabel}</span>
-            <span aria-hidden="true">•</span>
-            <span>{questionsStatLabel} + Written Theory</span>
-            <span aria-hidden="true">•</span>
+            <span aria-hidden="true">&bull;</span>
+            <span>{questionsStatLabel}</span>
+            <span aria-hidden="true">&bull;</span>
             <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
-              Class Rep? Upload Notes/PDFs &rarr;
+              Class rep? Upload notes &rarr;
             </Link>
           </div>
 
@@ -168,15 +164,13 @@ export default function HomeClient() {
                 rel="noopener noreferrer"
                 className={styles.communityJoinBtn}
               >
-                <span>Join WhatsApp Group</span>
-                <ExternalLink size={12} />
+                <span>Join WhatsApp Group &rarr;</span>
               </a>
               <button
                 type="button"
                 onClick={openWelcomeGuide}
                 className="btn-secondary btn-sm"
               >
-                <HelpCircle size={13} />
                 <span>Site Guide</span>
               </button>
             </div>
@@ -217,8 +211,8 @@ export default function HomeClient() {
                   style={{ '--card-accent': course.accent }}
                 >
                   <div className={styles.cardTopRow}>
-                    <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
-                      {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)}
+                    <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--muted)' }}>
+                      {course.department} &bull; {course.level} &bull; {formatExamFormatLabel(course.examFormat)}
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <button
@@ -227,11 +221,10 @@ export default function HomeClient() {
                         aria-pressed={pinned}
                         className={`${styles.pinToggle} ${pinned ? styles.pinToggleActive : ''}`}
                       >
-                        <Bookmark size={12} fill={pinned ? 'currentColor' : 'none'} />
                         <span>{pinned ? 'Pinned' : 'Pin'}</span>
                       </button>
-                      <span className="sr-mono" style={{ fontSize: '12px', fontWeight: 700 }}>
-                        {readiness}% READY
+                      <span style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                        {readiness}% Ready
                       </span>
                     </div>
                   </div>
@@ -264,15 +257,13 @@ export default function HomeClient() {
                       data-route-label={course.code}
                       className="btn-primary"
                     >
-                      <span>Open Step-by-Step Guide</span>
-                      <ArrowRight size={14} />
+                      <span>Open Step-by-Step Guide &rarr;</span>
                     </Link>
                     <button
                       type="button"
                       onClick={() => copyCourseLink(course.id, `/${course.id}`)}
                       className="btn-secondary"
                     >
-                      {copiedKey === course.id ? <Check size={14} /> : <Share2 size={14} />}
                       <span>
                         {copiedKey === course.id
                           ? 'Link Copied'
@@ -353,13 +344,12 @@ export default function HomeClient() {
             </div>
 
             <div className={styles.campusStrip} aria-label="Campus Study Pulse">
-              <span className={styles.campusDot} aria-hidden="true" />
               <span>{studentsStatLabel}</span>
-              <span aria-hidden="true">•</span>
-              <span>{questionsStatLabel} + Written Theory</span>
-              <span aria-hidden="true">•</span>
+              <span aria-hidden="true">&bull;</span>
+              <span>{questionsStatLabel}</span>
+              <span aria-hidden="true">&bull;</span>
               <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
-                Class Rep? Upload CBT &amp; Written Courses &rarr;
+                Class rep? Upload notes &rarr;
               </Link>
             </div>
 
@@ -384,15 +374,13 @@ export default function HomeClient() {
                   rel="noopener noreferrer"
                   className={styles.communityJoinBtn}
                 >
-                  <span>Join WhatsApp Group</span>
-                  <ExternalLink size={12} />
+                  <span>Join WhatsApp Group &rarr;</span>
                 </a>
                 <button
                   type="button"
                   onClick={openWelcomeGuide}
                   className="btn-secondary btn-sm"
                 >
-                  <HelpCircle size={13} />
                   <span>Site Guide</span>
                 </button>
               </div>
@@ -428,11 +416,9 @@ export default function HomeClient() {
 
             <div style={{ marginTop: '18px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <Link href="/courses" data-route-label="Course Directory" className="btn-primary btn-sm">
-                <span>Browse Categorized Courses ({COURSE_LIST.length})</span>
-                <ArrowRight size={13} />
+                <span>Browse Categorized Courses ({COURSE_LIST.length}) &rarr;</span>
               </Link>
               <Link href="/submit" data-route-label="Upload Course" className="btn-secondary btn-sm">
-                <Upload size={13} />
                 <span>Upload Department Course</span>
               </Link>
             </div>
@@ -481,12 +467,8 @@ export default function HomeClient() {
               style={{ '--card-accent': course.accent }}
             >
               <div className={styles.cardTopRow}>
-                <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
-                  {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)}
-                </span>
-                <span className={styles.lockTag}>
-                  <Lock size={11} />
-                  <span>Account Required</span>
+                <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--muted)' }}>
+                  {course.department} &bull; {course.level} &bull; {formatExamFormatLabel(course.examFormat)}
                 </span>
               </div>
 
@@ -498,14 +480,13 @@ export default function HomeClient() {
 
               <div className={styles.cardActions}>
                 <button type="button" onClick={scrollToAuth} className="btn-primary btn-sm">
-                  Sign Up to Unlock {course.code} ↑
+                  Sign Up to Unlock {course.code} &uarr;
                 </button>
                 <button
                   type="button"
                   onClick={() => copyCourseLink(course.id, `/${course.id}`)}
                   className="btn-secondary btn-sm"
                 >
-                  {copiedKey === course.id ? <Check size={13} /> : <Share2 size={13} />}
                   <span>{copiedKey === course.id ? 'Copied' : `Copy ${course.code} Link`}</span>
                 </button>
                 {course.driveUrl && (

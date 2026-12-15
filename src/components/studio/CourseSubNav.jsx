@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, Bookmark, ChevronRight, Repeat } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import {
   detectCourseFromPathname,
   formatExamFormatLabel,
@@ -89,7 +89,6 @@ export default function CourseSubNav() {
         <div className={styles.topRow}>
           <div className={styles.crumbs}>
             <Link href="/courses" data-route-label="Courses" className={styles.allLink}>
-              <ArrowLeft size={12} aria-hidden="true" />
               <span>All Courses</span>
             </Link>
             <ChevronRight size={12} className={styles.sep} aria-hidden="true" />
@@ -102,9 +101,6 @@ export default function CourseSubNav() {
             </Link>
             <ChevronRight size={12} className={styles.sep} aria-hidden="true" />
             <span className={styles.codePill}>{course.code}</span>
-            <span className={styles.metaPill}>
-              {course.level} • {formatExamFormatLabel(course.examFormat)}
-            </span>
           </div>
 
           <div className={styles.rightActions}>
@@ -114,11 +110,9 @@ export default function CourseSubNav() {
               aria-pressed={pinned}
               className={`${styles.pinBtn} ${pinned ? styles.pinBtnActive : ''}`}
             >
-              <Bookmark size={12} fill={pinned ? 'currentColor' : 'none'} aria-hidden="true" />
               <span>{pinned ? 'Pinned' : 'Pin Course'}</span>
             </button>
             <Link href="/courses" data-route-label="Switch Course" className={styles.switchLink}>
-              <Repeat size={11} aria-hidden="true" />
               <span>Switch Course</span>
             </Link>
           </div>

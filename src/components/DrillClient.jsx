@@ -490,8 +490,8 @@ export default function DrillClient({ course: initialCourse }) {
               </div>
             </div>
 
-            <div className={styles.metaTags}>
-              <span className={styles.tag}>
+            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--muted)', marginBottom: '10px' }}>
+              <span>
                 {isWeakMode
                   ? 'Weak-Spot Queue'
                   : isAllMode
@@ -499,11 +499,13 @@ export default function DrillClient({ course: initialCourse }) {
                   : modObj.shortTitle || modObj.title}
               </span>
               {!isWeakMode && (
-                <span className={styles.tag}>
+                <span>
+                  {' '}
+                  &bull;{' '}
                   {activeSet === 'b'
-                    ? 'Set B • Simple Notes'
+                    ? 'Set B (Simple Notes)'
                     : activeSet === 'c'
-                    ? 'Set C • Master CBT'
+                    ? 'Set C (Master CBT)'
                     : activeSet === 'mix'
                     ? hasSetC
                       ? 'Mix All'
@@ -511,12 +513,8 @@ export default function DrillClient({ course: initialCourse }) {
                     : 'Set A'}
                 </span>
               )}
-              <span className={styles.tag}>Shuffled</span>
-              <span className={styles.tag}>{q.type || 'concept'}</span>
               {q.highYieldHandwritten && (
-                <span className={`${styles.tag} ${styles.tagHw}`}>
-                  Handwritten Note High-Yield
-                </span>
+                <span style={{ color: 'var(--accent)' }}> &bull; Handwritten High-Yield</span>
               )}
             </div>
 

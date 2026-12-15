@@ -653,13 +653,11 @@ function AdminClientInner() {
               <span>{isDark ? 'Light' : 'Dark'}</span>
             </button>
             <button type="button" onClick={handleLogout} className="btn-secondary btn-sm" style={{ flex: 1 }}>
-              <LogOut size={13} />
               <span>Sign Out</span>
             </button>
           </div>
           <Link href="/courses" className="btn-secondary btn-sm" style={{ width: '100%' }}>
-            <ExternalLink size={12} />
-            <span>Open Student Portal</span>
+            <span>Open Student Portal &rarr;</span>
           </Link>
         </div>
       </aside>
@@ -715,7 +713,12 @@ function AdminClientInner() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <strong style={{ fontSize: '15px' }}>Admin Navigation</strong>
-                <button type="button" onClick={() => setDrawerOpen(false)} className="btn-secondary btn-sm">
+                <button
+                  type="button"
+                  aria-label="Close navigation"
+                  onClick={() => setDrawerOpen(false)}
+                  className="btn-secondary btn-sm"
+                >
                   <X size={15} />
                 </button>
               </div>
@@ -739,7 +742,6 @@ function AdminClientInner() {
             <div className={styles.sideFooter}>
               <div className={styles.adminMeta}>{authState.admin?.email}</div>
               <button type="button" onClick={handleLogout} className="btn-secondary btn-sm">
-                <LogOut size={13} />
                 <span>Sign Out</span>
               </button>
             </div>
@@ -765,7 +767,6 @@ function AdminClientInner() {
               onClick={() => setLiveRefresh((v) => !v)}
               className="btn-secondary btn-sm"
             >
-              {liveRefresh ? <Pause size={13} /> : <Play size={13} />}
               <span>{liveRefresh ? 'Live 15s: ON' : 'Live 15s: PAUSED'}</span>
             </button>
             <button
@@ -773,7 +774,6 @@ function AdminClientInner() {
               onClick={() => openEmailComposer({ contextType: 'direct' })}
               className="btn-primary btn-sm"
             >
-              <Mail size={13} />
               <span>Compose Email</span>
             </button>
             <button
@@ -782,7 +782,6 @@ function AdminClientInner() {
               disabled={loading}
               className="btn-secondary btn-sm"
             >
-              <RefreshCw size={13} />
               <span>{loading ? 'Syncing…' : 'Refresh'}</span>
             </button>
           </div>
@@ -911,20 +910,24 @@ function AdminClientInner() {
                               </span>
                             ) : null}
                           </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '4px' }}>
-                            <span
-                              className={`${styles.tag} ${
-                                s.category === 'verified'
-                                  ? styles.tagGreen
-                                  : s.category === 'unverified'
-                                  ? styles.tagWarn
-                                  : ''
-                              }`}
+                          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                            <strong
+                              style={{
+                                color:
+                                  s.category === 'verified'
+                                    ? 'var(--success)'
+                                    : s.category === 'unverified'
+                                    ? 'var(--accent)'
+                                    : 'var(--ink)',
+                                textTransform: 'capitalize',
+                              }}
                             >
                               {s.category}
-                            </span>
-                            <span className={styles.tag}>{COURSE_LABELS[s.courseId] || s.courseId}</span>
-                            <span className={styles.tag}>{ACTIVITY_LABELS[s.activity] || s.activity}</span>
+                            </strong>
+                            {' • '}
+                            {COURSE_LABELS[s.courseId] || s.courseId}
+                            {' • '}
+                            {ACTIVITY_LABELS[s.activity] || s.activity}
                           </div>
                         </div>
                         <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--muted)' }}>
@@ -1067,7 +1070,6 @@ function AdminClientInner() {
                                 onClick={() => handleUserAction('verify_user', u.uid, 'verify account')}
                                 className="btn-secondary btn-sm"
                               >
-                                <CheckCircle2 size={12} />
                                 <span>Verify</span>
                               </button>
                               <button
@@ -1076,7 +1078,6 @@ function AdminClientInner() {
                                 onClick={() => handleUserAction('send_reverify', u.uid, 'send re-verify email')}
                                 className="btn-secondary btn-sm"
                               >
-                                <Send size={12} />
                                 <span>Send 1-Click</span>
                               </button>
                             </>
