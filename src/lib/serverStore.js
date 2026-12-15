@@ -1017,6 +1017,7 @@ export async function getAdminOverview() {
     emailLogRows,
     campaignRows,
     auditLogRows,
+    dailySignupRows,
   ] = await Promise.all([
     sql`
       SELECT
@@ -1101,6 +1102,24 @@ export async function getAdminOverview() {
       ORDER BY created_at DESC
       LIMIT 60
     `,
+    sql`
+      WITH days AS (
+        SELECT generate_series(
+          (NOW() AT TIME ZONE 'Africa/Lagos')::date - INTERVAL '6 days',
+          (NOW() AT TIME ZONE 'Africa/Lagos')::date,
+          INTERVAL '1 day'
+        )::date AS day_date
+      )
+      SELECT
+        TO_CHAR(d.day_date, 'Dy') AS day_label,
+        TO_CHAR(d.day_date, 'YYYY-MM-DD') AS date_str,
+        COALESCE(COUNT(u.uid), 0)::int AS count
+      FROM days d
+      LEFT JOIN cbt_users u
+        ON (u.created_at AT TIME ZONE 'Africa/Lagos')::date = d.day_date
+      GROUP BY d.day_date
+      ORDER BY d.day_date ASC
+    `,
   ]);
 
   const totalUsers = userStatsRes[0]?.total_users || 0;
@@ -1133,7 +1152,21 @@ export async function getAdminOverview() {
     emailLogs: emailLogRows,
     campaignSummary: campaignRows,
     auditLogs: auditLogRows,
+    dailySignups: (dailySignupRows || []).map((r) => ({
+      dayLabel: String(r.day_label || '').trim(),
+      dateStr: String(r.date_str || ''),
+      count: Number(r.count || 0),
+    })),
     changelog: [
+      {
+        version: 'v4.6',
+        date: '15 Dec 2026',
+        title: 'Soft-SaaS Admin Redesign & Brevo Relay Slot #3 Rotation',
+        highlights: [
+          'Redesigned /admin into an airy soft-SaaS dashboard with collapsible desktop sidebar, responsive mobile bottom navigation, pastel KPI cards, vertical column activity charts, and circular SVG progress rings.',
+          'Replaced closed Brevo slot #3 with active relay Prep New <globalreachsales03@gmail.com> (+300 daily credits) across local, Vercel, and Netlify.',
+        ],
+      },
       {
         version: 'v4.5',
         date: '15 Dec 2026',

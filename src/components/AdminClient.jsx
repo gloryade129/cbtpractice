@@ -5,24 +5,32 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   Activity,
+  Bell,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
-  ExternalLink,
   FileUp,
-  History,
+  Flag,
+  LayoutGrid,
   LogOut,
   Mail,
   Menu,
+  MessageCircle,
   MessageSquare,
   Monitor,
   Moon,
-  Pause,
-  Play,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   Send,
+  Server,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   Sun,
   Users,
@@ -31,24 +39,16 @@ import {
 import { ADMIN_EMAIL } from '@/lib/contactConfig';
 import styles from './AdminClient.module.css';
 
-const NAV_TABS = [
-  { id: 'overview', label: 'Overview & Live', Icon: Activity },
-  { id: 'users', label: 'Users & Verification', Icon: Users },
-  { id: 'submissions', label: 'Uploads & Reports', Icon: FileUp },
-  { id: 'emails', label: 'Feedback & Emails', Icon: MessageSquare },
-  { id: 'system', label: 'System & Changelog', Icon: History },
-];
-
 const COURSE_LABELS = {
   cos201: 'COS 201',
   ift211: 'IFT 211',
   mcm201: 'MCM 201',
   courses: 'Directory',
-  home: 'Home Portal',
+  home: 'Home',
 };
 
 const ACTIVITY_LABELS = {
-  mock: 'Timed CBT Mock',
+  mock: 'Timed Mock',
   drill: 'CBT Drill',
   theory: 'Written Exam',
   notes: 'Study Notes',
@@ -56,6 +56,29 @@ const ACTIVITY_LABELS = {
   admin: 'Admin Desk',
   browsing: 'Browsing',
 };
+
+const AVATAR_TONES = ['#fde8ef', '#ede7fb', '#e5edfd', '#e6f7ef', '#fef3e2'];
+
+function getInitials(name, email) {
+  const clean = String(name || '').trim();
+  if (clean) {
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+  }
+  return String(email || 'ST').slice(0, 2).toUpperCase();
+}
+
+function getAvatarTone(seed) {
+  const s = String(seed || 'u');
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    h = (h * 31 + s.charCodeAt(i)) % AVATAR_TONES.length;
+  }
+  return AVATAR_TONES[Math.abs(h)];
+}
 
 function formatDateTime(iso) {
   if (!iso) return '—';
@@ -73,8 +96,8 @@ function formatDateTime(iso) {
   }
 }
 
-function timeAgo(iso) {
-  if (!iso) return '—';
+function formatRelative(iso, mounted) {
+  if (!iso || !mounted) return 'Live';
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
   if (diffSec < 60) return `${diffSec}s ago`;
   const m = Math.floor(diffSec / 60);
@@ -83,10 +106,53 @@ function timeAgo(iso) {
   return `${h}h ago`;
 }
 
+function ProgressRing({ pct = 0, tone = 'indigo', size = 26 }) {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const stroke = 3.2;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c - (clamped / 100) * c;
+  const color =
+    tone === 'berry'
+      ? '#c84b7a'
+      : tone === 'green'
+      ? '#16a34a'
+      : tone === 'amber'
+      ? '#d97706'
+      : '#6d78d8';
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style={{ flexShrink: 0 }}>
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.12"
+        strokeWidth={stroke}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={offset}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
+  );
+}
+
 function AdminClientInner() {
   const searchParams = useSearchParams();
   const setupToken = searchParams.get('setup') || '';
 
+  const [mounted, setMounted] = useState(false);
   const [authState, setAuthState] = useState({
     loading: true,
     authenticated: false,
@@ -113,6 +179,10 @@ function AdminClientInner() {
 
   const [tab, setTab] = useState('overview');
   const [subFilter, setSubFilter] = useState('submissions');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [chartMode, setChartMode] = useState('signups');
+  const [trackerMode, setTrackerMode] = useState('students');
+  const [trackerSearch, setTrackerSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [userFilter, setUserFilter] = useState('all');
   const [data, setData] = useState(null);
@@ -136,6 +206,7 @@ function AdminClientInner() {
   });
 
   useEffect(() => {
+    setMounted(true);
     if (typeof document !== 'undefined') {
       setIsDark(document.documentElement.getAttribute('data-theme') === 'dark');
     }
@@ -304,7 +375,7 @@ function AdminClientInner() {
         showToast(
           json.message ||
             (action === 'verify_user'
-              ? `Account verified cleanly.`
+              ? 'Account verified cleanly.'
               : `1-Click re-verify email sent via ${json.senderUsed || 'Brevo'}.`)
         );
         loadOverview(true);
@@ -398,6 +469,19 @@ function AdminClientInner() {
     });
   }, [data?.users, userSearch, userFilter]);
 
+  const trackerStudents = useMemo(() => {
+    const list = data?.users || [];
+    const q = trackerSearch.trim().toLowerCase();
+    const filtered = q
+      ? list.filter(
+          (u) =>
+            String(u.full_name || '').toLowerCase().includes(q) ||
+            String(u.email || '').toLowerCase().includes(q)
+        )
+      : list;
+    return filtered.slice(0, 6);
+  }, [data?.users, trackerSearch]);
+
   if (authState.loading) {
     return (
       <div className={styles.authPage}>
@@ -421,10 +505,10 @@ function AdminClientInner() {
             <h1 style={{ margin: '6px 0 6px', fontSize: '1.55rem', letterSpacing: '-0.02em' }}>
               {showSetup ? 'Create Your Admin Account' : 'Admin Command Center'}
             </h1>
-            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: '13.5px', opacity: 0.72, lineHeight: 1.5 }}>
               {showSetup
                 ? `Set your dedicated Admin Password for ${authState.inviteEmail}.`
-                : 'Sign in with your dedicated Admin credentials to track live students, email relays, feedback, and course uploads.'}
+                : 'Sign in with your dedicated Admin credentials to manage live students, Brevo relays, feedback, and uploads.'}
             </p>
           </div>
 
@@ -493,7 +577,12 @@ function AdminClientInner() {
               {setupForm.error && (
                 <div className={`${styles.toast} ${styles.toastErr}`}>{setupForm.error}</div>
               )}
-              <button type="submit" disabled={setupForm.busy} className="btn-primary">
+              <button
+                type="submit"
+                disabled={setupForm.busy}
+                className={styles.darkCtaBtn}
+                style={{ justifyContent: 'center', height: '42px' }}
+              >
                 <ShieldCheck size={15} />
                 <span>{setupForm.busy ? 'Creating Admin Account…' : 'Create Admin Account & Enter'}</span>
               </button>
@@ -534,10 +623,19 @@ function AdminClientInner() {
               {loginForm.error && (
                 <div className={`${styles.toast} ${styles.toastErr}`}>{loginForm.error}</div>
               )}
-              <button type="submit" disabled={loginForm.busy} className="btn-primary">
+              <button
+                type="submit"
+                disabled={loginForm.busy}
+                className={styles.darkCtaBtn}
+                style={{ justifyContent: 'center', height: '42px' }}
+              >
                 <span>{loginForm.busy ? 'Signing In…' : 'Sign In to Command Center'}</span>
               </button>
-              <Link href="/" className="btn-secondary" style={{ textAlign: 'center' }}>
+              <Link
+                href="/"
+                className={styles.outlinePillBtn}
+                style={{ height: '40px', textDecoration: 'none' }}
+              >
                 Back to Study Portal
               </Link>
             </form>
@@ -559,24 +657,177 @@ function AdminClientInner() {
     liveSessions: [],
   };
 
-  const tabCounts = {
-    overview: presence.onlineNow2m || 0,
-    users: stats.studentsCount || 0,
-    submissions: (stats.pendingSubmissionsCount || 0) + (stats.openReportsCount || 0),
-    emails: stats.feedbackCount || 0,
-    system: data?.catalogSummary?.length || 3,
-  };
+  const brevoAccounts = data?.brevoAccounts || [];
+  const activeRelaysCount = brevoAccounts.filter((b) => b.relayEnabled && b.credits > 0).length;
+  const totalActiveCredits = brevoAccounts.reduce(
+    (sum, b) => sum + (b.relayEnabled ? b.credits || 0 : 0),
+    0
+  );
+  const totalRelayPoolMax = Math.max(300, brevoAccounts.length * 300);
+  const pendingQueueCount = (stats.pendingSubmissionsCount || 0) + (stats.openReportsCount || 0);
 
-  const selectTab = (id) => {
-    setTab(id);
+  const firstName =
+    String(authState.admin?.fullName || 'Glory').trim().split(/\s+/)[0] || 'Glory';
+  const adminInitials = getInitials(authState.admin?.fullName, authState.admin?.email);
+
+  const primaryNav = [
+    { id: 'overview', label: 'Dashboard', Icon: LayoutGrid, badge: null },
+    { id: 'live', label: 'Live Activity', Icon: Activity, badge: presence.onlineNow2m || 0 },
+    { id: 'users', label: 'Students', Icon: Users, badge: stats.studentsCount || 0 },
+    { id: 'emails', label: 'Messages', Icon: MessageSquare, badge: stats.feedbackCount || 0 },
+  ];
+
+  const secondaryNav = [
+    {
+      id: 'submissions-uploads',
+      tab: 'submissions',
+      sub: 'submissions',
+      label: 'Course Uploads',
+      Icon: FileUp,
+      badge: stats.pendingSubmissionsCount || null,
+    },
+    {
+      id: 'submissions-reports',
+      tab: 'submissions',
+      sub: 'reports',
+      label: 'Question Reports',
+      Icon: Flag,
+      badge: stats.openReportsCount || null,
+    },
+    {
+      id: 'submissions-wa',
+      tab: 'submissions',
+      sub: 'whatsapp',
+      label: 'WhatsApp Chats',
+      Icon: MessageCircle,
+      badge: null,
+    },
+    {
+      id: 'relays',
+      tab: 'relays',
+      sub: null,
+      label: 'Email Relays',
+      Icon: Server,
+      badge: `${activeRelaysCount}/${brevoAccounts.length || 4}`,
+    },
+    {
+      id: 'system',
+      tab: 'system',
+      sub: null,
+      label: 'System & Logs',
+      Icon: SlidersHorizontal,
+      badge: null,
+    },
+  ];
+
+  const selectView = (nextTab, nextSub = null) => {
+    setTab(nextTab);
+    if (nextSub) setSubFilter(nextSub);
     setDrawerOpen(false);
   };
 
-  const renderCategoryBars = (entries, labelMap = {}, variant = 'default') => {
+  const isSecondaryActive = (item) => {
+    if (item.tab === 'submissions') {
+      return tab === 'submissions' && subFilter === item.sub;
+    }
+    return tab === item.tab;
+  };
+
+  // Build Chart Series for the Dashboard column chart
+  let chartTitle = 'Student activity';
+  let chartHeadline = '0';
+  let chartUnit = 'signups / 7d';
+  let chartBars = [];
+
+  if (chartMode === 'signups') {
+    const raw = data?.dailySignups || [];
+    const days = raw.length
+      ? raw
+      : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({ dayLabel: d, count: 0 }));
+    const total7d = days.reduce((sum, d) => sum + (d.count || 0), 0);
+    chartTitle = 'Student signups';
+    chartHeadline = String(total7d);
+    chartUnit = 'last 7 days';
+    chartBars = days.map((d) => ({ label: d.dayLabel, value: d.count || 0 }));
+  } else if (chartMode === 'categories') {
+    chartTitle = 'Live categories';
+    const cats = [
+      { label: 'Verified', value: presence.byCategory2m?.verified || 0 },
+      { label: 'Unverified', value: presence.byCategory2m?.unverified || 0 },
+      { label: 'Guests', value: presence.byCategory2m?.guest || 0 },
+      { label: 'Admins', value: presence.byCategory2m?.admin || 0 },
+    ];
+    chartHeadline = String(presence.onlineNow2m || 0);
+    chartUnit = 'online right now';
+    chartBars = cats;
+  } else if (chartMode === 'courses') {
+    chartTitle = 'Active courses';
+    const courseEntries = Object.entries(presence.byCourse || {});
+    chartBars = courseEntries.length
+      ? courseEntries.slice(0, 7).map(([k, v]) => ({ label: COURSE_LABELS[k] || k, value: v }))
+      : [
+          { label: 'COS 201', value: 0 },
+          { label: 'IFT 211', value: 0 },
+          { label: 'MCM 201', value: 0 },
+          { label: 'Home', value: 0 },
+        ];
+    chartHeadline = String(presence.active15m || 0);
+    chartUnit = 'sessions (15m)';
+  } else {
+    chartTitle = 'Brevo credits';
+    chartBars = brevoAccounts.length
+      ? brevoAccounts.map((b) => ({
+          label: b.label.toUpperCase(),
+          value: b.relayEnabled ? b.credits || 0 : 0,
+        }))
+      : [
+          { label: 'KEY1', value: 0 },
+          { label: 'KEY2', value: 0 },
+          { label: 'KEY3', value: 0 },
+          { label: 'KEY4', value: 0 },
+        ];
+    chartHeadline = String(totalActiveCredits);
+    chartUnit = 'credits ready';
+  }
+
+  const maxChartVal = Math.max(1, ...chartBars.map((b) => b.value));
+  const peakIndex = chartBars.reduce(
+    (bestIdx, item, i, arr) => (item.value > arr[bestIdx].value ? i : bestIdx),
+    0
+  );
+  const yAxisTicks = [
+    maxChartVal,
+    Math.round(maxChartVal * 0.75),
+    Math.round(maxChartVal * 0.5),
+    Math.round(maxChartVal * 0.25),
+    0,
+  ];
+
+  // Right-rail People list: show live sessions first, otherwise recent students
+  const livePeopleList =
+    presence.liveSessions && presence.liveSessions.length > 0
+      ? presence.liveSessions.slice(0, 4).map((s) => ({
+          id: s.sessionId,
+          name: s.userName || 'Guest Visitor',
+          subtitle: s.userEmail
+            ? `${s.userEmail} · ${COURSE_LABELS[s.courseId] || s.courseId}`
+            : `${COURSE_LABELS[s.courseId] || s.courseId} · ${ACTIVITY_LABELS[s.activity] || s.activity}`,
+          email: s.userEmail || '',
+          online: true,
+        }))
+      : (data?.users || []).slice(0, 4).map((u) => ({
+          id: u.uid,
+          name: u.full_name || 'Student',
+          subtitle: `${u.email} · ${u.email_verified ? 'Verified' : 'Pending'}`,
+          email: u.email,
+          online: Boolean(u.is_online_now),
+        }));
+
+  const renderCategoryBars = (entries, labelMap = {}, tone = 'indigo') => {
     const pairs = Object.entries(entries || {}).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...pairs.map(([, v]) => v));
     if (!pairs.length) {
-      return <p className={styles.panelSub}>No active sessions recorded in this window yet.</p>;
+      return <p style={{ margin: 0, fontSize: '13px', color: 'var(--ad-muted)' }}>No active sessions recorded yet.</p>;
     }
     return (
       <div className={styles.barList}>
@@ -584,16 +835,12 @@ function AdminClientInner() {
           <div key={k} className={styles.barRow}>
             <div className={styles.barLabels}>
               <span>{labelMap[k] || k}</span>
-              <span className="sr-mono">{count}</span>
+              <span>{count}</span>
             </div>
             <div className={styles.barTrack}>
               <div
                 className={`${styles.barFill} ${
-                  variant === 'accent'
-                    ? styles.barFillAccent
-                    : variant === 'green'
-                    ? styles.barFillGreen
-                    : ''
+                  tone === 'berry' ? styles.barFillBerry : tone === 'green' ? styles.barFillGreen : ''
                 }`}
                 style={{ width: `${Math.max(8, Math.round((count / max) * 100))}%` }}
               />
@@ -604,104 +851,168 @@ function AdminClientInner() {
     );
   };
 
-  return (
-    <div className={styles.shell}>
-      {/* Desktop Sidebar */}
-      <aside className={styles.sidebar} aria-label="Admin Navigation">
-        <div>
-          <div className={styles.brandBox}>
-            <span className={styles.brandMark}>UIL</span>
-            <div>
-              <div className={styles.brandTitle}>Command Center</div>
-              <div className={styles.brandSub}>Unilorin Exam Prep</div>
-            </div>
+  const renderNavContent = (collapsed = false) => (
+    <>
+      <div className={styles.sideTop}>
+        <div className={styles.brandRow}>
+          <div className={styles.brandLeft}>
+            <span className={styles.brandMark}>U</span>
+            {!collapsed && <span className={styles.brandName}>uil prep</span>}
           </div>
+          {!drawerOpen && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className={styles.collapseBtn}
+            >
+              {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
+          )}
+        </div>
 
-          <div className={styles.livePill}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-              <span className={styles.liveDot} />
-              <span>Online Now</span>
-            </span>
-            <strong className="sr-mono">{presence.onlineNow2m}</strong>
-          </div>
-
-          <nav className={styles.navList}>
-            {NAV_TABS.map(({ id, label, Icon }) => (
+        <nav className={styles.navGroup} aria-label="Primary Admin Views">
+          {primaryNav.map(({ id, label, Icon, badge }) => {
+            const active = tab === id;
+            return (
               <button
                 key={id}
                 type="button"
-                onClick={() => selectTab(id)}
-                className={`${styles.navBtn} ${tab === id ? styles.navBtnActive : ''}`}
+                title={collapsed ? label : undefined}
+                onClick={() => selectView(id)}
+                className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
               >
                 <span className={styles.navLeft}>
-                  <Icon size={15} />
-                  <span>{label}</span>
+                  <Icon size={17} />
+                  {!collapsed && <span>{label}</span>}
                 </span>
-                <span className={styles.navCount}>{tabCounts[id]}</span>
+                {!collapsed && badge !== null && <span className={styles.navCount}>{badge}</span>}
               </button>
-            ))}
-          </nav>
+            );
+          })}
+        </nav>
+
+        <div className={styles.navDivider} />
+
+        <nav className={styles.navGroup} aria-label="Operations & Relays">
+          {secondaryNav.map((item) => {
+            const active = isSecondaryActive(item);
+            const Icon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={collapsed ? item.label : undefined}
+                onClick={() => selectView(item.tab, item.sub)}
+                className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
+              >
+                <span className={styles.navLeft}>
+                  <Icon size={16} />
+                  {!collapsed && <span>{item.label}</span>}
+                </span>
+                {!collapsed && item.badge !== null && (
+                  <span className={styles.navCount}>{item.badge}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className={styles.sideFooter}>
+        <div className={styles.profileRow}>
+          <div className={styles.avatarWrap}>
+            <span>{adminInitials}</span>
+            <span className={styles.avatarOnlineDot} />
+          </div>
+          {!collapsed && (
+            <div className={styles.profileMeta}>
+              <div className={styles.profileName}>{authState.admin?.fullName || 'Glory Adeniran'}</div>
+              <div className={styles.profileEmail}>{authState.admin?.email}</div>
+            </div>
+          )}
         </div>
 
-        <div className={styles.sideFooter}>
-          <div className={styles.adminMeta}>
-            Signed in as <strong>{authState.admin?.email}</strong>
-          </div>
-          <div className={styles.sideActionRow}>
-            <button type="button" onClick={toggleTheme} className="btn-secondary btn-sm" style={{ flex: 1 }}>
+        {!collapsed && (
+          <div className={styles.sideMiniActions}>
+            <button type="button" onClick={toggleTheme} className={styles.iconPillBtn}>
               {isDark ? <Sun size={13} /> : <Moon size={13} />}
               <span>{isDark ? 'Light' : 'Dark'}</span>
             </button>
-            <button type="button" onClick={handleLogout} className="btn-secondary btn-sm" style={{ flex: 1 }}>
-              <span>Sign Out</span>
+            <Link href="/courses" className={styles.iconPillBtn}>
+              <ExternalLink size={13} />
+              <span>Portal</span>
+            </Link>
+            <button type="button" onClick={handleLogout} aria-label="Sign out" className={styles.iconPillBtn}>
+              <LogOut size={13} />
             </button>
           </div>
-          <Link href="/courses" className="btn-secondary btn-sm" style={{ width: '100%' }}>
-            <span>Open Student Portal &rarr;</span>
-          </Link>
-        </div>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className={`${styles.shell} ${sidebarCollapsed ? styles.shellCollapsed : ''}`}>
+      {/* Desktop Sidebar */}
+      <aside className={styles.sidebar} aria-label="Admin Navigation">
+        {renderNavContent(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile & Tablet Sticky Header */}
-      <div className={styles.mobileTopBar}>
-        <div className={styles.mobileTopInner}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open admin menu"
-              className="btn-secondary btn-sm"
-            >
-              <Menu size={15} />
-            </button>
-            <strong style={{ fontSize: '14px' }}>UIL Admin</strong>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className={`${styles.tag} ${styles.tagGreen}`}>
-              <span className={styles.liveDot} />
-              <span>{presence.onlineNow2m} Live</span>
-            </span>
-            <button type="button" onClick={toggleTheme} aria-label="Toggle theme" className="btn-secondary btn-sm">
-              {isDark ? <Sun size={13} /> : <Moon size={13} />}
-            </button>
-          </div>
-        </div>
-        <div className={styles.mobileScrollTabs}>
-          {NAV_TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => selectTab(id)}
-              className={`${styles.mobilePillTab} ${tab === id ? styles.mobilePillTabActive : ''}`}
-            >
-              <span>{label}</span>
-              <span className="sr-mono">({tabCounts[id]})</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Mobile Compact Header */}
+      <header className={styles.mobileTopBar}>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open menu"
+          className={styles.mobileBrandBtn}
+        >
+          <span className={styles.mobileIconBtn}>
+            <Menu size={16} />
+          </span>
+          <span className={styles.brandMark} style={{ width: 28, height: 28, borderRadius: 8, fontSize: 12 }}>
+            U
+          </span>
+          <span>uil prep</span>
+        </button>
 
-      {/* Mobile Drawer */}
+        <div className={styles.mobileTopRight}>
+          <button
+            type="button"
+            onClick={() => selectView('submissions', pendingQueueCount > 0 ? 'submissions' : 'reports')}
+            aria-label="Notifications"
+            className={styles.mobileIconBtn}
+          >
+            <Bell size={15} />
+            {pendingQueueCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  right: 5,
+                  width: 7,
+                  height: 7,
+                  borderRadius: '999px',
+                  background: '#c84b7a',
+                }}
+              />
+            )}
+          </button>
+          <button type="button" onClick={toggleTheme} aria-label="Toggle theme" className={styles.mobileIconBtn}>
+            {isDark ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => openEmailComposer({ contextType: 'direct' })}
+            className={styles.mobileComposeBtn}
+          >
+            <Plus size={14} />
+            <span>Email</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Slide-Out Drawer */}
       {drawerOpen && (
         <div
           className={styles.drawerBackdrop}
@@ -710,41 +1021,17 @@ function AdminClientInner() {
           }}
         >
           <div className={styles.drawerPanel}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <strong style={{ fontSize: '15px' }}>Admin Navigation</strong>
-                <button
-                  type="button"
-                  aria-label="Close navigation"
-                  onClick={() => setDrawerOpen(false)}
-                  className="btn-secondary btn-sm"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <nav className={styles.navList}>
-                {NAV_TABS.map(({ id, label, Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => selectTab(id)}
-                    className={`${styles.navBtn} ${tab === id ? styles.navBtnActive : ''}`}
-                  >
-                    <span className={styles.navLeft}>
-                      <Icon size={15} />
-                      <span>{label}</span>
-                    </span>
-                    <span className={styles.navCount}>{tabCounts[id]}</span>
-                  </button>
-                ))}
-              </nav>
-            </div>
-            <div className={styles.sideFooter}>
-              <div className={styles.adminMeta}>{authState.admin?.email}</div>
-              <button type="button" onClick={handleLogout} className="btn-secondary btn-sm">
-                <span>Sign Out</span>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
+              <button
+                type="button"
+                aria-label="Close navigation"
+                onClick={() => setDrawerOpen(false)}
+                className={styles.collapseBtn}
+              >
+                <X size={15} />
               </button>
             </div>
+            {renderNavContent(false)}
           </div>
         </div>
       )}
@@ -752,37 +1039,68 @@ function AdminClientInner() {
       {/* Main Content */}
       <main className={styles.main}>
         <div className={styles.topBar}>
-          <div>
-            <span className={styles.kicker}>Creator Operations • Live Telemetry</span>
-            <h1 className={styles.pageTitle}>
-              {NAV_TABS.find((t) => t.id === tab)?.label || 'Overview'}
-            </h1>
-            <p className={styles.pageSub}>
-              Full visibility across live student sessions, email relays, submissions, feedback &amp; system updates.
-            </p>
+          <div className={styles.topBarLeft}>
+            <h1 className={styles.greeting}>Welcome, {firstName}!</h1>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (userSearch.trim()) {
+                  selectView('users');
+                }
+              }}
+              className={styles.topSearchWrap}
+            >
+              <Search size={15} className={styles.topSearchIcon} />
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(e) => {
+                  setUserSearch(e.target.value);
+                  setTrackerSearch(e.target.value);
+                }}
+                placeholder="Search students, emails…"
+                className={styles.topSearchInput}
+              />
+            </form>
           </div>
-          <div className={styles.topControls}>
+
+          <div className={styles.topBarRight}>
+            <button
+              type="button"
+              onClick={() => selectView('submissions', 'submissions')}
+              className={styles.topPillBtn}
+            >
+              <Bell size={15} />
+              <span>{pendingQueueCount > 0 ? `+${pendingQueueCount} pending` : 'Inbox clear'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setLiveRefresh((v) => !v)}
-              className="btn-secondary btn-sm"
+              className={styles.topPillBtn}
+              title="Toggle 15s auto-refresh"
             >
-              <span>{liveRefresh ? 'Live 15s: ON' : 'Live 15s: PAUSED'}</span>
+              <span className={`${styles.liveDot} ${!liveRefresh ? styles.liveDotPaused : ''}`} />
+              <span>{presence.onlineNow2m} live</span>
             </button>
-            <button
-              type="button"
-              onClick={() => openEmailComposer({ contextType: 'direct' })}
-              className="btn-primary btn-sm"
-            >
-              <span>Compose Email</span>
-            </button>
+
             <button
               type="button"
               onClick={() => loadOverview(false)}
               disabled={loading}
-              className="btn-secondary btn-sm"
+              aria-label="Sync now"
+              className={styles.mobileIconBtn}
             >
-              <span>{loading ? 'Syncing…' : 'Refresh'}</span>
+              <RefreshCw size={15} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openEmailComposer({ contextType: 'direct' })}
+              className={styles.darkCtaBtn}
+            >
+              <Mail size={15} />
+              <span>Compose Email</span>
             </button>
           </div>
         </div>
@@ -795,212 +1113,539 @@ function AdminClientInner() {
               onClick={() => setToast({ msg: '', error: false })}
               style={{ border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer' }}
             >
-              <X size={14} />
+              <X size={15} />
             </button>
           </div>
         )}
 
-        {/* VIEW 1: OVERVIEW & LIVE RADAR */}
+        {/* ==================== OVERVIEW DASHBOARD ==================== */}
         {tab === 'overview' && (
           <>
-            <div className={styles.kpiGrid}>
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiHead}>
-                  <span>Online Right Now (2m)</span>
-                  <span className={styles.liveDot} />
+            {/* Row 1: 3 Soft Pastel KPI Cards */}
+            <section className={styles.kpiGrid} aria-label="Key Metrics">
+              <div className={`${styles.kpiCard} ${styles.kpiRose}`}>
+                <div className={styles.kpiIconCircle}>
+                  <Activity size={20} />
                 </div>
-                <strong className={styles.kpiNum}>{presence.onlineNow2m}</strong>
-                <span className={styles.kpiHint}>
-                  {presence.byCategory2m?.verified || 0} Verified &bull;{' '}
-                  {presence.byCategory2m?.unverified || 0} Unverified &bull;{' '}
-                  {presence.byCategory2m?.guest || 0} Guests
-                </span>
-              </div>
-
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiHead}>
-                  <span>Active Last 15 Mins</span>
-                  <Activity size={14} />
-                </div>
-                <strong className={styles.kpiNum}>{presence.active15m}</strong>
-                <span className={styles.kpiHint}>
-                  Mobile: {presence.byDevice?.mobile || 0} &bull; Desktop: {presence.byDevice?.desktop || 0}
-                </span>
-              </div>
-
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiHead}>
-                  <span>Verified Students</span>
-                  <ShieldCheck size={14} />
-                </div>
-                <strong className={styles.kpiNum}>
-                  {stats.verifiedUsersCount || 0} / {stats.studentsCount || 0}
-                </strong>
-                <span className={styles.kpiHint}>
-                  {stats.verifiedPct || 0}% verified &bull; {stats.totalMockAttempts || 0} timed mocks saved
-                </span>
-              </div>
-
-              <div className={styles.kpiCard}>
-                <div className={styles.kpiHead}>
-                  <span>Queues &amp; Ratings</span>
-                  <MessageSquare size={14} />
-                </div>
-                <strong className={styles.kpiNum}>
-                  {stats.pendingSubmissionsCount || 0} / {stats.openReportsCount || 0}
-                </strong>
-                <span className={styles.kpiHint}>
-                  Pending Uploads / Open Reports &bull; Avg {stats.avgRating || '—'}★
-                </span>
-              </div>
-            </div>
-
-            <div className={styles.twoCol}>
-              <div className={styles.panel}>
-                <div className={styles.panelHead}>
-                  <h2 className={styles.panelTitle}>Live Category Breakdown (Last 2m)</h2>
-                  <span className={styles.panelSub}>Auto-updates every 15s</span>
-                </div>
-                <div>
-                  <div className={styles.filterLabel} style={{ marginBottom: '6px' }}>
-                    User Account Category
+                <div className={styles.kpiBody}>
+                  <span className={styles.kpiLabel}>Online right now</span>
+                  <div className={styles.kpiMetricRow}>
+                    <span className={styles.kpiNumber}>{presence.onlineNow2m}</span>
+                    <span className={styles.kpiUnit}>live ({presence.active15m} in 15m)</span>
                   </div>
-                  {renderCategoryBars(
-                    presence.byCategory2m,
-                    {
-                      verified: 'Verified Students',
-                      unverified: 'Unverified Students',
-                      guest: 'Guests / Visitors',
-                      admin: 'Admin Sessions',
-                    },
-                    'green'
+                  <span className={styles.kpiSub}>
+                    {presence.byCategory2m?.verified || 0} verified ·{' '}
+                    {presence.byCategory2m?.unverified || 0} pending ·{' '}
+                    {presence.byCategory2m?.guest || 0} guests
+                  </span>
+                </div>
+              </div>
+
+              <div className={`${styles.kpiCard} ${styles.kpiLavender}`}>
+                <div className={styles.kpiIconCircle}>
+                  <ShieldCheck size={20} />
+                </div>
+                <div className={styles.kpiBody}>
+                  <span className={styles.kpiLabel}>Verified students</span>
+                  <div className={styles.kpiMetricRow}>
+                    <span className={styles.kpiNumber}>
+                      {stats.verifiedUsersCount || 0} / {stats.studentsCount || 0}
+                    </span>
+                    <span className={styles.kpiUnit}>{stats.verifiedPct || 0}%</span>
+                  </div>
+                  <span className={styles.kpiSub}>
+                    {stats.totalMockAttempts || 0} mocks saved · {stats.leaderboardCount || 0} ranked
+                  </span>
+                </div>
+              </div>
+
+              <div className={`${styles.kpiCard} ${styles.kpiBlue}`}>
+                <div className={styles.kpiIconCircle}>
+                  <Mail size={20} />
+                </div>
+                <div className={styles.kpiBody}>
+                  <span className={styles.kpiLabel}>Email relay pool</span>
+                  <div className={styles.kpiMetricRow}>
+                    <span className={styles.kpiNumber}>{totalActiveCredits}</span>
+                    <span className={styles.kpiUnit}>/ {totalRelayPoolMax} credits</span>
+                  </div>
+                  <span className={styles.kpiSub}>
+                    {activeRelaysCount} of {brevoAccounts.length || 4} Brevo relays active ·{' '}
+                    {stats.avgRating ? `${stats.avgRating}★ avg` : 'no rating'}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* Row 2: Vertical Column Chart + Live Users Card */}
+            <section className={styles.mainGrid}>
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <div className={styles.cardTitleGroup}>
+                    <h2 className={styles.cardTitle}>{chartTitle}</h2>
+                    <select
+                      aria-label="Select chart metric"
+                      value={chartMode}
+                      onChange={(e) => setChartMode(e.target.value)}
+                      className={styles.softSelect}
+                    >
+                      <option value="signups">7-Day Signups</option>
+                      <option value="categories">Live Categories</option>
+                      <option value="courses">Active Courses</option>
+                      <option value="relays">Brevo Credits</option>
+                    </select>
+                  </div>
+
+                  <div className={styles.chartHeadline}>
+                    <div>
+                      <span className={styles.chartAvgNum}>{chartHeadline}</span>
+                      <span className={styles.chartAvgUnit}>{chartUnit}</span>
+                    </div>
+                    <svg width="46" height="22" viewBox="0 0 46 22" fill="none" aria-hidden="true">
+                      <path
+                        d="M1 12H10L14 5L19 18L24 3L29 14L33 9L37 12H45"
+                        stroke="#9aa5da"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={styles.chartArea}>
+                  <div className={styles.chartCanvas}>
+                    <div className={styles.yAxis}>
+                      {yAxisTicks.map((tick, idx) => (
+                        <span key={`${tick}-${idx}`}>{tick}</span>
+                      ))}
+                    </div>
+
+                    <div className={styles.barsStage}>
+                      <div className={styles.maxGuideLine} style={{ top: '12%' }}>
+                        <span className={styles.maxGuidePill}>max</span>
+                      </div>
+
+                      {chartBars.map((bar, idx) => {
+                        const isPeak = idx === peakIndex && bar.value > 0;
+                        const pct = Math.max(18, Math.round((bar.value / maxChartVal) * 92));
+                        return (
+                          <div key={bar.label} className={styles.barCol}>
+                            <div
+                              className={`${styles.barColumnFill} ${isPeak ? styles.barColumnPeak : ''}`}
+                              style={{ height: `${pct}%` }}
+                            >
+                              <span className={styles.barValuePill}>{bar.value}</span>
+                            </div>
+                            <span className={`${styles.barXLabel} ${isPeak ? styles.barXLabelPeak : ''}`}>
+                              {bar.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <h2 className={styles.cardTitle}>
+                    {presence.liveSessions?.length ? 'Live right now' : 'Recent students'}
+                  </h2>
+                  <button type="button" onClick={() => selectView('users')} className={styles.textLinkBtn}>
+                    See all
+                  </button>
+                </div>
+
+                <div className={styles.peopleList}>
+                  {livePeopleList.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--ad-muted)' }}>
+                      No recent activity recorded yet.
+                    </p>
+                  ) : (
+                    livePeopleList.map((person) => (
+                      <div key={person.id} className={styles.personRow}>
+                        <div className={styles.personLeft}>
+                          <div
+                            className={styles.personAvatar}
+                            style={{ background: getAvatarTone(person.name + person.id) }}
+                          >
+                            <span>{getInitials(person.name, person.email)}</span>
+                            {person.online && <span className={styles.avatarOnlineDot} />}
+                          </div>
+                          <div className={styles.personInfo}>
+                            <div className={styles.personName}>{person.name}</div>
+                            <div className={styles.personSub}>{person.subtitle}</div>
+                          </div>
+                        </div>
+
+                        {person.email && (
+                          <button
+                            type="button"
+                            aria-label={`Email ${person.name}`}
+                            onClick={() =>
+                              openEmailComposer({
+                                toEmail: person.email,
+                                toName: person.name,
+                                subject: 'Update from Unilorin Exam Prep',
+                                contextType: 'user',
+                                contextId: person.id,
+                              })
+                            }
+                            className={styles.personActionBtn}
+                          >
+                            <Mail size={16} />
+                          </button>
+                        )}
+                      </div>
+                    ))
                   )}
                 </div>
-                <div>
-                  <div className={styles.filterLabel} style={{ marginBottom: '6px' }}>
-                    Active Courses &amp; Pages
-                  </div>
-                  {renderCategoryBars(presence.byCourse, COURSE_LABELS, 'accent')}
+
+                <button
+                  type="button"
+                  onClick={() => openEmailComposer({ contextType: 'direct' })}
+                  className={styles.outlinePillBtn}
+                >
+                  <Plus size={15} />
+                  <span>Compose Email</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Row 3: Tracker Table Card with Circular Progress Rings */}
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div className={styles.cardTitleGroup}>
+                  <h2 className={styles.cardTitle}>Platform tracker</h2>
+                  <span className={styles.countPill}>
+                    {trackerMode === 'students'
+                      ? `${stats.studentsCount || 0} students`
+                      : trackerMode === 'relays'
+                      ? `${activeRelaysCount} active relays`
+                      : `${data?.catalogSummary?.length || 0} courses`}
+                  </span>
                 </div>
-                <div>
-                  <div className={styles.filterLabel} style={{ marginBottom: '6px' }}>
-                    Live Activity Type
+
+                <div className={styles.cardTitleGroup}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <Search size={14} className={styles.topSearchIcon} style={{ left: 10 }} />
+                    <input
+                      type="search"
+                      value={trackerSearch}
+                      onChange={(e) => setTrackerSearch(e.target.value)}
+                      placeholder="Filter rows…"
+                      className={styles.inlineSearch}
+                    />
                   </div>
-                  {renderCategoryBars(presence.byActivity, ACTIVITY_LABELS)}
+                  <select
+                    aria-label="Tracker dataset"
+                    value={trackerMode}
+                    onChange={(e) => setTrackerMode(e.target.value)}
+                    className={styles.softSelect}
+                  >
+                    <option value="students">Students</option>
+                    <option value="relays">Email Relays</option>
+                    <option value="courses">Courses</option>
+                  </select>
                 </div>
               </div>
 
-              <div className={styles.panel}>
-                <div className={styles.panelHead}>
-                  <h2 className={styles.panelTitle}>Live Active Feed (Last 15 Mins)</h2>
-                  <span className={styles.panelSub}>{presence.liveSessions?.length || 0} tracked</span>
-                </div>
-                {!presence.liveSessions?.length ? (
-                  <p className={styles.panelSub}>No active sessions in the last 15 minutes yet.</p>
-                ) : (
-                  <div className={styles.sessionList}>
-                    {presence.liveSessions.map((s) => (
-                      <div key={s.sessionId} className={styles.sessionItem}>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '13.5px' }}>
-                            {s.userName || 'Guest Visitor'}{' '}
-                            {s.userEmail ? (
-                              <span style={{ fontWeight: 500, fontSize: '12px', color: 'var(--muted)' }}>
-                                ({s.userEmail})
-                              </span>
-                            ) : null}
-                          </div>
-                          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '3px' }}>
-                            <strong
-                              style={{
-                                color:
-                                  s.category === 'verified'
-                                    ? 'var(--success)'
-                                    : s.category === 'unverified'
-                                    ? 'var(--accent)'
-                                    : 'var(--ink)',
-                                textTransform: 'capitalize',
-                              }}
+              {trackerMode === 'students' && (
+                <>
+                  <div className={`${styles.trackerTableWrap} ${styles.desktopTable}`}>
+                    <table className={styles.trackerTable}>
+                      <thead>
+                        <tr>
+                          <th>Student</th>
+                          <th>Readiness</th>
+                          <th>Joined</th>
+                          <th>Activity</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trackerStudents.map((u) => {
+                          const readiness = u.email_verified
+                            ? Math.min(100, 45 + (u.mock_count || 0) * 15)
+                            : 25;
+                          return (
+                            <tr key={u.uid}>
+                              <td>
+                                <strong>{u.full_name}</strong>
+                                <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{u.email}</div>
+                              </td>
+                              <td>
+                                <div className={styles.ringCell}>
+                                  <ProgressRing
+                                    pct={readiness}
+                                    tone={u.email_verified ? 'indigo' : 'berry'}
+                                  />
+                                  <span>{readiness}%</span>
+                                </div>
+                              </td>
+                              <td style={{ color: 'var(--ad-muted)' }}>{formatDateTime(u.created_at)}</td>
+                              <td>{u.mock_count || 0} mocks</td>
+                              <td>
+                                <span
+                                  className={`${styles.statusPill} ${
+                                    u.email_verified ? styles.pillGreen : styles.pillAmber
+                                  }`}
+                                >
+                                  {u.email_verified ? 'Verified' : 'Pending'}
+                                </span>
+                              </td>
+                              <td>
+                                {!u.email_verified ? (
+                                  <button
+                                    type="button"
+                                    disabled={actionBusyId === `send_reverify-${u.uid}`}
+                                    onClick={() => handleUserAction('send_reverify', u.uid, 'send re-verify email')}
+                                    className={styles.softActionBtn}
+                                  >
+                                    <span>1-Click Verify</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openEmailComposer({
+                                        toEmail: u.email,
+                                        toName: u.full_name,
+                                        subject: 'Message from Unilorin Exam Prep',
+                                        contextType: 'user',
+                                        contextId: u.uid,
+                                      })
+                                    }
+                                    className={styles.personActionBtn}
+                                    aria-label={`Message ${u.full_name}`}
+                                  >
+                                    <MoreHorizontal size={16} />
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className={styles.mobileStackList}>
+                    {trackerStudents.map((u) => {
+                      const readiness = u.email_verified
+                        ? Math.min(100, 45 + (u.mock_count || 0) * 15)
+                        : 25;
+                      return (
+                        <div key={u.uid} className={styles.mobileStackCard}>
+                          <div className={styles.itemTop}>
+                            <div className={styles.ringCell}>
+                              <ProgressRing pct={readiness} tone={u.email_verified ? 'indigo' : 'berry'} />
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{u.full_name}</div>
+                                <div style={{ fontSize: 11.5, color: 'var(--ad-muted)' }}>{u.email}</div>
+                              </div>
+                            </div>
+                            <span
+                              className={`${styles.statusPill} ${
+                                u.email_verified ? styles.pillGreen : styles.pillAmber
+                              }`}
                             >
-                              {s.category}
-                            </strong>
-                            {' • '}
-                            {COURSE_LABELS[s.courseId] || s.courseId}
-                            {' • '}
-                            {ACTIVITY_LABELS[s.activity] || s.activity}
+                              {u.email_verified ? 'Verified' : 'Pending'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--ad-muted)' }}>
+                            <span>{u.mock_count || 0} mocks · {formatDateTime(u.created_at)}</span>
+                            {!u.email_verified ? (
+                              <button
+                                type="button"
+                                disabled={actionBusyId === `send_reverify-${u.uid}`}
+                                onClick={() => handleUserAction('send_reverify', u.uid, 'send re-verify email')}
+                                className={styles.softActionBtn}
+                              >
+                                1-Click
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openEmailComposer({
+                                    toEmail: u.email,
+                                    toName: u.full_name,
+                                    subject: 'Message from Unilorin Exam Prep',
+                                    contextType: 'user',
+                                    contextId: u.uid,
+                                  })
+                                }
+                                className={styles.softActionBtn}
+                              >
+                                Email
+                              </button>
+                            )}
                           </div>
                         </div>
-                        <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--muted)' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            {s.deviceType === 'mobile' ? <Smartphone size={12} /> : <Monitor size={12} />}
-                            <span>{timeAgo(s.lastSeenAt)}</span>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {trackerMode === 'relays' && (
+                <div className={styles.cardGrid}>
+                  {brevoAccounts.map((b) => {
+                    const pct = b.relayEnabled ? Math.min(100, Math.round(((b.credits || 0) / 300) * 100)) : 0;
+                    return (
+                      <div key={b.label} className={styles.softItemCard}>
+                        <div className={styles.itemTop}>
+                          <div className={styles.ringCell}>
+                            <ProgressRing
+                              pct={pct}
+                              tone={!b.relayEnabled ? 'berry' : b.credits > 0 ? 'green' : 'amber'}
+                              size={30}
+                            />
+                            <div>
+                              <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                                {b.label.toUpperCase()} · {b.senderName || 'Brevo'}
+                              </div>
+                              <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{b.senderEmail}</div>
+                            </div>
                           </div>
+                          <span
+                            className={`${styles.statusPill} ${
+                              !b.relayEnabled
+                                ? styles.pillRed
+                                : b.credits > 0
+                                ? styles.pillGreen
+                                : styles.pillAmber
+                            }`}
+                          >
+                            {!b.relayEnabled ? 'Inactive' : b.credits > 0 ? 'Active' : 'Quota 0'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12.5, color: 'var(--ad-muted)' }}>
+                          {b.credits} / 300 daily credits remaining
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.panel}>
-              <div className={styles.panelHead}>
-                <h2 className={styles.panelTitle}>Backend Infrastructure &amp; Brevo Email Relays</h2>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  <span className={`${styles.tag} ${styles.tagGreen}`}>Neon Postgres: LIVE</span>
-                  <span
-                    className={`${styles.tag} ${
-                      data?.integrations?.vercelBlob ? styles.tagGreen : styles.tagWarn
-                    }`}
-                  >
-                    Vercel Blob: {data?.integrations?.vercelBlob ? 'LIVE' : 'OFF'}
-                  </span>
-                  <span
-                    className={`${styles.tag} ${
-                      data?.integrations?.greenApi ? styles.tagGreen : styles.tagWarn
-                    }`}
-                  >
-                    Green API: {data?.integrations?.greenApi ? 'LIVE' : 'STANDBY'}
-                  </span>
+                    );
+                  })}
                 </div>
-              </div>
-              <div className={styles.relayGrid}>
-                {(data?.brevoAccounts || []).map((b) => (
-                  <div key={b.label} className={styles.relayCard}>
-                    <div className={styles.itemTop}>
-                      <strong>{b.label.toUpperCase()} &bull; {b.senderEmail}</strong>
-                      <span
-                        className={`${styles.tag} ${
-                          !b.relayEnabled
-                            ? styles.tagDanger
-                            : b.credits > 0
-                            ? styles.tagGreen
-                            : styles.tagWarn
-                        }`}
-                      >
-                        {!b.relayEnabled ? 'SMTP INACTIVE' : b.credits > 0 ? 'ACTIVE' : 'QUOTA 0'}
-                      </span>
+              )}
+
+              {trackerMode === 'courses' && (
+                <div className={styles.cardGrid}>
+                  {(data?.catalogSummary || []).map((c) => (
+                    <div key={c.id} className={styles.softItemCard}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 14 }}>{c.code}</div>
+                          <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{c.department}</div>
+                        </div>
+                        <span className={`${styles.statusPill} ${styles.pillIndigo}`}>
+                          {c.totalCbt} CBT Qs
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'var(--ad-ink-soft)' }}>
+                        Sets {c.setA}/{c.setB}/{c.setC || 0} · {c.theory} Written Theory · {c.materials} PDFs
+                      </div>
                     </div>
-                    <div className={styles.barLabels}>
-                      <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Daily Credits Left</span>
-                      <span className="sr-mono">{b.credits} / 300</span>
-                    </div>
-                    <div className={styles.barTrack}>
-                      <div
-                        className={`${styles.barFill} ${b.relayEnabled && b.credits > 0 ? styles.barFillGreen : ''}`}
-                        style={{ width: `${Math.min(100, Math.round(((b.credits || 0) / 300) * 100))}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </>
         )}
 
-        {/* VIEW 2: USERS & VERIFICATION */}
+        {/* ==================== LIVE ACTIVITY TAB ==================== */}
+        {tab === 'live' && (
+          <div className={styles.twoCol}>
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Live Categories &amp; Courses (2m)</h2>
+                <span className={styles.countPill}>{presence.onlineNow2m} live</span>
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ad-muted)', marginBottom: 8 }}>
+                  Account Category
+                </div>
+                {renderCategoryBars(
+                  presence.byCategory2m,
+                  {
+                    verified: 'Verified Students',
+                    unverified: 'Unverified Students',
+                    guest: 'Guests / Visitors',
+                    admin: 'Admin Sessions',
+                  },
+                  'green'
+                )}
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ad-muted)', marginBottom: 8 }}>
+                  Active Courses &amp; Pages
+                </div>
+                {renderCategoryBars(presence.byCourse, COURSE_LABELS, 'indigo')}
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ad-muted)', marginBottom: 8 }}>
+                  Activity Type
+                </div>
+                {renderCategoryBars(presence.byActivity, ACTIVITY_LABELS, 'berry')}
+              </div>
+            </div>
+
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Live Sessions (15 Mins)</h2>
+                <span className={styles.countPill}>
+                  Mobile {presence.byDevice?.mobile || 0} · Desktop {presence.byDevice?.desktop || 0}
+                </span>
+              </div>
+              <div className={styles.peopleList}>
+                {!presence.liveSessions?.length ? (
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--ad-muted)' }}>
+                    No active student sessions in the last 15 minutes yet.
+                  </p>
+                ) : (
+                  presence.liveSessions.map((s) => (
+                    <div key={s.sessionId} className={styles.softItemCard} style={{ padding: '12px 14px' }}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                            {s.userName || 'Guest Visitor'}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                            {s.userEmail || 'Anonymous browser'} · {COURSE_LABELS[s.courseId] || s.courseId} ·{' '}
+                            {ACTIVITY_LABELS[s.activity] || s.activity}
+                          </div>
+                        </div>
+                        <span
+                          className={`${styles.statusPill} ${
+                            s.category === 'verified'
+                              ? styles.pillGreen
+                              : s.category === 'unverified'
+                              ? styles.pillAmber
+                              : styles.pillNeutral
+                          }`}
+                        >
+                          {s.category}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ad-muted)' }}>
+                        {s.deviceType === 'mobile' ? <Smartphone size={13} /> : <Monitor size={13} />}
+                        <span>{formatRelative(s.lastSeenAt, mounted)}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== STUDENTS & VERIFICATION TAB ==================== */}
         {tab === 'users' && (
-          <div className={styles.panel}>
+          <div className={styles.card}>
             <div className={styles.toolbar}>
               <input
                 type="search"
@@ -1028,8 +1673,8 @@ function AdminClientInner() {
               </div>
             </div>
 
-            <div className={styles.tableWrap}>
-              <table className="study-table">
+            <div className={`${styles.trackerTableWrap} ${styles.desktopTable}`}>
+              <table className={styles.trackerTable}>
                 <thead>
                   <tr>
                     <th>Student</th>
@@ -1044,41 +1689,43 @@ function AdminClientInner() {
                     <tr key={u.uid}>
                       <td>
                         <strong>{u.full_name}</strong>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{u.email}</div>
+                        <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{u.email}</div>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                          <span className={`${styles.tag} ${u.email_verified ? styles.tagGreen : styles.tagWarn}`}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <span
+                            className={`${styles.statusPill} ${
+                              u.email_verified ? styles.pillGreen : styles.pillAmber
+                            }`}
+                          >
                             {u.email_verified ? 'Verified' : 'Unverified'}
                           </span>
                           {u.is_online_now && (
-                            <span className={`${styles.tag} ${styles.tagGreen}`}>Online</span>
+                            <span className={`${styles.statusPill} ${styles.pillIndigo}`}>Online</span>
                           )}
                         </div>
                       </td>
-                      <td className="sr-mono">{u.mock_count || 0}</td>
-                      <td className="sr-mono" style={{ fontSize: '12px' }}>
-                        {formatDateTime(u.created_at)}
-                      </td>
+                      <td>{u.mock_count || 0}</td>
+                      <td style={{ color: 'var(--ad-muted)' }}>{formatDateTime(u.created_at)}</td>
                       <td>
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           {!u.email_verified && (
                             <>
                               <button
                                 type="button"
                                 disabled={actionBusyId === `verify_user-${u.uid}`}
                                 onClick={() => handleUserAction('verify_user', u.uid, 'verify account')}
-                                className="btn-secondary btn-sm"
+                                className={styles.softActionBtn}
                               >
-                                <span>Verify</span>
+                                Verify
                               </button>
                               <button
                                 type="button"
                                 disabled={actionBusyId === `send_reverify-${u.uid}`}
                                 onClick={() => handleUserAction('send_reverify', u.uid, 'send re-verify email')}
-                                className="btn-secondary btn-sm"
+                                className={styles.softActionBtn}
                               >
-                                <span>Send 1-Click</span>
+                                Send 1-Click
                               </button>
                             </>
                           )}
@@ -1088,12 +1735,12 @@ function AdminClientInner() {
                               openEmailComposer({
                                 toEmail: u.email,
                                 toName: u.full_name,
-                                subject: `Message from Unilorin Exam Prep`,
+                                subject: 'Message from Unilorin Exam Prep',
                                 contextType: 'user',
                                 contextId: u.uid,
                               })
                             }
-                            className="btn-secondary btn-sm"
+                            className={styles.softActionBtn}
                           >
                             <Mail size={12} />
                             <span>Email</span>
@@ -1105,12 +1752,73 @@ function AdminClientInner() {
                 </tbody>
               </table>
             </div>
+
+            <div className={styles.mobileStackList}>
+              {filteredUsers.map((u) => (
+                <div key={u.uid} className={styles.mobileStackCard}>
+                  <div className={styles.itemTop}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 13.5 }}>{u.full_name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{u.email}</div>
+                    </div>
+                    <span
+                      className={`${styles.statusPill} ${
+                        u.email_verified ? styles.pillGreen : styles.pillAmber
+                      }`}
+                    >
+                      {u.email_verified ? 'Verified' : 'Unverified'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                    {u.mock_count || 0} mocks · Joined {formatDateTime(u.created_at)}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {!u.email_verified && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={actionBusyId === `verify_user-${u.uid}`}
+                          onClick={() => handleUserAction('verify_user', u.uid, 'verify account')}
+                          className={styles.softActionBtn}
+                        >
+                          Verify
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionBusyId === `send_reverify-${u.uid}`}
+                          onClick={() => handleUserAction('send_reverify', u.uid, 'send re-verify email')}
+                          className={styles.softActionBtn}
+                        >
+                          1-Click
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openEmailComposer({
+                          toEmail: u.email,
+                          toName: u.full_name,
+                          subject: 'Message from Unilorin Exam Prep',
+                          contextType: 'user',
+                          contextId: u.uid,
+                        })
+                      }
+                      className={styles.softActionBtn}
+                    >
+                      <Mail size={12} />
+                      <span>Email</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* VIEW 3: UPLOADS, REPORTS & WHATSAPP */}
+        {/* ==================== SUBMISSIONS, REPORTS & WHATSAPP ==================== */}
         {tab === 'submissions' && (
-          <div className={styles.panel}>
+          <div className={styles.card}>
             <div className={styles.chipGroup}>
               {[
                 { id: 'submissions', label: `Course Uploads (${data?.submissions?.length || 0})` },
@@ -1131,27 +1839,31 @@ function AdminClientInner() {
             {subFilter === 'submissions' && (
               <div className={styles.cardGrid}>
                 {(data?.submissions || []).map((s) => (
-                  <div key={s.id} className={styles.itemCard}>
+                  <div key={s.id} className={styles.softItemCard}>
                     <div className={styles.itemTop}>
                       <div>
-                        <strong>{s.course_code}{s.course_title ? ` — ${s.course_title}` : ''}</strong>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          {s.department || 'No dept'} &bull; {String(s.exam_format || 'cbt').toUpperCase()} &bull; {formatDateTime(s.created_at)}
+                        <strong>
+                          {s.course_code}
+                          {s.course_title ? ` — ${s.course_title}` : ''}
+                        </strong>
+                        <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                          {s.department || 'No dept'} · {String(s.exam_format || 'cbt').toUpperCase()} ·{' '}
+                          {formatDateTime(s.created_at)}
                         </div>
                       </div>
                       <span
-                        className={`${styles.tag} ${
+                        className={`${styles.statusPill} ${
                           s.status === 'published'
-                            ? styles.tagGreen
+                            ? styles.pillGreen
                             : s.status === 'reviewed'
-                            ? ''
-                            : styles.tagWarn
+                            ? styles.pillIndigo
+                            : styles.pillAmber
                         }`}
                       >
-                        {String(s.status || 'pending').toUpperCase()}
+                        {String(s.status || 'pending')}
                       </span>
                     </div>
-                    <div style={{ fontSize: '13px' }}>
+                    <div style={{ fontSize: 13 }}>
                       From <strong>{s.submitter_name || 'Anonymous'}</strong> ({s.submitter_contact || 'no contact'})
                     </div>
                     {s.notes && <p className={styles.itemMsg}>{s.notes}</p>}
@@ -1192,7 +1904,7 @@ function AdminClientInner() {
                         <button
                           type="button"
                           onClick={() => patchStatus({ submissionId: s.id, status: 'published' })}
-                          className="btn-primary btn-sm"
+                          className={styles.softPrimaryBtn}
                         >
                           <CheckCircle2 size={12} />
                           <span>Mark Published</span>
@@ -1201,7 +1913,7 @@ function AdminClientInner() {
                         <button
                           type="button"
                           onClick={() => patchStatus({ submissionId: s.id, status: 'pending' })}
-                          className="btn-secondary btn-sm"
+                          className={styles.softActionBtn}
                         >
                           <RotateCcw size={12} />
                           <span>Reopen</span>
@@ -1220,7 +1932,7 @@ function AdminClientInner() {
                               contextId: s.id,
                             })
                           }
-                          className="btn-secondary btn-sm"
+                          className={styles.softActionBtn}
                         >
                           <Mail size={12} />
                           <span>Reply Submitter</span>
@@ -1235,16 +1947,22 @@ function AdminClientInner() {
             {subFilter === 'reports' && (
               <div className={styles.cardGrid}>
                 {(data?.reports || []).map((r) => (
-                  <div key={r.id} className={styles.itemCard}>
+                  <div key={r.id} className={styles.softItemCard}>
                     <div className={styles.itemTop}>
                       <div>
-                        <strong>{r.course_id.toUpperCase()} &bull; {r.question_id}</strong>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          {r.reason} &bull; {formatDateTime(r.created_at)}
+                        <strong>
+                          {r.course_id.toUpperCase()} · {r.question_id}
+                        </strong>
+                        <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                          {r.reason} · {formatDateTime(r.created_at)}
                         </div>
                       </div>
-                      <span className={`${styles.tag} ${r.status === 'resolved' ? styles.tagGreen : styles.tagWarn}`}>
-                        {String(r.status).toUpperCase()}
+                      <span
+                        className={`${styles.statusPill} ${
+                          r.status === 'resolved' ? styles.pillGreen : styles.pillAmber
+                        }`}
+                      >
+                        {r.status}
                       </span>
                     </div>
                     {r.question_excerpt && (
@@ -1253,7 +1971,7 @@ function AdminClientInner() {
                       </p>
                     )}
                     {r.details && <p className={styles.itemMsg}>{r.details}</p>}
-                    <div style={{ fontSize: '12.5px', color: 'var(--muted)' }}>
+                    <div style={{ fontSize: 12.5, color: 'var(--ad-muted)' }}>
                       By {r.user_name || 'Student'} ({r.user_email || '—'})
                     </div>
                     <div className={styles.itemActions}>
@@ -1265,7 +1983,7 @@ function AdminClientInner() {
                             status: r.status === 'resolved' ? 'open' : 'resolved',
                           })
                         }
-                        className="btn-secondary btn-sm"
+                        className={styles.softActionBtn}
                       >
                         {r.status === 'resolved' ? 'Reopen' : 'Mark Resolved'}
                       </button>
@@ -1282,7 +2000,7 @@ function AdminClientInner() {
                               contextId: r.id,
                             })
                           }
-                          className="btn-secondary btn-sm"
+                          className={styles.softActionBtn}
                         >
                           <Mail size={12} />
                           <span>Reply via Email</span>
@@ -1295,53 +2013,46 @@ function AdminClientInner() {
             )}
 
             {subFilter === 'whatsapp' && (
-              <div className={styles.tableWrap}>
-                <table className="study-table">
-                  <thead>
-                    <tr>
-                      <th>Track Code</th>
-                      <th>Student</th>
-                      <th>Course</th>
-                      <th>Last Message</th>
-                      <th>Mode</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(data?.whatsappSessions || []).map((w) => (
-                      <tr key={w.id}>
-                        <td className="sr-mono">{w.tracking_code}</td>
-                        <td>{w.user_name || w.user_email || w.phone_digits || 'Visitor'}</td>
-                        <td className="sr-mono">{(w.course_id || 'GENERAL').toUpperCase()}</td>
-                        <td>{w.last_message || '—'}</td>
-                        <td>{w.handoff ? 'HUMAN HANDOFF' : 'BOT AUTO'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className={styles.cardGrid}>
+                {(data?.whatsappSessions || []).map((w) => (
+                  <div key={w.id} className={styles.softItemCard}>
+                    <div className={styles.itemTop}>
+                      <strong>{w.tracking_code}</strong>
+                      <span className={`${styles.statusPill} ${w.handoff ? styles.pillAmber : styles.pillGreen}`}>
+                        {w.handoff ? 'Handoff' : 'Bot Auto'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--ad-muted)' }}>
+                      {w.user_name || w.user_email || w.phone_digits || 'Visitor'} ·{' '}
+                      {(w.course_id || 'GENERAL').toUpperCase()}
+                    </div>
+                    <p className={styles.itemMsg}>{w.last_message || '—'}</p>
+                  </div>
+                ))}
               </div>
             )}
           </div>
         )}
 
-        {/* VIEW 4: FEEDBACK & SENT EMAILS */}
+        {/* ==================== MESSAGES: FEEDBACK & SENT EMAILS ==================== */}
         {tab === 'emails' && (
           <div className={styles.twoCol}>
-            <div className={styles.panel}>
-              <div className={styles.panelHead}>
-                <h2 className={styles.panelTitle}>Student Feedback ({data?.feedback?.length || 0})</h2>
-                <span className={styles.panelSub}>Avg {stats.avgRating || '—'}★</span>
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Student Feedback ({data?.feedback?.length || 0})</h2>
+                <span className={styles.countPill}>Avg {stats.avgRating || '—'}★</span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {(data?.feedback || []).map((f) => (
-                  <div key={f.id} className={styles.itemCard}>
+                  <div key={f.id} className={styles.softItemCard}>
                     <div className={styles.itemTop}>
                       <div>
                         <strong>{f.user_name || 'Student'}</strong> ({f.user_email || 'Verified'})
-                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          {f.category} &bull; {(f.course_id || 'general').toUpperCase()} &bull; {formatDateTime(f.created_at)}
+                        <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                          {f.category} · {(f.course_id || 'general').toUpperCase()} · {formatDateTime(f.created_at)}
                         </div>
                       </div>
-                      <span className={`${styles.tag} ${styles.tagWarn}`}>{'★'.repeat(f.rating)}</span>
+                      <span className={`${styles.statusPill} ${styles.pillAmber}`}>{'★'.repeat(f.rating)}</span>
                     </div>
                     <p className={styles.itemMsg}>{f.message}</p>
                     {f.user_email && (
@@ -1352,13 +2063,13 @@ function AdminClientInner() {
                             openEmailComposer({
                               toEmail: f.user_email,
                               toName: f.user_name || '',
-                              subject: `Re: Your feedback on Unilorin Exam Prep`,
-                              message: `Thanks for sharing your feedback with us!\n\n`,
+                              subject: 'Re: Your feedback on Unilorin Exam Prep',
+                              message: 'Thanks for sharing your feedback with us!\n\n',
                               contextType: 'feedback',
                               contextId: f.id,
                             })
                           }
-                          className="btn-secondary btn-sm"
+                          className={styles.softActionBtn}
                         >
                           <Mail size={12} />
                           <span>Reply via Email</span>
@@ -1370,43 +2081,43 @@ function AdminClientInner() {
               </div>
             </div>
 
-            <div className={styles.panel}>
-              <div className={styles.panelHead}>
-                <h2 className={styles.panelTitle}>Sent Emails &amp; Campaigns</h2>
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Sent Emails &amp; Campaigns</h2>
                 <button
                   type="button"
                   onClick={() => openEmailComposer({ contextType: 'direct' })}
-                  className="btn-secondary btn-sm"
+                  className={styles.softPrimaryBtn}
                 >
                   <Mail size={12} />
                   <span>New Email</span>
                 </button>
               </div>
               {Array.isArray(data?.campaignSummary) && data.campaignSummary.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {data.campaignSummary.map((c) => (
-                    <span key={c.campaign_id} className={`${styles.tag} ${styles.tagGreen}`}>
+                    <span key={c.campaign_id} className={`${styles.statusPill} ${styles.pillGreen}`}>
                       {c.campaign_id}: {c.total_sent} sent
                     </span>
                   ))}
                 </div>
               )}
               {!data?.emailLogs?.length ? (
-                <p className={styles.panelSub}>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ad-muted)' }}>
                   Direct admin replies sent from this dashboard will appear here with sender telemetry.
                 </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {data.emailLogs.map((l) => (
-                    <div key={l.id} className={styles.itemCard}>
+                    <div key={l.id} className={styles.softItemCard}>
                       <div className={styles.itemTop}>
                         <strong>{l.subject}</strong>
-                        <span className={`${styles.tag} ${styles.tagGreen}`}>
+                        <span className={`${styles.statusPill} ${styles.pillGreen}`}>
                           {l.sender_used || 'Brevo'}
                         </span>
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                        To: <strong>{l.to_email}</strong> &bull; {l.context_type} &bull; {formatDateTime(l.sent_at)}
+                      <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                        To: <strong>{l.to_email}</strong> · {l.context_type} · {formatDateTime(l.sent_at)}
                       </div>
                       {l.body_preview && <p className={styles.itemMsg}>{l.body_preview}</p>}
                     </div>
@@ -1417,16 +2128,93 @@ function AdminClientInner() {
           </div>
         )}
 
-        {/* VIEW 5: SYSTEM, COURSE MATRIX & CHANGELOG */}
+        {/* ==================== EMAIL RELAYS & INFRASTRUCTURE TAB ==================== */}
+        {tab === 'relays' && (
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <div>
+                <h2 className={styles.cardTitle}>Brevo Multi-Key Relays &amp; Infrastructure</h2>
+                <div style={{ fontSize: 12.5, color: 'var(--ad-muted)', marginTop: 2 }}>
+                  Real-time relay health and daily credit balance across configured Brevo accounts
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <span className={`${styles.statusPill} ${styles.pillGreen}`}>Neon Postgres: Live</span>
+                <span
+                  className={`${styles.statusPill} ${
+                    data?.integrations?.vercelBlob ? styles.pillGreen : styles.pillAmber
+                  }`}
+                >
+                  Vercel Blob: {data?.integrations?.vercelBlob ? 'Live' : 'Off'}
+                </span>
+                <span
+                  className={`${styles.statusPill} ${
+                    data?.integrations?.greenApi ? styles.pillGreen : styles.pillNeutral
+                  }`}
+                >
+                  Green API: {data?.integrations?.greenApi ? 'Live' : 'Standby'}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.cardGrid}>
+              {brevoAccounts.map((b) => {
+                const pct = b.relayEnabled ? Math.min(100, Math.round(((b.credits || 0) / 300) * 100)) : 0;
+                return (
+                  <div key={b.label} className={styles.softItemCard}>
+                    <div className={styles.itemTop}>
+                      <div className={styles.ringCell}>
+                        <ProgressRing
+                          pct={pct}
+                          tone={!b.relayEnabled ? 'berry' : b.credits > 0 ? 'green' : 'amber'}
+                          size={34}
+                        />
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 14 }}>
+                            {b.label.toUpperCase()} · {b.senderName || 'Brevo Relay'}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: 'var(--ad-muted)' }}>{b.senderEmail}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`${styles.statusPill} ${
+                          !b.relayEnabled
+                            ? styles.pillRed
+                            : b.credits > 0
+                            ? styles.pillGreen
+                            : styles.pillAmber
+                        }`}
+                      >
+                        {!b.relayEnabled ? 'SMTP Inactive' : b.credits > 0 ? 'Active' : 'Quota 0'}
+                      </span>
+                    </div>
+                    <div className={styles.barLabels}>
+                      <span style={{ fontSize: 12, color: 'var(--ad-muted)' }}>Daily Credits Left</span>
+                      <span>{b.credits} / 300</span>
+                    </div>
+                    <div className={styles.barTrack}>
+                      <div
+                        className={`${styles.barFill} ${b.relayEnabled && b.credits > 0 ? styles.barFillGreen : ''}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== SYSTEM, COURSE MATRIX & CHANGELOG ==================== */}
         {tab === 'system' && (
           <>
-            <div className={styles.panel}>
-              <div className={styles.panelHead}>
-                <h2 className={styles.panelTitle}>Live Course &amp; Question Bank Inventory</h2>
-                <span className={styles.panelSub}>{data?.catalogSummary?.length || 0} categorized courses</span>
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <h2 className={styles.cardTitle}>Live Course &amp; Question Bank Inventory</h2>
+                <span className={styles.countPill}>{data?.catalogSummary?.length || 0} courses</span>
               </div>
-              <div className={styles.tableWrap}>
-                <table className="study-table">
+              <div className={styles.trackerTableWrap}>
+                <table className={styles.trackerTable}>
                   <thead>
                     <tr>
                       <th>Course</th>
@@ -1444,12 +2232,14 @@ function AdminClientInner() {
                           <strong>{c.code}</strong> — {c.title}
                         </td>
                         <td>{c.department}</td>
-                        <td className="sr-mono">
+                        <td>
                           {c.setA} / {c.setB} / {c.setC || 0}
                         </td>
-                        <td className="sr-mono"><strong>{c.totalCbt}</strong></td>
-                        <td className="sr-mono">{c.theory}</td>
-                        <td className="sr-mono">{c.materials}</td>
+                        <td>
+                          <strong>{c.totalCbt}</strong>
+                        </td>
+                        <td>{c.theory}</td>
+                        <td>{c.materials}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1458,21 +2248,21 @@ function AdminClientInner() {
             </div>
 
             <div className={styles.twoCol}>
-              <div className={styles.panel}>
-                <div className={styles.panelHead}>
-                  <h2 className={styles.panelTitle}>What We Have Built &amp; Shipped</h2>
-                  <span className={styles.panelSub}>Platform Release Log</span>
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <h2 className={styles.cardTitle}>What We Have Built &amp; Shipped</h2>
+                  <span className={styles.countPill}>Release Log</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {(data?.changelog || []).map((item) => (
                     <div key={item.version} className={styles.changelogCard}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
-                        <strong>{item.version} &bull; {item.title}</strong>
-                        <span className="sr-mono" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                          {item.date}
-                        </span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                        <strong>
+                          {item.version} · {item.title}
+                        </strong>
+                        <span style={{ fontSize: 12, color: 'var(--ad-muted)' }}>{item.date}</span>
                       </div>
-                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px', lineHeight: 1.55 }}>
+                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.55 }}>
                         {item.highlights.map((h, i) => (
                           <li key={i}>{h}</li>
                         ))}
@@ -1482,26 +2272,28 @@ function AdminClientInner() {
                 </div>
               </div>
 
-              <div className={styles.panel}>
-                <div className={styles.panelHead}>
-                  <h2 className={styles.panelTitle}>Admin Audit Activity</h2>
-                  <span className={styles.panelSub}>{data?.auditLogs?.length || 0} recent events</span>
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <h2 className={styles.cardTitle}>Admin Audit Activity</h2>
+                  <span className={styles.countPill}>{data?.auditLogs?.length || 0} events</span>
                 </div>
                 {!data?.auditLogs?.length ? (
-                  <p className={styles.panelSub}>Admin actions will log here automatically.</p>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--ad-muted)' }}>
+                    Admin actions will log here automatically.
+                  </p>
                 ) : (
-                  <div className={styles.sessionList}>
+                  <div className={styles.peopleList}>
                     {data.auditLogs.map((a) => (
-                      <div key={a.id} className={styles.sessionItem}>
-                        <div>
-                          <strong>{a.action}</strong> {a.target ? `• ${a.target}` : ''}
-                          {a.details && (
-                            <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{a.details}</div>
-                          )}
+                      <div key={a.id} className={styles.softItemCard} style={{ padding: '11px 14px' }}>
+                        <div className={styles.itemTop}>
+                          <strong>
+                            {a.action} {a.target ? `· ${a.target}` : ''}
+                          </strong>
+                          <span style={{ fontSize: 11.5, color: 'var(--ad-muted)' }}>
+                            {formatDateTime(a.created_at)}
+                          </span>
                         </div>
-                        <span className="sr-mono" style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                          {formatDateTime(a.created_at)}
-                        </span>
+                        {a.details && <div style={{ fontSize: 12.5, color: 'var(--ad-muted)' }}>{a.details}</div>}
                       </div>
                     ))}
                   </div>
@@ -1511,6 +2303,39 @@ function AdminClientInner() {
           </>
         )}
       </main>
+
+      {/* Mobile Fixed 5-Tab Bottom Bar */}
+      <nav className={styles.mobileBottomBar} aria-label="Mobile Admin Navigation">
+        {[
+          { id: 'overview', label: 'Dashboard', Icon: LayoutGrid },
+          { id: 'live', label: 'Live', Icon: Activity },
+          { id: 'users', label: 'Students', Icon: Users },
+          { id: 'submissions', label: 'Uploads', Icon: FileUp },
+        ].map(({ id, label, Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectView(id, id === 'submissions' ? 'submissions' : null)}
+              className={`${styles.bottomTabBtn} ${active ? styles.bottomTabBtnActive : ''}`}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className={`${styles.bottomTabBtn} ${
+            tab === 'emails' || tab === 'relays' || tab === 'system' ? styles.bottomTabBtnActive : ''
+          }`}
+        >
+          <MoreHorizontal size={18} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {/* INLINE EMAIL COMPOSER MODAL */}
       {emailModal.open && (
@@ -1532,13 +2357,13 @@ function AdminClientInner() {
                 type="button"
                 disabled={emailModal.busy}
                 onClick={() => setEmailModal((p) => ({ ...p, open: false }))}
-                className="btn-secondary btn-sm"
+                className={styles.collapseBtn}
               >
                 <X size={15} />
               </button>
             </div>
 
-            <form onSubmit={submitEmailComposer} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <form onSubmit={submitEmailComposer} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className={styles.fieldGroup}>
                 <label className={styles.fieldLabel}>Recipient Email</label>
                 <input
@@ -1585,16 +2410,17 @@ function AdminClientInner() {
               {emailModal.error && (
                 <div className={`${styles.toast} ${styles.toastErr}`}>{emailModal.error}</div>
               )}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button
                   type="button"
                   disabled={emailModal.busy}
                   onClick={() => setEmailModal((p) => ({ ...p, open: false }))}
-                  className="btn-secondary"
+                  className={styles.softActionBtn}
+                  style={{ height: 38, padding: '0 16px' }}
                 >
                   Cancel
                 </button>
-                <button type="submit" disabled={emailModal.busy} className="btn-primary">
+                <button type="submit" disabled={emailModal.busy} className={styles.darkCtaBtn}>
                   <Send size={14} />
                   <span>{emailModal.busy ? 'Sending Email…' : 'Send Branded Email'}</span>
                 </button>
