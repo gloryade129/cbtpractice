@@ -36,6 +36,13 @@ export default function DrillClient({ course: initialCourse }) {
   const lastSessionIdsRef = useRef([]);
   const feedbackTimerRef = useRef(null);
 
+  const isAllMode = activeModId === 'all';
+  const modIndex = course.modules.findIndex((m) => m.id === activeModId);
+  const modObj = course.modules[modIndex] || course.modules[0];
+  const nextMod = modIndex >= 0 && modIndex + 1 < course.modules.length ? course.modules[modIndex + 1] : null;
+  const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+  const stepModId = isAllMode ? course.modules[0].id : activeModId;
+
   const startSession = useCallback(
     (modId, weak, setId = 'a') => {
       let pool = [];
@@ -152,13 +159,6 @@ export default function DrillClient({ course: initialCourse }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [session, course.id, handleSelectOption, handleNext, handlePrev, toggleFlag]);
-
-  const isAllMode = activeModId === 'all';
-  const modIndex = course.modules.findIndex((m) => m.id === activeModId);
-  const modObj = course.modules[modIndex] || course.modules[0];
-  const nextMod = modIndex >= 0 && modIndex + 1 < course.modules.length ? course.modules[modIndex + 1] : null;
-  const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
-  const stepModId = isAllMode ? course.modules[0].id : activeModId;
 
   const renderContent = () => {
     if (!session) return null;
