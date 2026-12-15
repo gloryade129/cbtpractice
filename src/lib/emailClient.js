@@ -63,9 +63,11 @@ async function getLiveBrevoCredits(sender) {
       return null;
     }
     const data = await res.json();
-    const credits = Array.isArray(data?.plan)
+    const relayEnabled = data?.relay?.enabled !== false;
+    const rawCredits = Array.isArray(data?.plan)
       ? data.plan.reduce((acc, p) => acc + (typeof p.credits === 'number' ? p.credits : 0), 0)
       : 0;
+    const credits = relayEnabled ? rawCredits : 0;
     const senderEmail = sender.email || data?.email;
     if (senderEmail) sender.email = senderEmail;
     _creditCache.set(sender.apiKey, { credits, checkedAt: Date.now() });
@@ -172,7 +174,7 @@ export async function sendBrevoEmail({
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         lastError = `Brevo ${res.status} (${sender.label}): ${errText.slice(0, 200)}`;
-        if (/credit|limit|quota/i.test(errText)) {
+        if (/credit|limit|quota|not yet activated|disabled|suspended/i.test(errText)) {
           _creditCache.set(sender.apiKey, { credits: 0, checkedAt: Date.now() });
         }
         continue;

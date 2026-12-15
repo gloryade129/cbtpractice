@@ -113,14 +113,17 @@ async function inspectSenders(env, reserve) {
       });
       if (!res.ok) continue;
       const data = await res.json();
-      const credits = Array.isArray(data?.plan)
+      const relayEnabled = data?.relay?.enabled !== false;
+      const rawCredits = Array.isArray(data?.plan)
         ? data.plan.reduce((acc, p) => acc + (typeof p.credits === 'number' ? p.credits : 0), 0)
         : 0;
+      const credits = relayEnabled ? rawCredits : 0;
       ready.push({
         label: s.label,
         apiKey: s.apiKey,
         senderEmail: s.email || data.email,
         senderName: s.name || 'Unilorin Exam Prep',
+        relayEnabled,
         credits,
       });
     } catch {
@@ -307,6 +310,7 @@ async function main() {
     all.map((s) => ({
       label: s.label,
       senderEmail: s.senderEmail,
+      relayEnabled: s.relayEnabled,
       credits: s.credits,
       usableBudget: s.usableBudget || 0,
     }))
@@ -443,7 +447,7 @@ async function main() {
     } else {
       failedNow += 1;
       console.error(`Failed for ${target.email} via ${sender.label}:`, result.error);
-      if (result.status === 402 || result.status === 403 || /limit|credit|disabled|quota/i.test(result.error)) {
+      if (result.status === 402 || result.status === 403 || /limit|credit|disabled|quota|not yet activated|suspended/i.test(result.error)) {
         senderUsed.set(sender.label, active[senderIdx].usableBudget || 0);
         senderIdx += 1;
         i -= 1;
