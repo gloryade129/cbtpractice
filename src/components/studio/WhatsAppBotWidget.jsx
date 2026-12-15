@@ -177,8 +177,14 @@ export default function WhatsAppBotWidget() {
   useEffect(() => {
     if (!open || isHiddenRoute || typeof window === 'undefined') return undefined;
     const isNarrow = window.innerWidth <= 680;
+    const savedY = window.scrollY;
     if (isNarrow) {
       document.documentElement.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${savedY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
       document.body.style.overflow = 'hidden';
       window.__lenis?.stop();
     }
@@ -187,9 +193,17 @@ export default function WhatsAppBotWidget() {
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.documentElement.style.overflow = '';
-      document.body.style.overflow = '';
-      if (isNarrow) window.__lenis?.start();
+      if (isNarrow) {
+        document.documentElement.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        document.body.style.overflow = '';
+        window.scrollTo(0, savedY);
+        window.__lenis?.start();
+      }
       window.removeEventListener('keydown', onKey);
     };
   }, [open, isHiddenRoute]);
