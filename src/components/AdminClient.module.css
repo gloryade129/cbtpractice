@@ -698,14 +698,8 @@
 
 .toggleGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 12px;
-}
-
-@media (max-width: 780px) {
-  .toggleGrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .toggleCard {
@@ -717,6 +711,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
+}
+
+.toggleCard > div:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .toggleSwitch {
