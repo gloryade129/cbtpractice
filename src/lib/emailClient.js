@@ -62,14 +62,14 @@ async function getLiveBrevoCredits(sender, { skipFailureAlert = false } = {}) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(BREVO_ACCOUNT_URL, {
       headers: { accept: 'application/json', 'api-key': sender.apiKey },
       signal: controller.signal,
     });
     clearTimeout(timer);
     if (!res.ok) {
-      if (!skipFailureAlert) {
+      if (!skipFailureAlert && (res.status === 401 || res.status === 403)) {
         notifyFailureAsync({
           dedupeKey: `brevo:disabled:${sender.label}`,
           severity: 'critical',
@@ -643,18 +643,20 @@ export async function getBrevoAccountsHealth() {
     senders.map(async (sender) => {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
+        const timer = setTimeout(() => controller.abort(), 8000);
         const res = await fetch(BREVO_ACCOUNT_URL, {
           headers: { accept: 'application/json', 'api-key': sender.apiKey },
           signal: controller.signal,
         });
         clearTimeout(timer);
         if (!res.ok) {
+          const isAuthFail = res.status === 401 || res.status === 403;
           return {
             label: sender.label,
             senderEmail: sender.email,
             senderName: sender.name,
-            relayEnabled: false,
+            relayEnabled: isAuthFail ? false : null,
+            networkError: !isAuthFail,
             credits: 0,
             error: `HTTP ${res.status}`,
           };
@@ -670,6 +672,7 @@ export async function getBrevoAccountsHealth() {
           senderEmail: sender.email || data?.email || '',
           senderName: sender.name,
           relayEnabled,
+          networkError: false,
           credits,
         };
       } catch (err) {
@@ -677,7 +680,8 @@ export async function getBrevoAccountsHealth() {
           label: sender.label,
           senderEmail: sender.email,
           senderName: sender.name,
-          relayEnabled: false,
+          relayEnabled: null,
+          networkError: true,
           credits: 0,
           error: err?.message || 'Timeout',
         };

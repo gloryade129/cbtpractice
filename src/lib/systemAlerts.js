@@ -200,13 +200,14 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
     getSystemAlerts(50).catch(() => []),
   ]);
 
-  const activeRelaysCount = accounts.filter((b) => b.relayEnabled && (b.credits || 0) > 0).length;
+  const reachableAccounts = accounts.filter((b) => !b.networkError);
+  const activeRelaysCount = accounts.filter((b) => b.relayEnabled === true && (b.credits || 0) > 0).length;
   const totalRelaysCount = accounts.length;
   const totalActiveCredits = accounts.reduce(
-    (sum, b) => sum + (b.relayEnabled ? b.credits || 0 : 0),
+    (sum, b) => sum + (b.relayEnabled === true ? b.credits || 0 : 0),
     0
   );
-  const disabledRelays = accounts.filter((b) => !b.relayEnabled);
+  const disabledRelays = reachableAccounts.filter((b) => b.relayEnabled === false);
 
   const envChecks = {
     databaseUrl: Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL),
@@ -229,9 +230,9 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
       await resolveSystemAlertsByKey('db:unreachable').catch(() => 0);
     }
 
-    for (const relay of accounts) {
+    for (const relay of reachableAccounts) {
       const key = `brevo:disabled:${relay.label}`;
-      if (!relay.relayEnabled) {
+      if (relay.relayEnabled === false) {
         await reportBackendFailure({
           dedupeKey: key,
           severity: 'critical',
@@ -245,7 +246,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
       }
     }
 
-    if (accounts.length > 0 && totalActiveCredits === 0) {
+    if (reachableAccounts.length > 0 && totalActiveCredits === 0) {
       await reportBackendFailure({
         dedupeKey: 'brevo:pool_exhausted',
         severity: 'critical',
@@ -254,7 +255,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
         details: `Active relays: ${activeRelaysCount}/${totalRelaysCount}, Total credits: 0`,
         route: 'health:brevo',
       }).catch(() => {});
-    } else if (accounts.length > 0 && totalActiveCredits <= 50) {
+    } else if (reachableAccounts.length > 0 && totalActiveCredits <= 50) {
       await resolveSystemAlertsByKey('brevo:pool_exhausted').catch(() => 0);
       await reportBackendFailure({
         dedupeKey: 'brevo:low_pool',
@@ -262,7 +263,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
         subsystem: 'brevo',
         title: `Brevo email relay pool is running low (${totalActiveCredits} credits left)`,
         details: accounts
-          .map((b) => `${b.label.toUpperCase()} (${b.senderEmail}): ${b.credits} credits (${b.relayEnabled ? 'ON' : 'OFF'})`)
+          .map((b) => `${b.label.toUpperCase()} (${b.senderEmail}): ${b.credits} credits (${b.relayEnabled ? 'ON' : b.networkError ? 'TIMEOUT' : 'OFF'})`)
           .join('\n'),
         route: 'health:brevo',
       }).catch(() => {});
@@ -277,9 +278,9 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
   }
 
   let status = 'healthy';
-  if (!database.ok || (accounts.length > 0 && totalActiveCredits === 0)) {
+  if (!database.ok || (reachableAccounts.length > 0 && totalActiveCredits === 0)) {
     status = 'down';
-  } else if (disabledRelays.length > 0 || (accounts.length > 0 && totalActiveCredits <= 50)) {
+  } else if (disabledRelays.length > 0 || (reachableAccounts.length > 0 && totalActiveCredits <= 50)) {
     status = 'degraded';
   }
 
