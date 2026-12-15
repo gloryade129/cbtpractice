@@ -238,3 +238,101 @@
   cursor: pointer;
   padding: 4px 0;
 }
+
+.celebrationTop {
+  padding: 20px clamp(18px, 3vw, 26px) 16px;
+  border-bottom: 1px solid var(--hair-strong);
+  background: var(--surface);
+}
+
+.verifiedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  background: #128c7e;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  word-break: break-all;
+}
+
+.closeBtn {
+  border: 1px solid var(--hair-strong);
+  background: transparent;
+  color: var(--ink);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.groupCard {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
+}
+
+@media (max-width: 480px) {
+  .groupCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.groupLogo {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #25d366;
+  background: #171717;
+  flex-shrink: 0;
+}
+
+.groupKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #128c7e;
+  margin-bottom: 3px;
+}
+
+.joinGroupBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  background: #128c7e;
+  border: 1.5px solid #0e7266;
+  color: #ffffff !important;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.joinGroupBtn:hover {
+  background: #0e7266;
+  color: #ffffff !important;
+}

@@ -1,35 +1,108 @@
-import { CONTACT_EMAIL, buildTrackedWhatsAppUrl } from './contactConfig';
+import {
+  CONTACT_EMAIL,
+  WHATSAPP_GROUP_NAME,
+  buildTrackedWhatsAppUrl,
+  getWhatsAppGroupUrl,
+} from './contactConfig';
 
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_ACCOUNT_URL = 'https://api.brevo.com/v3/account';
+const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 export const SITE_LOGO_URL = 'https://uilcbtpractice.netlify.app/icon-192.png';
 export const WHATSAPP_LOGO_URL = 'https://uilcbtpractice.netlify.app/whatsapp-group-logo.jpg';
 
+const CREDIT_CACHE_TTL_MS = 30 * 1000;
+const _creditCache = new Map();
+
 export function isBrevoConfigured() {
-  return Boolean(process.env.BREVO_API_KEY || process.env.BREVO_API_KEY_2);
+  return Boolean(
+    process.env.BREVO_API_KEY ||
+      process.env.BREVO_API_KEY_2 ||
+      process.env.BREVO_API_KEY_3 ||
+      process.env.BREVO_API_KEY_4 ||
+      process.env.RESEND_API_KEY
+  );
 }
 
 function getBrevoSenders() {
   const senders = [];
-  if (process.env.BREVO_API_KEY) {
+  const slots = [
+    { idx: 1, keyEnv: 'BREVO_API_KEY', emailEnv: 'BREVO_SENDER_EMAIL', nameEnv: 'BREVO_SENDER_NAME', defaultEmail: 'globalgraphics129@gmail.com' },
+    { idx: 2, keyEnv: 'BREVO_API_KEY_2', emailEnv: 'BREVO_SENDER_EMAIL_2', nameEnv: 'BREVO_SENDER_NAME_2', defaultEmail: 'adeniranglory129@gmail.com' },
+    { idx: 3, keyEnv: 'BREVO_API_KEY_3', emailEnv: 'BREVO_SENDER_EMAIL_3', nameEnv: 'BREVO_SENDER_NAME_3', defaultEmail: 'globalgraphics129@gmail.com' },
+    { idx: 4, keyEnv: 'BREVO_API_KEY_4', emailEnv: 'BREVO_SENDER_EMAIL_4', nameEnv: 'BREVO_SENDER_NAME_4', defaultEmail: 'globalgraphics129@gmail.com' },
+  ];
+  for (const s of slots) {
+    const apiKey = process.env[s.keyEnv];
+    if (!apiKey) continue;
     senders.push({
-      label: 'primary',
-      apiKey: process.env.BREVO_API_KEY,
-      email: process.env.BREVO_SENDER_EMAIL || 'globalgraphics129@gmail.com',
-      name: process.env.BREVO_SENDER_NAME || 'Unilorin Exam Prep',
-    });
-  }
-  if (process.env.BREVO_API_KEY_2) {
-    senders.push({
-      label: 'failover',
-      apiKey: process.env.BREVO_API_KEY_2,
-      email: process.env.BREVO_SENDER_EMAIL_2 || 'adeniranglory129@gmail.com',
-      name:
-        process.env.BREVO_SENDER_NAME_2 ||
-        process.env.BREVO_SENDER_NAME ||
-        'Unilorin Exam Prep',
+      label: `key${s.idx}`,
+      apiKey,
+      email: process.env[s.emailEnv] || s.defaultEmail,
+      name: process.env[s.nameEnv] || process.env.BREVO_SENDER_NAME || 'Unilorin Exam Prep',
     });
   }
   return senders;
+}
+
+async function getLiveBrevoCredits(sender) {
+  const cached = _creditCache.get(sender.apiKey);
+  if (cached && Date.now() - cached.checkedAt < CREDIT_CACHE_TTL_MS) {
+    return cached.credits;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(BREVO_ACCOUNT_URL, {
+      headers: { accept: 'application/json', 'api-key': sender.apiKey },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      return null;
+    }
+    const data = await res.json();
+    const credits = Array.isArray(data?.plan)
+      ? data.plan.reduce((acc, p) => acc + (typeof p.credits === 'number' ? p.credits : 0), 0)
+      : 0;
+    const senderEmail = sender.email || data?.email;
+    if (senderEmail) sender.email = senderEmail;
+    _creditCache.set(sender.apiKey, { credits, checkedAt: Date.now() });
+    return credits;
+  } catch {
+    return null;
+  }
+}
+
+async function sendViaResend({ toEmail, toName, subject, htmlContent, textContent, replyTo }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return { sent: false, error: 'RESEND_API_KEY not configured' };
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'Unilorin Exam Prep <onboarding@resend.dev>';
+  try {
+    const res = await fetch(RESEND_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toName ? `${toName} <${toEmail}>` : toEmail],
+        subject,
+        html: htmlContent,
+        ...(textContent ? { text: textContent } : {}),
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { sent: false, error: data?.message || `Resend ${res.status}` };
+    }
+    return { sent: true, messageId: data?.id || null, senderUsed: 'resend' };
+  } catch (err) {
+    return { sent: false, error: err?.message || 'Resend failed' };
+  }
 }
 
 function escapeHtml(value) {
@@ -50,15 +123,28 @@ export async function sendBrevoEmail({
   replyTo,
 }) {
   const senders = getBrevoSenders();
-  if (!senders.length) {
-    return { sent: false, reason: 'BREVO_API_KEY missing' };
-  }
-
   const recipientEmail = String(to || CONTACT_EMAIL).trim();
   const recipientName = String(toName || (to ? recipientEmail.split('@')[0] : 'Glory Adeniran')).trim();
 
-  let lastError = 'Brevo request failed';
-  for (const sender of senders) {
+  if (!senders.length && !process.env.RESEND_API_KEY) {
+    return { sent: false, reason: 'No email provider configured' };
+  }
+
+  // Probe live credits in parallel so empty keys (credits <= 0) are skipped before POST returns a silent 201 drop
+  const scored = await Promise.all(
+    senders.map(async (sender) => {
+      const credits = await getLiveBrevoCredits(sender);
+      return { sender, credits };
+    })
+  );
+
+  // Exclude known exhausted keys; sort highest live credits first
+  const candidates = scored
+    .filter((entry) => entry.credits === null || entry.credits > 0)
+    .sort((a, b) => (b.credits ?? 0) - (a.credits ?? 0));
+
+  let lastError = 'Daily email limit reached on all active senders.';
+  for (const { sender } of candidates) {
     const payload = {
       sender: { name: sender.name, email: sender.email },
       to: [{ email: recipientEmail, name: recipientName }],
@@ -86,17 +172,47 @@ export async function sendBrevoEmail({
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         lastError = `Brevo ${res.status} (${sender.label}): ${errText.slice(0, 200)}`;
+        if (/credit|limit|quota/i.test(errText)) {
+          _creditCache.set(sender.apiKey, { credits: 0, checkedAt: Date.now() });
+        }
         continue;
       }
 
       const data = await res.json().catch(() => ({}));
+      const prev = _creditCache.get(sender.apiKey);
+      if (prev && typeof prev.credits === 'number') {
+        _creditCache.set(sender.apiKey, {
+          credits: Math.max(0, prev.credits - 1),
+          checkedAt: prev.checkedAt,
+        });
+      }
       return { sent: true, messageId: data.messageId || null, senderUsed: sender.label };
     } catch (err) {
       lastError = err?.message || `Brevo ${sender.label} failed`;
     }
   }
 
-  return { sent: false, error: lastError };
+  if (process.env.RESEND_API_KEY) {
+    const r = await sendViaResend({
+      toEmail: recipientEmail,
+      toName: recipientName,
+      subject,
+      htmlContent,
+      textContent,
+      replyTo,
+    });
+    if (r.sent) return r;
+    lastError = r.error || lastError;
+  }
+
+  const allExhausted = scored.length > 0 && candidates.length === 0;
+  return {
+    sent: false,
+    quotaExhausted: allExhausted,
+    error: allExhausted
+      ? 'Daily email quota reached across active senders. Please try again after 01:00 WAT reset or contact support on WhatsApp.'
+      : lastError,
+  };
 }
 
 export function renderBrandedEmailFrame({ kicker, heading, bodyHtml, footerNote }) {
@@ -363,10 +479,12 @@ export async function sendVerificationCodeEmail({
   fullName,
   code,
   purpose = 'verify_email',
+  verifyLinkUrl = '',
 }) {
   const firstName = String(fullName || '').trim().split(/\s+/)[0] || 'Scholar';
   const isReset = purpose === 'reset_password';
   const isChange = purpose === 'change_email';
+  const groupUrl = getWhatsAppGroupUrl();
 
   const kicker = isReset
     ? 'Password Reset Code'
@@ -383,8 +501,32 @@ export async function sendVerificationCodeEmail({
   const intro = isReset
     ? `Hi ${firstName}, use the 6-digit code below to reset your Unilorin Exam Prep password:`
     : isChange
-    ? `Hi ${firstName}, enter this 6-digit code to confirm your updated email address (your saved study progress stays safe):`
-    : `Hi ${firstName}, enter this 6-digit verification code in the app to activate your account:`;
+    ? `Hi ${firstName}, enter this 6-digit code (or tap the instant verify button) to confirm your updated email address — your saved study progress stays safe:`
+    : `Hi ${firstName}, enter this 6-digit verification code (or tap the instant verify button) to activate your account:`;
+
+  const verifyBtnHtml =
+    verifyLinkUrl && !isReset
+      ? `
+      <div style="text-align:center;margin:0 0 18px;">
+        <a href="${escapeHtml(verifyLinkUrl)}" style="display:inline-block;padding:12px 22px;background:#171717;color:#f2f2f0;font-family:monospace;font-size:12px;font-weight:700;text-decoration:none;text-transform:uppercase;letter-spacing:0.05em;">
+          Verify My Email Instantly &rarr;
+        </a>
+      </div>`
+      : '';
+
+  const communityHtml = `
+    <div style="margin-top:18px;padding:14px;border:1px solid #128c7e;background:#f2fbf8;">
+      <div style="font-family:monospace;font-size:10.5px;font-weight:700;color:#128c7e;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">
+        ${escapeHtml(WHATSAPP_GROUP_NAME)}
+      </div>
+      <p style="margin:0 0 8px;font-size:12.5px;color:#171717;line-height:1.45;">
+        Once verified, join our official WhatsApp community for course alerts, past questions, and quick exam help:
+      </p>
+      <a href="${escapeHtml(groupUrl)}" style="display:inline-block;padding:8px 14px;background:#128c7e;color:#ffffff;font-family:monospace;font-size:11px;font-weight:700;text-decoration:none;text-transform:uppercase;">
+        Join WhatsApp Support Group &rarr;
+      </a>
+    </div>
+  `;
 
   const htmlContent = renderBrandedEmailFrame({
     kicker,
@@ -401,9 +543,11 @@ export async function sendVerificationCodeEmail({
           ${escapeHtml(code)}
         </div>
       </div>
+      ${verifyBtnHtml}
       <p style="margin:0;font-size:13px;line-height:1.5;color:#52524e;">
-        This code expires in <strong>15 minutes</strong>. If you did not request this code, you can safely ignore this email.
+        This code expires in <strong>15 minutes</strong>. If you did not request this, you can safely ignore this email.
       </p>
+      ${communityHtml}
     `,
     footerNote: `Sent to ${toEmail} • Unilorin Exam Prep Security`,
   });
@@ -412,8 +556,11 @@ export async function sendVerificationCodeEmail({
     intro,
     '',
     `Verification Code: ${code}`,
+    ...(verifyLinkUrl && !isReset ? ['', `Or verify in 1 click: ${verifyLinkUrl}`] : []),
     '',
-    'Expires in 15 minutes. If you did not request this, please ignore this email.',
+    `Join WhatsApp Support Group (${WHATSAPP_GROUP_NAME}): ${groupUrl}`,
+    '',
+    'Code expires in 15 minutes. If you did not request this, please ignore this email.',
   ].join('\n');
 
   const subject = isReset

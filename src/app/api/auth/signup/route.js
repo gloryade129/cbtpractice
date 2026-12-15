@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import {
   createEmailOtp,
   createSessionToken,
+  createVerifyLinkToken,
   getUserByEmail,
   hashPassword,
   normalizeEmail,
@@ -81,11 +82,15 @@ export async function POST(request) {
       ttlMinutes: 15,
     });
     if (otpRes.ok) {
+      const origin = new URL(request.url).origin || 'https://uilcbtpractice.netlify.app';
+      const linkTok = createVerifyLinkToken({ uid, email, purpose: 'verify_email', ttlHours: 48 });
+      const verifyLinkUrl = `${origin}/api/auth/verify-link?token=${encodeURIComponent(linkTok)}`;
       const mailRes = await sendVerificationCodeEmail({
         toEmail: email,
         fullName,
         code: otpRes.code,
         purpose: 'verify_email',
+        verifyLinkUrl,
       });
       verificationSent = Boolean(mailRes?.sent);
       if (!verificationSent) {

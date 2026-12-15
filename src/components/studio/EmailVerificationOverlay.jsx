@@ -10,8 +10,13 @@ import {
   Edit3,
   CheckCircle2,
   RefreshCw,
+  ExternalLink,
+  Users,
+  ArrowRight,
+  X,
 } from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
+import { WHATSAPP_GROUP_NAME, getWhatsAppGroupUrl } from '@/lib/contactConfig';
 import styles from './EmailVerificationOverlay.module.css';
 
 export default function EmailVerificationOverlay() {
@@ -20,6 +25,8 @@ export default function EmailVerificationOverlay() {
     user,
     authLoading,
     verificationState,
+    verifiedCelebrationOpen,
+    closeVerifiedCelebration,
     sendVerificationCode,
     verifyEmailCode,
     signOut,
@@ -35,11 +42,19 @@ export default function EmailVerificationOverlay() {
   const [errMsg, setErrMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  const showCelebration =
+    !authLoading &&
+    Boolean(user) &&
+    Boolean(user.emailVerified) &&
+    Boolean(verifiedCelebrationOpen);
+
   const isBlocked =
     !authLoading &&
     Boolean(user) &&
     !user.emailVerified &&
     (verificationState?.forced || !pathname.endsWith('/mock'));
+
+  const modalVisible = isBlocked || showCelebration;
 
   // Sync cooldown ticker cleanly
   useEffect(() => {
@@ -71,9 +86,9 @@ export default function EmailVerificationOverlay() {
     return () => window.clearTimeout(t);
   }, [cooldown]);
 
-  // Lock background scroll completely when verification overlay interrupts user
+  // Lock background scroll completely when verification overlay or celebration modal is active
   useEffect(() => {
-    if (!isBlocked || typeof window === 'undefined') return undefined;
+    if (!modalVisible || typeof window === 'undefined') return undefined;
     const savedY = window.scrollY;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.position = 'fixed';
@@ -95,7 +110,92 @@ export default function EmailVerificationOverlay() {
       window.scrollTo(0, savedY);
       window.__lenis?.start();
     };
-  }, [isBlocked]);
+  }, [modalVisible]);
+
+  if (showCelebration && user) {
+    const groupUrl = getWhatsAppGroupUrl();
+    return (
+      <div
+        className={styles.backdrop}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="verifiedCommunityTitle"
+        data-lenis-prevent
+        onClick={(e) => {
+          if (e.target === e.currentTarget) closeVerifiedCelebration();
+        }}
+      >
+        <div className={styles.modal} data-lenis-prevent onWheel={(e) => e.stopPropagation()}>
+          <div className={styles.celebrationTop}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <span className={styles.verifiedBadge}>
+                <CheckCircle2 size={13} aria-hidden="true" />
+                <span>EMAIL VERIFIED &bull; {user.email}</span>
+              </span>
+              <button
+                type="button"
+                onClick={closeVerifiedCelebration}
+                aria-label="Close community prompt"
+                className={styles.closeBtn}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <h2 id="verifiedCommunityTitle" className={styles.title}>
+              You&apos;re Verified &mdash; Join Our Support Community!
+            </h2>
+            <p className={styles.sub}>
+              Thanks for confirming your email (and apologies if your code took a while earlier).
+              Join our official WhatsApp community for course alerts, past questions, and quick exam
+              support.
+            </p>
+          </div>
+
+          <div className={styles.body}>
+            <div className={styles.groupCard}>
+              <img
+                src="/whatsapp-group-logo.jpg"
+                alt="UIL PREP Support Group Logo"
+                className={styles.groupLogo}
+              />
+              <div>
+                <div className={styles.groupKicker}>
+                  <Users size={11} />
+                  <span>{WHATSAPP_GROUP_NAME}</span>
+                </div>
+                <strong style={{ display: 'block', fontSize: '15px', marginBottom: '3px' }}>
+                  Unilorin Student Exam Support Group
+                </strong>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Get notified first when new CBT &amp; Written courses, handouts, or Set B drops go live.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={groupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.joinGroupBtn}
+            >
+              <span>Join WhatsApp Support Group</span>
+              <ExternalLink size={15} />
+            </a>
+
+            <button
+              type="button"
+              onClick={closeVerifiedCelebration}
+              className="btn-secondary"
+              style={{ width: '100%', justifyContent: 'center' }}
+            >
+              <span>Start Studying Now</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isBlocked || !user) return null;
 

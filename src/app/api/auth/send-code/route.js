@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   createEmailOtp,
+  createVerifyLinkToken,
   getUserByEmail,
   getVerifiedSessionUser,
   normalizeEmail,
@@ -63,11 +64,21 @@ export async function POST(request) {
       return NextResponse.json({ error: otpRes.error || 'Could not generate code.' }, { status: 400 });
     }
 
+    const origin = new URL(request.url).origin || 'https://uilcbtpractice.netlify.app';
+    const linkTok = createVerifyLinkToken({
+      uid: record.uid,
+      email: targetEmail,
+      purpose,
+      ttlHours: 48,
+    });
+    const verifyLinkUrl = `${origin}/api/auth/verify-link?token=${encodeURIComponent(linkTok)}`;
+
     const mailRes = await sendVerificationCodeEmail({
       toEmail: targetEmail,
       fullName: record.fullName,
       code: otpRes.code,
       purpose,
+      verifyLinkUrl,
     });
 
     if (!mailRes?.sent) {

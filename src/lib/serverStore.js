@@ -241,6 +241,47 @@ export function verifySessionToken(token) {
   }
 }
 
+export function createVerifyLinkToken({ uid, email, purpose = 'verify_email', ttlHours = 48 }) {
+  const data = {
+    t: 'vlink',
+    uid: String(uid || '').trim(),
+    email: normalizeEmail(email),
+    purpose,
+    exp: Date.now() + ttlHours * 60 * 60 * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(data)).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSecret()).update(`vlink:${encoded}`).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyLinkToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', getSecret()).update(`vlink:${encoded}`).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (
+      !parsed ||
+      parsed.t !== 'vlink' ||
+      !parsed.uid ||
+      !parsed.email ||
+      (parsed.exp && parsed.exp < Date.now())
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export async function readSessionFromCookies() {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE)?.value;

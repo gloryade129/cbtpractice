@@ -64,6 +64,7 @@ export function CbtProvider({ children }) {
   const [feedbackModal, setFeedbackModal] = useState({ open: false, context: null });
   const [welcomeGuideOpen, setWelcomeGuideOpen] = useState(false);
   const [pinnedCourses, setPinnedCourses] = useState([]);
+  const [verifiedCelebrationOpen, setVerifiedCelebrationOpen] = useState(false);
   const [verificationState, setVerificationState] = useState({
     forced: false,
     justSignedUp: false,
@@ -110,6 +111,20 @@ export function CbtProvider({ children }) {
       // ignore storage errors
     }
     setHydrated(true);
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('verified') === '1') {
+        setVerifiedCelebrationOpen(true);
+        sp.delete('verified');
+        const cleanSearch = sp.toString();
+        const cleanUrl = cleanSearch
+          ? `${window.location.pathname}?${cleanSearch}`
+          : window.location.pathname;
+        window.history.replaceState(null, '', cleanUrl);
+      }
+    } catch {
+      // ignore URL parsing issues
+    }
 
     let active = true;
     fetch('/api/auth/me', { cache: 'no-store' })
@@ -443,6 +458,7 @@ export function CbtProvider({ children }) {
         lastSentOk: true,
         lastError: '',
       });
+      setVerifiedCelebrationOpen(true);
       // Immediately sync any progress gathered on this device once verified
       queueMicrotask(() => {
         flushProgressToServer(latestProgressRef.current, false);
@@ -454,6 +470,10 @@ export function CbtProvider({ children }) {
 
   const openVerificationModal = useCallback(() => {
     setVerificationState((prev) => ({ ...prev, forced: true }));
+  }, []);
+
+  const closeVerifiedCelebration = useCallback(() => {
+    setVerifiedCelebrationOpen(false);
   }, []);
 
   const applyAuthenticatedReset = useCallback((nextUser, nextProgress) => {
@@ -471,10 +491,10 @@ export function CbtProvider({ children }) {
     });
   }, []);
 
-  // Auto-open Welcome Guide once for first-time visitors (after ~0.9s), never on /mock, /admin, or while unverified
+  // Auto-open Welcome Guide once for first-time visitors (after ~0.9s), never on /mock, /admin, while unverified, or during celebration
   useEffect(() => {
     if (!hydrated || authLoading || typeof window === 'undefined') return undefined;
-    if (user && !user.emailVerified) return undefined;
+    if ((user && !user.emailVerified) || verifiedCelebrationOpen) return undefined;
     try {
       if (window.localStorage.getItem(WELCOME_GUIDE_STORAGE_KEY) === 'seen') {
         return undefined;
@@ -502,7 +522,7 @@ export function CbtProvider({ children }) {
     }, 900);
 
     return () => window.clearTimeout(timer);
-  }, [hydrated, authLoading, user]);
+  }, [hydrated, authLoading, user, verifiedCelebrationOpen]);
 
   const togglePinCourse = useCallback((courseId) => {
     if (!courseId) return;
@@ -615,6 +635,8 @@ export function CbtProvider({ children }) {
         signIn,
         signOut,
         verificationState,
+        verifiedCelebrationOpen,
+        closeVerifiedCelebration,
         sendVerificationCode,
         verifyEmailCode,
         openVerificationModal,
