@@ -3,7 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getCourse } from '@/data/courses';
+import {
+  COURSE_LIST,
+  detectCourseFromPathname,
+  getCatalogDepartments,
+} from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import {
   CONTACT_EMAIL,
@@ -14,22 +18,14 @@ import {
 import FadeInSection from './FadeInSection';
 import styles from './StudioFooter.module.css';
 
-function detectScopedCourse(pathname) {
-  if (!pathname) return null;
-  if (pathname.startsWith('/mcm201') || pathname.startsWith('/course/mcm201')) return 'mcm201';
-  if (pathname.startsWith('/ift211') || pathname.startsWith('/course/ift211')) return 'ift211';
-  if (pathname.startsWith('/cos201') || pathname.startsWith('/course/cos201')) return 'cos201';
-  return null;
-}
-
 export default function StudioFooter() {
   const pathname = usePathname();
   const { openFeedbackModal, openWelcomeGuide } = useCbt();
   const arrowWrapRef = useRef(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const scopedCourseId = detectScopedCourse(pathname);
-  const scopedCourse = scopedCourseId ? getCourse(scopedCourseId) : null;
+  const scopedCourse = detectCourseFromPathname(pathname);
+  const departments = getCatalogDepartments();
 
   useEffect(() => {
     const el = arrowWrapRef.current;
@@ -213,84 +209,57 @@ export default function StudioFooter() {
         ) : (
           <div className={styles.contactsGrid}>
             <div className={styles.contactCell}>
-              <span className={styles.cellLabel}>Course 01</span>
-              <Link href="/mcm201" data-route-label="UIL-MCM 201" className={styles.cellValue}>
-                UIL-MCM 201: Group Comm
+              <span className={styles.cellLabel}>Course Directory</span>
+              <Link href="/courses" data-route-label="Course Directory" className={styles.cellValue}>
+                Browse All Courses ({COURSE_LIST.length}) &rarr;
               </Link>
-              <a
-                href="https://drive.google.com/drive/folders/1Acgft4nGRCSsdft-DjHkRIwBFmxfG2DI?usp=drive_link"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/courses?format=written"
+                data-route-label="Written Courses"
                 className={styles.cellValue}
-                style={{ fontSize: '11.5px', opacity: 0.72 }}
+                style={{ fontSize: '12px', marginTop: '4px' }}
               >
-                Source Materials (Drive) ↗
-              </a>
+                Written / Theory Prep &rarr;
+              </Link>
               <button
                 type="button"
-                onClick={() => copyUrl('mcm201', '/mcm201')}
+                onClick={() => copyUrl('directory', '/courses')}
                 className={styles.copyBtn}
                 style={{ marginTop: '6px' }}
               >
-                {copiedKey === 'mcm201' ? 'Copied ✓' : 'Copy MCM 201 Link'}
+                {copiedKey === 'directory' ? 'Directory Link Copied ✓' : 'Copy Course Directory Link'}
               </button>
             </div>
+
             <div className={styles.contactCell}>
-              <span className={styles.cellLabel}>Course 02</span>
-              <Link href="/ift211" data-route-label="UIL-IFT 211" className={styles.cellValue}>
-                UIL-IFT 211: Digital Logic
-              </Link>
-              <a
-                href="https://drive.google.com/file/d/1mGraU2Xy_Gb0YKQdot7aD6Wa5AIIhAaa/view?usp=drive_link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.cellValue}
-                style={{ fontSize: '11.5px', opacity: 0.72 }}
-              >
-                Source Material PDF (Drive) ↗
-              </a>
-              <button
-                type="button"
-                onClick={() => copyUrl('ift211', '/ift211')}
-                className={styles.copyBtn}
-                style={{ marginTop: '6px' }}
-              >
-                {copiedKey === 'ift211' ? 'Copied ✓' : 'Copy IFT 211 Link'}
-              </button>
+              <span className={styles.cellLabel}>Active Departments</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {departments.map((d) => (
+                  <Link
+                    key={d.id}
+                    href={`/courses?dept=${d.id}`}
+                    data-route-label={d.name}
+                    className={styles.cellValue}
+                    style={{ fontSize: '13px' }}
+                  >
+                    {d.name} ({d.count}) &rarr;
+                  </Link>
+                ))}
+              </div>
             </div>
+
             <div className={styles.contactCell}>
-              <span className={styles.cellLabel}>Course 03</span>
-              <Link href="/cos201" data-route-label="COS 201" className={styles.cellValue}>
-                COS 201: Programming I
-              </Link>
-              <a
-                href="https://drive.google.com/file/d/1eFDKS4IEaPamb_sdrs_XiAe8r6fAb8Gn/view?usp=drive_link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.cellValue}
-                style={{ fontSize: '11.5px', opacity: 0.72 }}
-              >
-                Part 1 PDF (Drive) ↗
-              </a>
-              <a
-                href="https://drive.google.com/file/d/1f6yLmy23LQeoXZMx_33f5qFxG8eowJRQ/view?usp=drive_link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.cellValue}
-                style={{ fontSize: '11.5px', opacity: 0.72 }}
-              >
-                Part 2 PDF (Drive) ↗
-              </a>
-            </div>
-            <div className={`${styles.contactCell} ${styles.contactCellLast}`}>
-              <span className={styles.cellLabel}>Class Reps &amp; Ranks</span>
+              <span className={styles.cellLabel}>Class Reps &amp; Uploads</span>
               <Link
                 href="/submit"
                 data-route-label="Upload Materials"
                 className={styles.cellValue}
               >
-                Upload Notes / Past Qs &rarr;
+                Upload CBT / Written Course &rarr;
               </Link>
+              <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                Supports PDFs, Photos, Word, Slides &amp; Drive
+              </span>
               <button
                 type="button"
                 onClick={() => copyUrl('submit', '/submit')}
@@ -299,14 +268,34 @@ export default function StudioFooter() {
               >
                 {copiedKey === 'submit' ? 'Upload Link Copied ✓' : 'Copy Class Rep Link'}
               </button>
+            </div>
+
+            <div className={`${styles.contactCell} ${styles.contactCellLast}`}>
+              <span className={styles.cellLabel}>Community &amp; Ranks</span>
               <Link
                 href="/leaderboard"
                 data-route-label="Leaderboard"
                 className={styles.cellValue}
-                style={{ marginTop: '8px', fontSize: '12px' }}
               >
-                View All Leaderboards &rarr;
+                Coursemate Leaderboards &rarr;
               </Link>
+              <a
+                href={getWhatsAppGroupUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.cellValue}
+                style={{ fontSize: '12px', marginTop: '6px', color: '#128c7e' }}
+              >
+                UIL PREP WhatsApp Group ↗
+              </a>
+              <button
+                type="button"
+                onClick={openWelcomeGuide}
+                className={styles.copyBtn}
+                style={{ marginTop: '6px' }}
+              >
+                Open Site Guide
+              </button>
             </div>
           </div>
         )}
@@ -314,8 +303,8 @@ export default function StudioFooter() {
         <div className={styles.bottomBar}>
           <span>
             {scopedCourse
-              ? `Unilorin CBT Prep • ${scopedCourse.code}`
-              : 'Unilorin CBT Prep Portal • UIL-MCM 201, UIL-IFT 211 & COS 201'}
+              ? `Unilorin Exam Prep • ${scopedCourse.code}`
+              : 'Unilorin Exam Prep Portal • Categorized CBT & Written Courses'}
           </span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
             <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'inherit', textDecoration: 'underline' }}>

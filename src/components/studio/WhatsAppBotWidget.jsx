@@ -14,6 +14,7 @@ import {
   BookOpen,
   Users,
 } from 'lucide-react';
+import { detectCourseFromPathname } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import {
   CONTACT_EMAIL,
@@ -25,11 +26,8 @@ import {
 import styles from './WhatsAppBotWidget.module.css';
 
 function detectCourse(pathname) {
-  if (!pathname) return { courseId: '', courseCode: '' };
-  if (pathname.includes('mcm201')) return { courseId: 'mcm201', courseCode: 'MCM201' };
-  if (pathname.includes('ift211')) return { courseId: 'ift211', courseCode: 'IFT211' };
-  if (pathname.includes('cos201')) return { courseId: 'cos201', courseCode: 'COS201' };
-  return { courseId: '', courseCode: '' };
+  const c = detectCourseFromPathname(pathname);
+  return c ? { courseId: c.id, courseCode: c.code.replace(/^UIL-/, '').replace(/\s+/g, '') } : { courseId: '', courseCode: '' };
 }
 
 function resolveLocalBotReply(rawMsg, { courseId, courseCode }) {
@@ -179,11 +177,11 @@ export default function WhatsAppBotWidget() {
   const [messages, setMessages] = useState([
     {
       role: 'bot',
-      text: 'Hi! Ask me for COS 201 / IFT 211 / MCM 201 notes, PDFs, Written Theory practice, or tap below to upload materials as a Class Rep.',
+      text: 'Hi! Browse all categorized courses (/courses), practice CBT or Written Theory exams, or tap below to upload materials for your department.',
       actions: [
-        { label: 'Upload Course Materials', href: '/submit', kind: 'primary' },
-        { label: 'COS 201 Hub', href: '/cos201' },
-        { label: 'Written Theory Practice', href: '/course/cos201/theory' },
+        { label: 'Browse All Courses', href: '/courses', kind: 'primary' },
+        { label: 'Upload Course Materials', href: '/submit' },
+        { label: 'Written Theory Practice', href: '/courses?format=written' },
       ],
     },
   ]);

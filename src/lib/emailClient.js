@@ -1,6 +1,8 @@
 import { CONTACT_EMAIL, buildTrackedWhatsAppUrl } from './contactConfig';
 
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
+export const SITE_LOGO_URL = 'https://uilcbtpractice.netlify.app/icon-192.png';
+export const WHATSAPP_LOGO_URL = 'https://uilcbtpractice.netlify.app/whatsapp-group-logo.jpg';
 
 export function isBrevoConfigured() {
   return Boolean(process.env.BREVO_API_KEY);
@@ -58,6 +60,44 @@ export async function sendBrevoEmail({ subject, htmlContent, replyTo }) {
   }
 }
 
+export function renderBrandedEmailFrame({ kicker, heading, bodyHtml, footerNote }) {
+  return `
+    <div style="font-family:Inter,Arial,sans-serif;background:#f2f2f0;padding:24px 12px;color:#171717;">
+      <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;margin:0 auto;background:#ffffff;border:1.5px solid #171717;">
+        <tr>
+          <td style="padding:18px 24px;background:#171717;color:#f2f2f0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+              <tr>
+                <td width="52" valign="middle" style="padding-right:12px;">
+                  <img src="${SITE_LOGO_URL}" width="42" height="42" alt="Unilorin Exam Prep Logo" style="display:block;border-radius:8px;border:1px solid rgba(242,242,240,0.22);" />
+                </td>
+                <td valign="middle">
+                  <div style="font-family:monospace;font-size:10.5px;letter-spacing:0.09em;text-transform:uppercase;color:#db5a06;font-weight:700;">
+                    UNILORIN EXAM PREP &bull; ${escapeHtml(kicker || 'UPDATE')}
+                  </div>
+                  <h2 style="margin:4px 0 0;font-size:20px;line-height:1.25;color:#f2f2f0;">
+                    ${escapeHtml(heading)}
+                  </h2>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:22px 24px;">
+            ${bodyHtml}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px 24px;border-top:1px solid #d4d4d0;background:#fafaf8;font-family:monospace;font-size:11px;color:#737370;">
+            ${escapeHtml(footerNote || 'Unilorin Exam Prep • Automated notification')}
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+}
+
 function renderCardShell(kicker, title, rows, bodyHtml) {
   const rowsHtml = rows
     .filter((r) => r && r.value)
@@ -71,25 +111,17 @@ function renderCardShell(kicker, title, rows, bodyHtml) {
     )
     .join('');
 
-  return `
-    <div style="font-family:Inter,Arial,sans-serif;background:#f2f2f0;padding:24px;color:#171717;">
-      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #171717;padding:24px;">
-        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#ff4d00;font-weight:700;margin-bottom:8px;">
-          ${escapeHtml(kicker)}
-        </div>
-        <h2 style="margin:0 0 16px;font-size:22px;line-height:1.2;color:#171717;">
-          ${escapeHtml(title)}
-        </h2>
-        <table style="width:100%;border-collapse:collapse;border-top:1px solid #d4d4d0;border-bottom:1px solid #d4d4d0;margin-bottom:18px;">
-          ${rowsHtml}
-        </table>
-        ${bodyHtml}
-        <p style="margin:20px 0 0;font-size:11px;color:#737370;">
-          Unilorin CBT Practice • Automated notification
-        </p>
-      </div>
-    </div>
-  `;
+  return renderBrandedEmailFrame({
+    kicker,
+    heading: title,
+    bodyHtml: `
+      <table style="width:100%;border-collapse:collapse;border-top:1px solid #d4d4d0;border-bottom:1px solid #d4d4d0;margin-bottom:18px;">
+        ${rowsHtml}
+      </table>
+      ${bodyHtml}
+    `,
+    footerNote: 'Unilorin Exam Prep • Automated notification',
+  });
 }
 
 export async function sendFeedbackEmail({

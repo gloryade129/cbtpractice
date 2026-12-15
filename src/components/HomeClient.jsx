@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Share2, Check, Lock, ArrowRight, ExternalLink, HelpCircle } from 'lucide-react';
-import { COURSE_LIST } from '@/data/courses';
+import { Share2, Check, Lock, ArrowRight, ExternalLink, HelpCircle, Bookmark, Upload } from 'lucide-react';
+import { COURSE_LIST, formatExamFormatLabel } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness } from '@/lib/cbtUtils';
 import { WHATSAPP_GROUP_NAME, getWhatsAppGroupUrl } from '@/lib/contactConfig';
@@ -48,7 +48,15 @@ function computeNextStep(progress) {
 }
 
 export default function HomeClient() {
-  const { progress, user, authLoading, openWelcomeGuide } = useCbt();
+  const {
+    progress,
+    user,
+    authLoading,
+    openWelcomeGuide,
+    pinnedCourses,
+    togglePinCourse,
+    isCoursePinned,
+  } = useCbt();
   const [copiedKey, setCopiedKey] = useState(null);
   const [campusStats, setCampusStats] = useState(null);
 
@@ -104,31 +112,15 @@ export default function HomeClient() {
               <h1 className={styles.signedHeadline}>Your CBT Study Roadmap</h1>
             </div>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('mcm201', '/mcm201')}
-                className="btn-secondary"
-              >
-                {copiedKey === 'mcm201' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'mcm201' ? 'MCM 201 Link Copied' : 'Copy MCM 201 Link'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('ift211', '/ift211')}
-                className="btn-secondary"
-              >
-                {copiedKey === 'ift211' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'ift211' ? 'IFT 211 Link Copied' : 'Copy IFT 211 Link'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('cos201', '/cos201')}
-                className="btn-secondary"
-              >
-                {copiedKey === 'cos201' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'cos201' ? 'COS 201 Link Copied' : 'Copy COS 201 Link'}</span>
-              </button>
-              <Link href="/leaderboard" data-route-label="Leaderboard" className="btn-secondary">
+              <Link href="/courses" data-route-label="Course Directory" className="btn-primary btn-sm">
+                <span>Browse All Courses ({COURSE_LIST.length})</span>
+                <ArrowRight size={14} />
+              </Link>
+              <Link href="/submit" data-route-label="Upload Course" className="btn-secondary btn-sm">
+                <Upload size={13} />
+                <span>Upload Course</span>
+              </Link>
+              <Link href="/leaderboard" data-route-label="Leaderboard" className="btn-secondary btn-sm">
                 Leaderboard
               </Link>
             </div>
@@ -193,12 +185,21 @@ export default function HomeClient() {
 
         <section className={styles.coursesSection}>
           <div className={styles.sectionHead}>
-            <span className="sr-meta">Your {COURSE_LIST.length} Exam Courses</span>
-            <span className="sr-meta">Goal: 85%+ Per Module &amp; Timed Mock</span>
+            <span className="sr-meta">
+              {pinnedCourses.length > 0
+                ? `My Pinned Courses (${pinnedCourses.length})`
+                : `Featured Exam Courses (${COURSE_LIST.length} Active)`}
+            </span>
+            <Link href="/courses" data-route-label="Course Directory" className={styles.dirLink}>
+              Browse Full Course Directory &rarr;
+            </Link>
           </div>
 
           <div className={styles.courseGrid}>
-            {COURSE_LIST.map((course, idx) => {
+            {(pinnedCourses.length > 0
+              ? COURSE_LIST.filter((c) => pinnedCourses.includes(c.id))
+              : COURSE_LIST
+            ).map((course) => {
               const cs = progress[course.id] || {};
               const readiness = computeReadiness(course, cs);
               const passedMods = course.modules.filter(
@@ -207,6 +208,7 @@ export default function HomeClient() {
               const bestMock = cs.mockHistory?.length
                 ? Math.max(...cs.mockHistory.map((h) => h.pct))
                 : null;
+              const pinned = isCoursePinned(course.id);
 
               return (
                 <div
@@ -216,11 +218,22 @@ export default function HomeClient() {
                 >
                   <div className={styles.cardTopRow}>
                     <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
-                      COURSE 0{idx + 1} • {idx === 0 ? 'START HERE' : 'NEXT COURSE'}
+                      {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)}
                     </span>
-                    <span className="sr-mono" style={{ fontSize: '12px', fontWeight: 700 }}>
-                      {readiness}% READY
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => togglePinCourse(course.id)}
+                        aria-pressed={pinned}
+                        className={`${styles.pinToggle} ${pinned ? styles.pinToggleActive : ''}`}
+                      >
+                        <Bookmark size={12} fill={pinned ? 'currentColor' : 'none'} />
+                        <span>{pinned ? 'Pinned' : 'Pin'}</span>
+                      </button>
+                      <span className="sr-mono" style={{ fontSize: '12px', fontWeight: 700 }}>
+                        {readiness}% READY
+                      </span>
+                    </div>
                   </div>
 
                   <h2 className={styles.cardTitle}>
@@ -414,30 +427,14 @@ export default function HomeClient() {
             </div>
 
             <div style={{ marginTop: '18px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('mcm201', '/mcm201')}
-                className="btn-secondary btn-sm"
-              >
-                {copiedKey === 'mcm201' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'mcm201' ? 'MCM 201 Link Copied' : 'Copy MCM 201 Link'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('ift211', '/ift211')}
-                className="btn-secondary btn-sm"
-              >
-                {copiedKey === 'ift211' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'ift211' ? 'IFT 211 Link Copied' : 'Copy IFT 211 Link'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => copyCourseLink('cos201', '/cos201')}
-                className="btn-secondary btn-sm"
-              >
-                {copiedKey === 'cos201' ? <Check size={14} /> : <Share2 size={14} />}
-                <span>{copiedKey === 'cos201' ? 'COS 201 Link Copied' : 'Copy COS 201 Link'}</span>
-              </button>
+              <Link href="/courses" data-route-label="Course Directory" className="btn-primary btn-sm">
+                <span>Browse Categorized Courses ({COURSE_LIST.length})</span>
+                <ArrowRight size={13} />
+              </Link>
+              <Link href="/submit" data-route-label="Upload Course" className="btn-secondary btn-sm">
+                <Upload size={13} />
+                <span>Upload Department Course</span>
+              </Link>
             </div>
           </div>
 
@@ -460,19 +457,21 @@ export default function HomeClient() {
       <section className={styles.coursesSection} aria-label="Courses Included">
         <div className={styles.sectionHead}>
           <span className="sr-meta">
-            What&apos;s Inside After Sign-Up (
+            Featured Categorized Courses (
             {COURSE_LIST.reduce(
               (sum, c) =>
                 sum + (c.questions?.length || 0) + (c.questionSets?.b?.questions?.length || 0),
               0
             )}{' '}
-            Verified Questions)
+            Verified Qs + Written Theory)
           </span>
-          <span className="sr-meta">Sign up above to unlock</span>
+          <Link href="/courses" data-route-label="Course Directory" className={styles.dirLink}>
+            Explore All Categories &rarr;
+          </Link>
         </div>
 
         <div className={styles.courseGrid}>
-          {COURSE_LIST.map((course, idx) => (
+          {COURSE_LIST.map((course) => (
             <div
               key={course.id}
               className={styles.courseCard}
@@ -480,7 +479,7 @@ export default function HomeClient() {
             >
               <div className={styles.cardTopRow}>
                 <span className="sr-mono" style={{ fontSize: '11px', color: '#858585' }}>
-                  COURSE 0{idx + 1} • {course.subcategory}
+                  {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)}
                 </span>
                 <span className={styles.lockTag}>
                   <Lock size={11} />

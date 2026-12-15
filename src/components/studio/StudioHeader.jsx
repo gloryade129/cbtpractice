@@ -4,16 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Moon, Sun, HelpCircle } from 'lucide-react';
+import { detectCourseFromPathname } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './StudioHeader.module.css';
 
-function detectScopedCourse(pathname) {
-  if (!pathname) return null;
-  if (pathname.startsWith('/mcm201') || pathname.startsWith('/course/mcm201')) return 'mcm201';
-  if (pathname.startsWith('/ift211') || pathname.startsWith('/course/ift211')) return 'ift211';
-  if (pathname.startsWith('/cos201') || pathname.startsWith('/course/cos201')) return 'cos201';
-  return null;
-}
+const GLOBAL_NAV_ITEMS = [
+  { key: 'index', num: '01', href: '/', label: 'Home' },
+  { key: 'courses', num: '02', href: '/courses', label: 'Courses' },
+  { key: 'submit', num: '03', href: '/submit', label: 'Upload Course' },
+  { key: 'leaderboard', num: '04', href: '/leaderboard', label: 'Leaderboard' },
+];
 
 export default function StudioHeader() {
   const pathname = usePathname();
@@ -27,70 +27,21 @@ export default function StudioHeader() {
   const [dotPos, setDotPos] = useState({ left: 0, visible: false });
   const [isDark, setIsDark] = useState(false);
 
-  const scopedCourseId = detectScopedCourse(pathname);
-
-  const navItems = useMemo(() => {
-    if (scopedCourseId === 'mcm201') {
-      return [
-        { key: 'hub', num: '01', href: '/mcm201', label: 'Course Hub' },
-        { key: 'notes', num: '02', href: '/course/mcm201/notes', label: 'Study Notes' },
-        { key: 'materials', num: '03', href: '/course/mcm201/materials', label: 'Materials (PDF)' },
-        { key: 'mock', num: '04', href: '/course/mcm201/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '05', href: '/leaderboard?course=mcm201', label: 'Leaderboard' },
-      ];
-    }
-    if (scopedCourseId === 'ift211') {
-      return [
-        { key: 'hub', num: '01', href: '/ift211', label: 'Course Hub' },
-        { key: 'notes', num: '02', href: '/course/ift211/notes', label: 'Study Notes' },
-        { key: 'materials', num: '03', href: '/course/ift211/materials', label: 'Materials (PDF)' },
-        { key: 'mock', num: '04', href: '/course/ift211/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '05', href: '/leaderboard?course=ift211', label: 'Leaderboard' },
-      ];
-    }
-    if (scopedCourseId === 'cos201') {
-      return [
-        { key: 'hub', num: '01', href: '/cos201', label: 'Course Hub' },
-        { key: 'notes', num: '02', href: '/course/cos201/notes', label: 'Study Notes' },
-        { key: 'materials', num: '03', href: '/course/cos201/materials', label: 'Materials (PDF)' },
-        { key: 'mock', num: '04', href: '/course/cos201/mock', label: 'Timed Mock' },
-        { key: 'leaderboard', num: '05', href: '/leaderboard?course=cos201', label: 'Leaderboard' },
-      ];
-    }
-    return [
-      { key: 'index', num: '01', href: '/', label: 'Home' },
-      { key: 'mcm201', num: '02', href: '/mcm201', label: 'MCM 201' },
-      { key: 'ift211', num: '03', href: '/ift211', label: 'IFT 211' },
-      { key: 'cos201', num: '04', href: '/cos201', label: 'COS 201' },
-      { key: 'submit', num: '05', href: '/submit', label: 'Upload Course' },
-      { key: 'leaderboard', num: '06', href: '/leaderboard', label: 'Leaderboard' },
-    ];
-  }, [scopedCourseId]);
+  const navItems = GLOBAL_NAV_ITEMS;
 
   const isItemActive = useCallback(
     (item) => {
-      if (scopedCourseId) {
-        if (item.key === 'hub') {
-          return (
-            pathname === `/${scopedCourseId}` ||
-            pathname === `/course/${scopedCourseId}`
-          );
-        }
-        return Boolean(pathname?.startsWith(item.href.split('?')[0]));
-      }
       if (item.key === 'index') return pathname === '/';
-      if (item.key === 'mcm201') {
-        return Boolean(pathname?.startsWith('/mcm201') || pathname?.startsWith('/course/mcm201'));
-      }
-      if (item.key === 'ift211') {
-        return Boolean(pathname?.startsWith('/ift211') || pathname?.startsWith('/course/ift211'));
-      }
-      if (item.key === 'cos201') {
-        return Boolean(pathname?.startsWith('/cos201') || pathname?.startsWith('/course/cos201'));
+      if (item.key === 'courses') {
+        return Boolean(
+          pathname === '/courses' ||
+            pathname?.startsWith('/courses/') ||
+            detectCourseFromPathname(pathname)
+        );
       }
       return Boolean(pathname?.startsWith(item.href));
     },
-    [pathname, scopedCourseId]
+    [pathname]
   );
 
   const mobileOpen = drawerPath === pathname;
@@ -203,23 +154,9 @@ export default function StudioHeader() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const brandHref = scopedCourseId ? `/${scopedCourseId}` : '/';
-  const brandMark =
-    scopedCourseId === 'mcm201'
-      ? 'MCM 201'
-      : scopedCourseId === 'ift211'
-      ? 'IFT 211'
-      : scopedCourseId === 'cos201'
-      ? 'COS 201'
-      : 'UIL';
-  const brandMask =
-    scopedCourseId === 'mcm201'
-      ? 'GROUP COMMUNICATION'
-      : scopedCourseId === 'ift211'
-      ? 'DIGITAL LOGIC DESIGN'
-      : scopedCourseId === 'cos201'
-      ? 'COMPUTER PROGRAMMING I'
-      : 'UNILORIN CBT PREP';
+  const brandHref = '/';
+  const brandMark = 'UIL';
+  const brandMask = 'UNILORIN EXAM PREP';
   const displayName = user ? (user.fullName || user.email || 'Account').split(' ')[0] : 'Sign In';
 
   return (
@@ -401,13 +338,7 @@ export default function StudioHeader() {
             </button>
           </div>
           <span className={styles.overlayLocation}>
-            {scopedCourseId === 'mcm201'
-              ? 'UNILORIN • UIL-MCM 201 GROUP COMMUNICATION'
-              : scopedCourseId === 'ift211'
-              ? 'UNILORIN • UIL-IFT 211 DIGITAL LOGIC DESIGN'
-              : scopedCourseId === 'cos201'
-              ? 'UNILORIN • COS 201 COMPUTER PROGRAMMING I'
-              : 'UNILORIN • CBT EXAM PREP'}
+            UNILORIN • EXAM PREP PORTAL (CBT &amp; WRITTEN)
           </span>
         </div>
       </div>

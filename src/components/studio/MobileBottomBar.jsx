@@ -4,26 +4,20 @@ import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { LayoutGrid, BookOpen, FileText, Timer, Trophy } from 'lucide-react';
+import { COURSE_IDS, detectCourseFromPathname } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './MobileBottomBar.module.css';
-
-const VALID_COURSES = ['mcm201', 'ift211', 'cos201'];
 
 function MobileBottomBarInner() {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const { user } = useCbt();
 
-  let scopedCourseId = null;
-  if (pathname === '/mcm201' || pathname.startsWith('/course/mcm201')) {
-    scopedCourseId = 'mcm201';
-  } else if (pathname === '/ift211' || pathname.startsWith('/course/ift211')) {
-    scopedCourseId = 'ift211';
-  } else if (pathname === '/cos201' || pathname.startsWith('/course/cos201')) {
-    scopedCourseId = 'cos201';
-  } else if (pathname === '/leaderboard') {
+  const matchedCourse = detectCourseFromPathname(pathname);
+  let scopedCourseId = matchedCourse?.id || null;
+  if (!scopedCourseId && pathname === '/leaderboard') {
     const q = searchParams?.get('course');
-    if (q && VALID_COURSES.includes(q)) {
+    if (q && COURSE_IDS.includes(q)) {
       scopedCourseId = q;
     }
   }

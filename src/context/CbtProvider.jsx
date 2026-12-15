@@ -1,9 +1,11 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { COURSE_IDS } from '@/data/courses';
 
 const STORAGE_KEY = 'uil_cbt_web_state_v1';
 const WELCOME_GUIDE_STORAGE_KEY = 'uil_prep_welcome_guide_v1';
+const PINNED_COURSES_STORAGE_KEY = 'uil_prep_pinned_courses_v1';
 
 const emptyCourseProgress = () => ({
   moduleBest: {},
@@ -14,11 +16,13 @@ const emptyCourseProgress = () => ({
   mockHistory: [],
 });
 
-const defaultState = () => ({
-  mcm201: emptyCourseProgress(),
-  ift211: emptyCourseProgress(),
-  cos201: emptyCourseProgress(),
-});
+const defaultState = () => {
+  const base = {};
+  for (const cid of COURSE_IDS) {
+    base[cid] = emptyCourseProgress();
+  }
+  return base;
+};
 
 function loadLocalProgress() {
   if (typeof window === 'undefined') return defaultState();
@@ -26,11 +30,11 @@ function loadLocalProgress() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    return {
-      mcm201: { ...emptyCourseProgress(), ...(parsed.mcm201 || {}) },
-      ift211: { ...emptyCourseProgress(), ...(parsed.ift211 || {}) },
-      cos201: { ...emptyCourseProgress(), ...(parsed.cos201 || {}) },
-    };
+    const merged = defaultState();
+    for (const key of Object.keys(parsed || {})) {
+      merged[key] = { ...emptyCourseProgress(), ...(parsed[key] || {}) };
+    }
+    return merged;
   } catch {
     return defaultState();
   }
@@ -59,6 +63,7 @@ export function CbtProvider({ children }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [feedbackModal, setFeedbackModal] = useState({ open: false, context: null });
   const [welcomeGuideOpen, setWelcomeGuideOpen] = useState(false);
+  const [pinnedCourses, setPinnedCourses] = useState([]);
   const userRef = useRef(null);
   const latestProgressRef = useRef(progress);
   const syncTimerRef = useRef(null);
@@ -86,6 +91,17 @@ export function CbtProvider({ children }) {
   useEffect(() => {
     const local = loadLocalProgress();
     setProgress(local);
+    try {
+      const rawPins = window.localStorage.getItem(PINNED_COURSES_STORAGE_KEY);
+      if (rawPins) {
+        const parsedPins = JSON.parse(rawPins);
+        if (Array.isArray(parsedPins)) {
+          setPinnedCourses(parsedPins.filter((x) => typeof x === 'string'));
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
     setHydrated(true);
 
     let active = true;
@@ -374,6 +390,27 @@ export function CbtProvider({ children }) {
     return () => window.clearTimeout(timer);
   }, [hydrated]);
 
+  const togglePinCourse = useCallback((courseId) => {
+    if (!courseId) return;
+    setPinnedCourses((prev) => {
+      const exists = prev.includes(courseId);
+      const next = exists ? prev.filter((id) => id !== courseId) : [...prev, courseId];
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(PINNED_COURSES_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const isCoursePinned = useCallback(
+    (courseId) => pinnedCourses.includes(courseId),
+    [pinnedCourses]
+  );
+
   const openFeedbackModal = useCallback((context = null) => {
     setFeedbackModal({ open: true, context });
   }, []);
@@ -452,6 +489,9 @@ export function CbtProvider({ children }) {
         welcomeGuideOpen,
         openWelcomeGuide,
         closeWelcomeGuide,
+        pinnedCourses,
+        togglePinCourse,
+        isCoursePinned,
         feedbackModal,
         openFeedbackModal,
         closeFeedbackModal,

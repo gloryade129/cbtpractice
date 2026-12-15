@@ -13,6 +13,8 @@ const BREVO_EMAIL_URL = 'https://api.brevo.com/v3/smtp/email';
 const BREVO_ACCOUNT_URL = 'https://api.brevo.com/v3/account';
 const PRIMARY_SITE_URL = 'https://uilcbtpractice.netlify.app';
 const MIRROR_SITE_URL = 'https://uilcbtpractice.vercel.app';
+const SITE_LOGO_URL = `${PRIMARY_SITE_URL}/icon-192.png`;
+const WHATSAPP_LOGO_URL = `${PRIMARY_SITE_URL}/whatsapp-group-logo.jpg`;
 
 function loadEnvLocal() {
   const envPath = path.resolve(process.cwd(), '.env.local');
@@ -110,12 +112,21 @@ function buildNewsletterPayload({ toEmail, toName, groupUrl }) {
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border:1.5px solid #171717;">
           <tr>
             <td style="padding:20px 24px;background:#171717;color:#f2f2f0;">
-              <div style="font-family:monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#db5a06;font-weight:700;">
-                UNILORIN EXAM PREP &bull; PLATFORM UPDATE
-              </div>
-              <h1 style="margin:8px 0 0;font-size:22px;line-height:1.25;font-weight:700;color:#f2f2f0;">
-                Major Study Upgrades + Official WhatsApp Support Group
-              </h1>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="56" valign="middle" style="padding-right:14px;">
+                    <img src="${SITE_LOGO_URL}" width="46" height="46" alt="Unilorin Exam Prep Logo" style="display:block;border-radius:10px;border:1px solid rgba(242,242,240,0.22);" />
+                  </td>
+                  <td valign="middle">
+                    <div style="font-family:monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#db5a06;font-weight:700;">
+                      UNILORIN EXAM PREP &bull; PLATFORM UPDATE
+                    </div>
+                    <h1 style="margin:6px 0 0;font-size:21px;line-height:1.25;font-weight:700;color:#f2f2f0;">
+                      Categorized Course Directory, Drive Reader &amp; Support Group
+                    </h1>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
@@ -147,8 +158,8 @@ function buildNewsletterPayload({ toEmail, toName, groupUrl }) {
                 </tr>
                 <tr>
                   <td style="padding:14px 16px;">
-                    <strong style="display:block;font-size:14px;color:#171717;margin-bottom:3px;">4. Quick Site Guide + Study Assistant</strong>
-                    <span style="font-size:13.5px;color:#4a4a46;">Tap <strong>Site Guide</strong> anytime for a 3-step walkthrough, or use the upgraded left-side Study Bot for quick links and feedback.</span>
+                    <strong style="display:block;font-size:14px;color:#171717;margin-bottom:3px;">4. Categorized Course Directory (/courses) &amp; Pin Courses</strong>
+                    <span style="font-size:13.5px;color:#4a4a46;">Browse courses by Department, Level, and CBT/Written format, pin your own courses to Home, or use the Quick Site Guide &amp; Study Assistant anytime.</span>
                   </td>
                 </tr>
               </table>
@@ -156,15 +167,24 @@ function buildNewsletterPayload({ toEmail, toName, groupUrl }) {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:18px;border:1.5px solid #128c7e;background:#f2fbf8;">
                 <tr>
                   <td style="padding:16px;">
-                    <div style="font-family:monospace;font-size:11px;font-weight:700;color:#128c7e;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">
-                      OFFICIAL STUDENT COMMUNITY &bull; ${escapeHtml(WHATSAPP_GROUP_NAME)}
-                    </div>
-                    <p style="margin:0 0 12px;font-size:13.5px;color:#171717;line-height:1.5;">
-                      Join our new WhatsApp Support Group to get instant alerts whenever new courses, Set B questions, or written guides drop &mdash; plus quick help before exams.
-                    </p>
-                    <a href="${escapeHtml(groupUrl)}" style="display:inline-block;padding:11px 18px;background:#128c7e;color:#ffffff;font-family:monospace;font-size:12px;font-weight:700;text-decoration:none;text-transform:uppercase;letter-spacing:0.04em;">
-                      Join WhatsApp Support Group &rarr;
-                    </a>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td width="64" valign="top" style="padding-right:12px;">
+                          <img src="${WHATSAPP_LOGO_URL}" width="52" height="52" alt="UIL PREP Support Group Logo" style="display:block;border-radius:50%;border:1.5px solid #25d366;background:#171717;" />
+                        </td>
+                        <td valign="top">
+                          <div style="font-family:monospace;font-size:11px;font-weight:700;color:#128c7e;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">
+                            OFFICIAL STUDENT COMMUNITY &bull; ${escapeHtml(WHATSAPP_GROUP_NAME)}
+                          </div>
+                          <p style="margin:0 0 12px;font-size:13.5px;color:#171717;line-height:1.5;">
+                            Join our new WhatsApp Support Group to get instant alerts whenever new courses, Set B questions, or written guides drop &mdash; plus quick help before exams.
+                          </p>
+                          <a href="${escapeHtml(groupUrl)}" style="display:inline-block;padding:11px 18px;background:#128c7e;color:#ffffff;font-family:monospace;font-size:12px;font-weight:700;text-decoration:none;text-transform:uppercase;letter-spacing:0.04em;">
+                            Join WhatsApp Support Group &rarr;
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                 </tr>
               </table>

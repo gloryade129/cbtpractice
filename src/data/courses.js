@@ -120,10 +120,55 @@ const COURSE_MATERIALS = {
   ],
 };
 
+const COURSE_CATALOG_META = {
+  mcm201: {
+    facultyId: 'cis',
+    faculty: 'Communication & Information Sciences',
+    departmentId: 'mass-comm',
+    department: 'Mass Communication',
+    level: '200L',
+    semester: 'Harmattan',
+    examFormat: 'hybrid',
+    tags: ['Mass Comm', 'Group Communication', 'CIS', '200L'],
+  },
+  ift211: {
+    facultyId: 'cis',
+    faculty: 'Communication & Information Sciences',
+    departmentId: 'info-tech',
+    department: 'Information Technology',
+    level: '200L',
+    semester: 'Harmattan',
+    examFormat: 'hybrid',
+    tags: ['IT', 'Digital Logic', 'Boolean', 'CIS', '200L'],
+  },
+  cos201: {
+    facultyId: 'cis',
+    faculty: 'Communication & Information Sciences',
+    departmentId: 'computer-science',
+    department: 'Computer Science',
+    level: '200L',
+    semester: 'Harmattan',
+    examFormat: 'hybrid',
+    tags: ['Computer Science', 'Programming', 'Java', 'CIS', '200L'],
+  },
+};
+
 function attachQuestionSets(baseCourse, setBQuestions) {
+  const catalogMeta = COURSE_CATALOG_META[baseCourse.id] || {
+    facultyId: 'general',
+    faculty: 'General Studies',
+    departmentId: 'general',
+    department: 'General',
+    level: '200L',
+    semester: 'Harmattan',
+    examFormat: baseCourse.examFormat || 'hybrid',
+    tags: [],
+  };
+
   return {
     ...baseCourse,
-    examFormat: baseCourse.examFormat || 'hybrid',
+    ...catalogMeta,
+    examFormat: baseCourse.examFormat || catalogMeta.examFormat || 'hybrid',
     materials: COURSE_MATERIALS[baseCourse.id] || [],
     theoryQuestions: THEORY_BANK[baseCourse.id] || [],
     questionSets: {
@@ -157,9 +202,66 @@ export const COURSES = {
 };
 
 export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course];
+export const COURSE_IDS = COURSE_LIST.map((c) => c.id);
 
 export function getCourse(courseId) {
   return COURSES[courseId] || null;
+}
+
+export function detectCourseFromPathname(pathname) {
+  if (!pathname) return null;
+  for (const c of COURSE_LIST) {
+    if (
+      pathname === `/${c.id}` ||
+      pathname.startsWith(`/${c.id}/`) ||
+      pathname === `/course/${c.id}` ||
+      pathname.startsWith(`/course/${c.id}/`)
+    ) {
+      return c;
+    }
+  }
+  return null;
+}
+
+export function getCatalogFaculties() {
+  const map = new Map();
+  for (const c of COURSE_LIST) {
+    if (!map.has(c.facultyId)) {
+      map.set(c.facultyId, { id: c.facultyId, name: c.faculty, count: 0 });
+    }
+    map.get(c.facultyId).count += 1;
+  }
+  return Array.from(map.values());
+}
+
+export function getCatalogDepartments(facultyId = '') {
+  const map = new Map();
+  for (const c of COURSE_LIST) {
+    if (facultyId && c.facultyId !== facultyId) continue;
+    if (!map.has(c.departmentId)) {
+      map.set(c.departmentId, {
+        id: c.departmentId,
+        name: c.department,
+        facultyId: c.facultyId,
+        faculty: c.faculty,
+        count: 0,
+      });
+    }
+    map.get(c.departmentId).count += 1;
+  }
+  return Array.from(map.values());
+}
+
+export function getCatalogLevels() {
+  const base = ['100L', '200L', '300L', '400L', '500L', 'GST'];
+  const present = new Set(COURSE_LIST.map((c) => c.level).filter(Boolean));
+  return base.filter((lvl) => present.has(lvl));
+}
+
+export function formatExamFormatLabel(fmt) {
+  if (fmt === 'written') return 'Written / Theory';
+  if (fmt === 'cbt') return 'CBT Only';
+  return 'CBT + Written';
 }
 
 export function getCourseQuestions(course, setId = 'a') {

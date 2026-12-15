@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Share2, Check, FileText, Shuffle, Timer, Target, PenTool } from 'lucide-react';
-import { getCourse, getCourseQuestions } from '@/data/courses';
+import { Share2, Check, FileText, Shuffle, Timer, Target, PenTool, Bookmark } from 'lucide-react';
+import { getCourse, getCourseQuestions, formatExamFormatLabel } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness, formatTime } from '@/lib/cbtUtils';
 import AuthGate from '@/components/studio/AuthGate';
@@ -35,7 +35,8 @@ export default function CourseHubClient({ course: initialCourse }) {
   const paramSet = rawSet === 'b' || rawSet === 'mix' ? rawSet : 'a';
   const [activeSet, setActiveSet] = useState(paramSet);
 
-  const { progress, resetCourseProgress } = useCbt();
+  const { progress, resetCourseProgress, isCoursePinned, togglePinCourse } = useCbt();
+  const pinned = isCoursePinned(course.id);
   const [hoveredMod, setHoveredMod] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -131,12 +132,23 @@ export default function CourseHubClient({ course: initialCourse }) {
         <section className={styles.hero}>
           <div className={styles.breadcrumbRow}>
             <span className="sr-meta">
-              {course.categoryLabel} • {setLabelTag}
+              {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)} • {setLabelTag}
             </span>
-            <button type="button" onClick={copyCourseLink} className="btn-secondary btn-sm">
-              {copied ? <Check size={13} /> : <Share2 size={13} />}
-              <span>{copied ? `${course.code} Link Copied` : `Copy ${course.code} Link`}</span>
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => togglePinCourse(course.id)}
+                className="btn-secondary btn-sm"
+                aria-pressed={pinned}
+              >
+                <Bookmark size={13} fill={pinned ? 'currentColor' : 'none'} />
+                <span>{pinned ? 'Pinned to Home' : 'Pin to Home'}</span>
+              </button>
+              <button type="button" onClick={copyCourseLink} className="btn-secondary btn-sm">
+                {copied ? <Check size={13} /> : <Share2 size={13} />}
+                <span>{copied ? `${course.code} Link Copied` : `Copy ${course.code} Link`}</span>
+              </button>
+            </div>
           </div>
 
           <div className={styles.heroGrid}>

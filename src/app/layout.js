@@ -6,6 +6,7 @@ import {
   RouteContentWrapper,
 } from '@/components/studio/MotionEngine';
 import StudioHeader from '@/components/studio/StudioHeader';
+import CourseSubNav from '@/components/studio/CourseSubNav';
 import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
 import MobileBottomBar from '@/components/studio/MobileBottomBar';
@@ -66,6 +67,7 @@ export default function RootLayout({ children }) {
             <FilmGrainAndCursor />
             <PageTransitionCurtain />
             <StudioHeader />
+            <CourseSubNav />
             <RouteContentWrapper>{children}</RouteContentWrapper>
             <StudioFooter />
             <AuthModal />
