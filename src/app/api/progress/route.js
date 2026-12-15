@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
-  getUserByEmail,
-  readSessionFromCookies,
+  getVerifiedSessionUser,
   sanitizeProgress,
   saveUserRecord,
   syncLeaderboardForUser,
@@ -9,14 +8,15 @@ import {
 
 export async function PUT(request) {
   try {
-    const session = await readSessionFromCookies();
-    if (!session) {
-      return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-    }
-
-    const record = await getUserByEmail(session.email);
+    const { record } = await getVerifiedSessionUser();
     if (!record) {
-      return NextResponse.json({ error: 'Account not found.' }, { status: 404 });
+      return NextResponse.json({ error: 'Not signed in.', code: 'AUTH_REQUIRED' }, { status: 401 });
+    }
+    if (!record.emailVerified) {
+      return NextResponse.json(
+        { error: 'Please verify your email address to sync progress.', code: 'EMAIL_NOT_VERIFIED' },
+        { status: 403 }
+      );
     }
 
     const body = await request.json();

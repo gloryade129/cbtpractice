@@ -9,6 +9,7 @@ import StudioHeader from '@/components/studio/StudioHeader';
 import CourseSubNav from '@/components/studio/CourseSubNav';
 import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
+import EmailVerificationOverlay from '@/components/studio/EmailVerificationOverlay';
 import MobileBottomBar from '@/components/studio/MobileBottomBar';
 import FeedbackModal from '@/components/studio/FeedbackModal';
 import WelcomeGuideModal from '@/components/studio/WelcomeGuideModal';
@@ -71,6 +72,7 @@ export default function RootLayout({ children }) {
             <RouteContentWrapper>{children}</RouteContentWrapper>
             <StudioFooter />
             <AuthModal />
+            <EmailVerificationOverlay />
             <WelcomeGuideModal />
             <FeedbackModal />
             <WhatsAppBotWidget />

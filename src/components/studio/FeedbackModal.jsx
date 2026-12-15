@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Star, X, Send, CheckCircle2 } from 'lucide-react';
+import { Star, X, Send, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
 import { CONTACT_EMAIL } from '@/lib/contactConfig';
 import styles from './FeedbackModal.module.css';
@@ -17,12 +17,16 @@ const CATEGORIES = [
 const RATING_LABELS = ['', 'Needs Work', 'Fair', 'Good', 'Very Good', 'Excellent!'];
 
 export default function FeedbackModal() {
-  const { feedbackModal, closeFeedbackModal, user } = useCbt();
+  const {
+    feedbackModal,
+    closeFeedbackModal,
+    user,
+    setAuthModalOpen,
+    openVerificationModal,
+  } = useCbt();
   const [rating, setRating] = useState(5);
   const [category, setCategory] = useState('Question Quality');
   const [message, setMessage] = useState('');
-  const [guestName, setGuestName] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [errMsg, setErrMsg] = useState('');
   const [done, setDone] = useState(false);
@@ -30,6 +34,7 @@ export default function FeedbackModal() {
   if (!feedbackModal?.open) return null;
 
   const ctx = feedbackModal.context || {};
+  const isVerifiedUser = Boolean(user && user.emailVerified);
 
   const resetAndClose = (reason = 'dismiss') => {
     setErrMsg('');
@@ -40,6 +45,7 @@ export default function FeedbackModal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isVerifiedUser) return;
     if (message.trim().length < 3) {
       setErrMsg('Please add a brief suggestion or comment.');
       return;
@@ -55,8 +61,6 @@ export default function FeedbackModal() {
           rating,
           category,
           message: message.trim(),
-          name: guestName.trim(),
-          email: guestEmail.trim(),
           courseId: ctx.courseId || null,
           activityType: ctx.activityType || null,
           scorePct: ctx.scorePct ?? null,
@@ -94,14 +98,14 @@ export default function FeedbackModal() {
         <div className={styles.head}>
           <div>
             <span className="sr-meta" style={{ color: 'var(--accent)' }}>
-              Help Improve Unilorin CBT Practice
+              Verified Student Feedback
             </span>
             <h2 id="feedbackModalTitle" className={styles.title}>
               How Was This Study Session?
             </h2>
             <p className={styles.sub}>
-              Rate the notes, questions, or speed. Your suggestions go straight to{' '}
-              <strong>{CONTACT_EMAIL}</strong>.
+              Rate the notes, questions, or speed. Feedback uses your verified account email and
+              goes straight to <strong>{CONTACT_EMAIL}</strong>.
             </p>
           </div>
           <button
@@ -127,13 +131,58 @@ export default function FeedbackModal() {
         {done ? (
           <div className={styles.doneBox}>
             <CheckCircle2 size={32} style={{ color: 'var(--success)', marginBottom: '8px' }} />
-            <h3 style={{ margin: '0 0 6px' }}>Thank You! Feedback Received</h3>
+            <h3 style={{ margin: '0 0 6px' }}>Thank You! Verified Feedback Sent</h3>
             <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-secondary)' }}>
-              Your rating and suggestions have been sent to Glory.
+              Sent from your verified account ({user?.email}).
             </p>
+          </div>
+        ) : !user ? (
+          <div className={styles.gateBox}>
+            <Lock size={24} style={{ color: 'var(--accent)', marginBottom: '8px' }} />
+            <h3 className={styles.gateTitle}>Sign In with a Verified Account Required</h3>
+            <p className={styles.gateSub}>
+              To prevent fake submissions and make sure we can reply to your suggestions, please
+              sign in or create a verified account first.
+            </p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                resetAndClose('dismiss');
+                setAuthModalOpen(true);
+              }}
+            >
+              Sign In / Create Verified Account &rarr;
+            </button>
+          </div>
+        ) : !user.emailVerified ? (
+          <div className={styles.gateBox}>
+            <Lock size={24} style={{ color: 'var(--accent)', marginBottom: '8px' }} />
+            <h3 className={styles.gateTitle}>Verify Your Email First</h3>
+            <p className={styles.gateSub}>
+              Your account email (<strong>{user.email}</strong>) must be verified before submitting
+              feedback.
+            </p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                resetAndClose('dismiss');
+                openVerificationModal();
+              }}
+            >
+              Enter 6-Digit Verification Code &rarr;
+            </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
+            <div className={styles.verifiedPill}>
+              <ShieldCheck size={15} />
+              <span>
+                Verified Account: <strong>{user.email}</strong>
+              </span>
+            </div>
+
             <span className={styles.label}>Your Rating</span>
             <div className={styles.starsRow} role="group" aria-label="Star rating">
               {[1, 2, 3, 4, 5].map((n) => (
@@ -177,25 +226,6 @@ export default function FeedbackModal() {
               required
             />
 
-            {!user && (
-              <div className={styles.guestGrid}>
-                <input
-                  type="text"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  className={styles.input}
-                />
-                <input
-                  type="email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="Your email (optional)"
-                  className={styles.input}
-                />
-              </div>
-            )}
-
             {errMsg && <p className={styles.err}>{errMsg}</p>}
 
             <div className={styles.actions}>
@@ -208,7 +238,7 @@ export default function FeedbackModal() {
               </button>
               <button type="submit" className="btn-primary" disabled={busy}>
                 <Send size={14} />
-                <span>{busy ? 'Sending...' : 'Send Feedback'}</span>
+                <span>{busy ? 'Sending...' : 'Send Verified Feedback'}</span>
               </button>
             </div>
           </form>

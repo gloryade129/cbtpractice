@@ -64,6 +64,13 @@ export function CbtProvider({ children }) {
   const [feedbackModal, setFeedbackModal] = useState({ open: false, context: null });
   const [welcomeGuideOpen, setWelcomeGuideOpen] = useState(false);
   const [pinnedCourses, setPinnedCourses] = useState([]);
+  const [verificationState, setVerificationState] = useState({
+    forced: false,
+    justSignedUp: false,
+    lastSentAt: 0,
+    lastSentOk: true,
+    lastError: '',
+  });
   const userRef = useRef(null);
   const latestProgressRef = useRef(progress);
   const syncTimerRef = useRef(null);
@@ -138,7 +145,7 @@ export function CbtProvider({ children }) {
       syncTimerRef.current = null;
     }
     const payload = overrideProgress || latestProgressRef.current;
-    if (!userRef.current || !payload) return;
+    if (!userRef.current || !userRef.current.emailVerified || !payload) return;
     dirtyRef.current = false;
     fetch('/api/progress', {
       method: 'PUT',
@@ -150,14 +157,14 @@ export function CbtProvider({ children }) {
 
   const scheduleProgressSync = useCallback((nextProgress) => {
     latestProgressRef.current = nextProgress;
-    if (!userRef.current) return;
+    if (!userRef.current || !userRef.current.emailVerified) return;
     dirtyRef.current = true;
     if (syncTimerRef.current) {
       clearTimeout(syncTimerRef.current);
     }
     syncTimerRef.current = setTimeout(() => {
       syncTimerRef.current = null;
-      if (!userRef.current) return;
+      if (!userRef.current || !userRef.current.emailVerified) return;
       dirtyRef.current = false;
       fetch('/api/progress', {
         method: 'PUT',
@@ -307,7 +314,7 @@ export function CbtProvider({ children }) {
   );
 
   const signUp = useCallback(
-    async ({ fullName, email, password }) => {
+    async ({ fullName, email, password, confirmPassword }) => {
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -315,6 +322,7 @@ export function CbtProvider({ children }) {
           fullName,
           email,
           password,
+          confirmPassword,
           localProgress: progress,
         }),
       });
@@ -324,7 +332,18 @@ export function CbtProvider({ children }) {
       }
       setUser(data.user);
       if (data.progress) setProgress(data.progress);
-      return { error: null };
+      setVerificationState({
+        forced: true,
+        justSignedUp: true,
+        lastSentAt: data.verificationSent ? Date.now() : 0,
+        lastSentOk: Boolean(data.verificationSent),
+        lastError: data.verificationError || '',
+      });
+      return {
+        error: null,
+        user: data.user,
+        verificationSent: Boolean(data.verificationSent),
+      };
     },
     [progress]
   );
@@ -346,22 +365,116 @@ export function CbtProvider({ children }) {
       }
       setUser(data.user);
       if (data.progress) setProgress(data.progress);
-      return { error: null };
+      setVerificationState((prev) => ({
+        ...prev,
+        justSignedUp: false,
+        forced: false,
+      }));
+      return { error: null, user: data.user };
     },
     [progress]
   );
 
   const signOut = useCallback(async () => {
-    if (dirtyRef.current && userRef.current) {
+    if (dirtyRef.current && userRef.current?.emailVerified) {
       flushProgressToServer(latestProgressRef.current, true);
     }
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
+    setVerificationState({
+      forced: false,
+      justSignedUp: false,
+      lastSentAt: 0,
+      lastSentOk: true,
+      lastError: '',
+    });
   }, [flushProgressToServer]);
 
-  // Auto-open Welcome Guide once for first-time visitors (after ~0.9s), never on /mock or /admin
+  const sendVerificationCode = useCallback(async ({ newEmail = '' } = {}) => {
+    const res = await fetch('/api/auth/send-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newEmail ? { newEmail } : {}),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data?.error || 'Could not send verification code.',
+        retryAfterSec: data?.retryAfterSec || 0,
+      };
+    }
+    setVerificationState((prev) => ({
+      ...prev,
+      lastSentAt: Date.now(),
+      lastSentOk: Boolean(data?.sent ?? true),
+      lastError: '',
+    }));
+    return {
+      ok: true,
+      alreadyVerified: Boolean(data?.alreadyVerified),
+      targetEmail: data?.targetEmail || '',
+      resendAfterSec: data?.resendAfterSec || 60,
+    };
+  }, []);
+
+  const verifyEmailCode = useCallback(
+    async ({ code, newEmail = '' }) => {
+      const res = await fetch('/api/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          ...(newEmail ? { newEmail } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: data?.error || 'Verification failed.' };
+      }
+      if (data?.user) {
+        userRef.current = data.user;
+        setUser(data.user);
+      }
+      setVerificationState({
+        forced: false,
+        justSignedUp: false,
+        lastSentAt: 0,
+        lastSentOk: true,
+        lastError: '',
+      });
+      // Immediately sync any progress gathered on this device once verified
+      queueMicrotask(() => {
+        flushProgressToServer(latestProgressRef.current, false);
+      });
+      return { ok: true, user: data.user };
+    },
+    [flushProgressToServer]
+  );
+
+  const openVerificationModal = useCallback(() => {
+    setVerificationState((prev) => ({ ...prev, forced: true }));
+  }, []);
+
+  const applyAuthenticatedReset = useCallback((nextUser, nextProgress) => {
+    if (nextUser) {
+      userRef.current = nextUser;
+      setUser(nextUser);
+    }
+    if (nextProgress) setProgress(nextProgress);
+    setVerificationState({
+      forced: false,
+      justSignedUp: false,
+      lastSentAt: 0,
+      lastSentOk: true,
+      lastError: '',
+    });
+  }, []);
+
+  // Auto-open Welcome Guide once for first-time visitors (after ~0.9s), never on /mock, /admin, or while unverified
   useEffect(() => {
-    if (!hydrated || typeof window === 'undefined') return undefined;
+    if (!hydrated || authLoading || typeof window === 'undefined') return undefined;
+    if (user && !user.emailVerified) return undefined;
     try {
       if (window.localStorage.getItem(WELCOME_GUIDE_STORAGE_KEY) === 'seen') {
         return undefined;
@@ -381,14 +494,15 @@ export function CbtProvider({ children }) {
         !curPath.includes('/mock') &&
         !curPath.startsWith('/admin') &&
         !authModalOpenRef.current &&
-        !feedbackOpenRef.current
+        !feedbackOpenRef.current &&
+        !(userRef.current && !userRef.current.emailVerified)
       ) {
         setWelcomeGuideOpen(true);
       }
     }, 900);
 
     return () => window.clearTimeout(timer);
-  }, [hydrated]);
+  }, [hydrated, authLoading, user]);
 
   const togglePinCourse = useCallback((courseId) => {
     if (!courseId) return;
@@ -453,6 +567,7 @@ export function CbtProvider({ children }) {
 
   const maybeTriggerRandomFeedback = useCallback((context = {}) => {
     if (typeof window === 'undefined' || welcomeGuideOpen) return;
+    if (!userRef.current || !userRef.current.emailVerified) return;
     try {
       const raw = window.localStorage.getItem('uil_cbt_feedback_meta');
       const meta = raw ? JSON.parse(raw) : {};
@@ -499,6 +614,11 @@ export function CbtProvider({ children }) {
         signUp,
         signIn,
         signOut,
+        verificationState,
+        sendVerificationCode,
+        verifyEmailCode,
+        openVerificationModal,
+        applyAuthenticatedReset,
         recordAnswer,
         toggleFlag,
         completeModuleDrill,

@@ -1,9 +1,23 @@
 import { NextResponse } from 'next/server';
-import { readSessionFromCookies, saveQuestionReport } from '@/lib/serverStore';
+import { getVerifiedSessionUser, saveQuestionReport } from '@/lib/serverStore';
 import { sendQuestionReportEmail } from '@/lib/emailClient';
 
 export async function POST(request) {
   try {
+    const { record } = await getVerifiedSessionUser();
+    if (!record) {
+      return NextResponse.json(
+        { error: 'Please sign in first to report a question.', code: 'AUTH_REQUIRED' },
+        { status: 401 }
+      );
+    }
+    if (!record.emailVerified) {
+      return NextResponse.json(
+        { error: 'Please verify your email address first.', code: 'EMAIL_NOT_VERIFIED' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json().catch(() => ({}));
     const courseId = String(body.courseId || '').trim().slice(0, 40);
     const questionId = String(body.questionId || '').trim().slice(0, 80);
@@ -19,9 +33,8 @@ export async function POST(request) {
       );
     }
 
-    const session = await readSessionFromCookies().catch(() => null);
-    const userName = session?.fullName || 'Student';
-    const userEmail = session?.email || null;
+    const userName = record.fullName;
+    const userEmail = record.email;
 
     const saved = await saveQuestionReport({
       userEmail,

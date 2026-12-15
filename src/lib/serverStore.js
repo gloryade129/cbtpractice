@@ -143,6 +143,31 @@ async function ensureSchema() {
           PRIMARY KEY (campaign_id, email)
         )
       `;
+      await sql`
+        ALTER TABLE cbt_users
+        ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE
+      `;
+      await sql`
+        ALTER TABLE cbt_users
+        ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_email_otps (
+          id SERIAL PRIMARY KEY,
+          user_uid TEXT NOT NULL,
+          target_email TEXT NOT NULL,
+          purpose TEXT NOT NULL,
+          code_hash TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          expires_at TIMESTAMPTZ NOT NULL,
+          consumed_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_cbt_email_otps_lookup
+        ON cbt_email_otps (user_uid, target_email, purpose, created_at DESC)
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -328,18 +353,7 @@ export function mergeProgress(remoteInput, localInput) {
   return merged;
 }
 
-export async function getUserByEmail(email) {
-  const norm = normalizeEmail(email);
-  if (!norm) return null;
-  await ensureSchema();
-  const sql = getSql();
-  const rows = await sql`
-    SELECT uid, email, full_name, password_salt, password_hash, progress, created_at, updated_at
-    FROM cbt_users
-    WHERE email = ${norm}
-    LIMIT 1
-  `;
-  const row = rows[0];
+function rowToUserRecord(row) {
   if (!row) return null;
   return {
     uid: row.uid,
@@ -348,9 +362,60 @@ export async function getUserByEmail(email) {
     passwordSalt: row.password_salt,
     passwordHash: row.password_hash,
     progress: sanitizeProgress(row.progress),
+    emailVerified: Boolean(row.email_verified),
+    emailVerifiedAt:
+      row.email_verified_at instanceof Date
+        ? row.email_verified_at.toISOString()
+        : row.email_verified_at
+        ? String(row.email_verified_at)
+        : null,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at || ''),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at || ''),
   };
+}
+
+export async function getUserByEmail(email) {
+  const norm = normalizeEmail(email);
+  if (!norm) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT uid, email, full_name, password_salt, password_hash, progress,
+           email_verified, email_verified_at, created_at, updated_at
+    FROM cbt_users
+    WHERE email = ${norm}
+    LIMIT 1
+  `;
+  return rowToUserRecord(rows[0]);
+}
+
+export async function getUserByUid(uid) {
+  const clean = String(uid || '').trim();
+  if (!clean) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT uid, email, full_name, password_salt, password_hash, progress,
+           email_verified, email_verified_at, created_at, updated_at
+    FROM cbt_users
+    WHERE uid = ${clean}
+    LIMIT 1
+  `;
+  return rowToUserRecord(rows[0]);
+}
+
+export async function getVerifiedSessionUser() {
+  const session = await readSessionFromCookies().catch(() => null);
+  if (!session) return { session: null, record: null };
+  let record = null;
+  if (session.uid) {
+    record = await getUserByUid(session.uid);
+  }
+  if (!record && session.email) {
+    record = await getUserByEmail(session.email);
+  }
+  if (!record) return { session, record: null };
+  return { session, record };
 }
 
 export async function saveUserRecord(record) {
@@ -358,9 +423,11 @@ export async function saveUserRecord(record) {
   const sql = getSql();
   const normEmail = normalizeEmail(record.email);
   const progressJson = JSON.stringify(sanitizeProgress(record.progress));
+  const verified = Boolean(record.emailVerified);
   await sql`
     INSERT INTO cbt_users (
-      email, uid, full_name, password_salt, password_hash, progress, created_at, updated_at
+      email, uid, full_name, password_salt, password_hash, progress,
+      email_verified, email_verified_at, created_at, updated_at
     )
     VALUES (
       ${normEmail},
@@ -369,6 +436,8 @@ export async function saveUserRecord(record) {
       ${record.passwordSalt},
       ${record.passwordHash},
       ${progressJson}::jsonb,
+      ${verified},
+      ${verified ? new Date() : null},
       NOW(),
       NOW()
     )
@@ -377,8 +446,184 @@ export async function saveUserRecord(record) {
       password_salt = EXCLUDED.password_salt,
       password_hash = EXCLUDED.password_hash,
       progress = EXCLUDED.progress,
+      email_verified = cbt_users.email_verified OR EXCLUDED.email_verified,
+      email_verified_at = COALESCE(cbt_users.email_verified_at, EXCLUDED.email_verified_at),
       updated_at = NOW()
   `;
+}
+
+function hashOtpCode(purpose, targetEmail, code) {
+  const norm = normalizeEmail(targetEmail);
+  const cleanCode = String(code || '').trim();
+  return crypto
+    .createHmac('sha256', getSecret())
+    .update(`${purpose}:${norm}:${cleanCode}`)
+    .digest('hex');
+}
+
+export async function createEmailOtp({
+  userUid,
+  targetEmail,
+  purpose = 'verify_email',
+  cooldownSec = 60,
+  ttlMinutes = 15,
+}) {
+  const uid = String(userUid || '').trim();
+  const email = normalizeEmail(targetEmail);
+  if (!uid || !email) {
+    return { ok: false, error: 'Missing account or email.' };
+  }
+  await ensureSchema();
+  const sql = getSql();
+
+  const recentRows = await sql`
+    SELECT created_at
+    FROM cbt_email_otps
+    WHERE user_uid = ${uid}
+      AND target_email = ${email}
+      AND purpose = ${purpose}
+      AND created_at > NOW() - (${cooldownSec} * INTERVAL '1 second')
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+
+  if (recentRows[0]?.created_at) {
+    const elapsedMs = Date.now() - new Date(recentRows[0].created_at).getTime();
+    const retryAfterSec = Math.max(1, Math.ceil((cooldownSec * 1000 - elapsedMs) / 1000));
+    return { ok: false, cooldown: true, retryAfterSec };
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const codeHash = hashOtpCode(purpose, email, code);
+  await sql`
+    INSERT INTO cbt_email_otps (user_uid, target_email, purpose, code_hash, expires_at, created_at)
+    VALUES (
+      ${uid},
+      ${email},
+      ${purpose},
+      ${codeHash},
+      NOW() + (${ttlMinutes} * INTERVAL '1 minute'),
+      NOW()
+    )
+  `;
+
+  return { ok: true, code, expiresInMinutes: ttlMinutes };
+}
+
+export async function verifyAndConsumeEmailOtp({
+  userUid,
+  targetEmail,
+  purpose = 'verify_email',
+  code,
+}) {
+  const uid = String(userUid || '').trim();
+  const email = normalizeEmail(targetEmail);
+  const cleanCode = String(code || '').replace(/\s+/g, '');
+  if (!uid || !email || !/^\d{6}$/.test(cleanCode)) {
+    return { ok: false, error: 'Please enter the 6-digit verification code sent to your email.' };
+  }
+
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, code_hash, attempts, expires_at
+    FROM cbt_email_otps
+    WHERE user_uid = ${uid}
+      AND target_email = ${email}
+      AND purpose = ${purpose}
+      AND consumed_at IS NULL
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+
+  const row = rows[0];
+  if (!row) {
+    return { ok: false, error: 'No active verification code found. Please request a new code.' };
+  }
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    return { ok: false, error: 'This verification code has expired. Please request a new code.' };
+  }
+  if (Number(row.attempts) >= 5) {
+    return { ok: false, error: 'Too many wrong attempts. Please request a fresh verification code.' };
+  }
+
+  const expectedHash = hashOtpCode(purpose, email, cleanCode);
+  const actualBuf = Buffer.from(row.code_hash, 'hex');
+  const expectedBuf = Buffer.from(expectedHash, 'hex');
+  const matches =
+    actualBuf.length === expectedBuf.length && crypto.timingSafeEqual(actualBuf, expectedBuf);
+
+  if (!matches) {
+    await sql`
+      UPDATE cbt_email_otps
+      SET attempts = attempts + 1
+      WHERE id = ${row.id}
+    `;
+    const left = Math.max(0, 4 - Number(row.attempts));
+    return {
+      ok: false,
+      error:
+        left > 0
+          ? `Incorrect code. ${left} ${left === 1 ? 'attempt' : 'attempts'} remaining.`
+          : 'Too many incorrect attempts. Please request a new verification code.',
+    };
+  }
+
+  await sql`
+    UPDATE cbt_email_otps
+    SET consumed_at = NOW()
+    WHERE id = ${row.id}
+  `;
+  return { ok: true };
+}
+
+export async function markUserEmailVerified({ uid, currentEmail, newEmail }) {
+  await ensureSchema();
+  const sql = getSql();
+  const target = normalizeEmail(newEmail || currentEmail);
+  const existingEmail = normalizeEmail(currentEmail);
+
+  if (target && target !== existingEmail) {
+    const taken = await getUserByEmail(target);
+    if (taken && taken.uid !== uid) {
+      return { ok: false, status: 409, error: 'That email address is already registered to another account.' };
+    }
+    await sql`
+      UPDATE cbt_users
+      SET email = ${target},
+          email_verified = TRUE,
+          email_verified_at = COALESCE(email_verified_at, NOW()),
+          updated_at = NOW()
+      WHERE uid = ${uid}
+    `;
+  } else {
+    await sql`
+      UPDATE cbt_users
+      SET email_verified = TRUE,
+          email_verified_at = COALESCE(email_verified_at, NOW()),
+          updated_at = NOW()
+      WHERE uid = ${uid}
+    `;
+  }
+
+  const updated = await getUserByUid(uid);
+  return { ok: true, user: updated };
+}
+
+export async function updateUserPasswordAndVerify({ uid, newPassword }) {
+  await ensureSchema();
+  const sql = getSql();
+  const { salt, hash } = hashPassword(newPassword);
+  await sql`
+    UPDATE cbt_users
+    SET password_salt = ${salt},
+        password_hash = ${hash},
+        email_verified = TRUE,
+        email_verified_at = COALESCE(email_verified_at, NOW()),
+        updated_at = NOW()
+    WHERE uid = ${uid}
+  `;
+  return getUserByUid(uid);
 }
 
 export async function syncLeaderboardForUser(userRecord) {
@@ -477,6 +722,8 @@ export function publicUserShape(record) {
     uid: record.uid,
     email: record.email,
     fullName: record.fullName,
+    emailVerified: Boolean(record.emailVerified),
+    emailVerifiedAt: record.emailVerifiedAt || null,
   };
 }
 

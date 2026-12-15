@@ -5,7 +5,31 @@ export const SITE_LOGO_URL = 'https://uilcbtpractice.netlify.app/icon-192.png';
 export const WHATSAPP_LOGO_URL = 'https://uilcbtpractice.netlify.app/whatsapp-group-logo.jpg';
 
 export function isBrevoConfigured() {
-  return Boolean(process.env.BREVO_API_KEY);
+  return Boolean(process.env.BREVO_API_KEY || process.env.BREVO_API_KEY_2);
+}
+
+function getBrevoSenders() {
+  const senders = [];
+  if (process.env.BREVO_API_KEY) {
+    senders.push({
+      label: 'primary',
+      apiKey: process.env.BREVO_API_KEY,
+      email: process.env.BREVO_SENDER_EMAIL || 'globalgraphics129@gmail.com',
+      name: process.env.BREVO_SENDER_NAME || 'Unilorin Exam Prep',
+    });
+  }
+  if (process.env.BREVO_API_KEY_2) {
+    senders.push({
+      label: 'failover',
+      apiKey: process.env.BREVO_API_KEY_2,
+      email: process.env.BREVO_SENDER_EMAIL_2 || 'adeniranglory129@gmail.com',
+      name:
+        process.env.BREVO_SENDER_NAME_2 ||
+        process.env.BREVO_SENDER_NAME ||
+        'Unilorin Exam Prep',
+    });
+  }
+  return senders;
 }
 
 function escapeHtml(value) {
@@ -17,47 +41,62 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export async function sendBrevoEmail({ subject, htmlContent, replyTo }) {
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) {
+export async function sendBrevoEmail({
+  to,
+  toName,
+  subject,
+  htmlContent,
+  textContent,
+  replyTo,
+}) {
+  const senders = getBrevoSenders();
+  if (!senders.length) {
     return { sent: false, reason: 'BREVO_API_KEY missing' };
   }
 
-  const senderEmail = process.env.BREVO_SENDER_EMAIL || 'globalgraphics129@gmail.com';
-  const senderName = process.env.BREVO_SENDER_NAME || 'Unilorin Exam Prep';
+  const recipientEmail = String(to || CONTACT_EMAIL).trim();
+  const recipientName = String(toName || (to ? recipientEmail.split('@')[0] : 'Glory Adeniran')).trim();
 
-  const payload = {
-    sender: { name: senderName, email: senderEmail },
-    to: [{ email: CONTACT_EMAIL, name: 'Glory Adeniran' }],
-    subject,
-    htmlContent,
-  };
-
-  if (replyTo && String(replyTo).includes('@')) {
-    payload.replyTo = { email: String(replyTo).trim() };
-  }
-
-  try {
-    const res = await fetch(BREVO_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        'api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      return { sent: false, error: `Brevo ${res.status}: ${errText.slice(0, 200)}` };
+  let lastError = 'Brevo request failed';
+  for (const sender of senders) {
+    const payload = {
+      sender: { name: sender.name, email: sender.email },
+      to: [{ email: recipientEmail, name: recipientName }],
+      subject,
+      htmlContent,
+    };
+    if (textContent) {
+      payload.textContent = textContent;
+    }
+    if (replyTo && String(replyTo).includes('@')) {
+      payload.replyTo = { email: String(replyTo).trim() };
     }
 
-    const data = await res.json().catch(() => ({}));
-    return { sent: true, messageId: data.messageId || null };
-  } catch (err) {
-    return { sent: false, error: err?.message || 'Brevo request failed' };
+    try {
+      const res = await fetch(BREVO_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'api-key': sender.apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        lastError = `Brevo ${res.status} (${sender.label}): ${errText.slice(0, 200)}`;
+        continue;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      return { sent: true, messageId: data.messageId || null, senderUsed: sender.label };
+    } catch (err) {
+      lastError = err?.message || `Brevo ${sender.label} failed`;
+    }
   }
+
+  return { sent: false, error: lastError };
 }
 
 export function renderBrandedEmailFrame({ kicker, heading, bodyHtml, footerNote }) {
@@ -316,5 +355,76 @@ export async function sendMaterialSubmissionEmail({
     subject: `[New Course Upload] ${courseCode} (${formatLabel}) — ${submitterName || 'Student'}`,
     htmlContent,
     replyTo: submitterContact && submitterContact.includes('@') ? submitterContact : undefined,
+  });
+}
+
+export async function sendVerificationCodeEmail({
+  toEmail,
+  fullName,
+  code,
+  purpose = 'verify_email',
+}) {
+  const firstName = String(fullName || '').trim().split(/\s+/)[0] || 'Scholar';
+  const isReset = purpose === 'reset_password';
+  const isChange = purpose === 'change_email';
+
+  const kicker = isReset
+    ? 'Password Reset Code'
+    : isChange
+    ? 'Confirm New Email'
+    : 'Email Verification';
+
+  const heading = isReset
+    ? 'Reset Your Password'
+    : isChange
+    ? 'Verify Your Updated Email Address'
+    : 'Verify Your Unilorin Exam Prep Account';
+
+  const intro = isReset
+    ? `Hi ${firstName}, use the 6-digit code below to reset your Unilorin Exam Prep password:`
+    : isChange
+    ? `Hi ${firstName}, enter this 6-digit code to confirm your updated email address (your saved study progress stays safe):`
+    : `Hi ${firstName}, enter this 6-digit verification code in the app to activate your account:`;
+
+  const htmlContent = renderBrandedEmailFrame({
+    kicker,
+    heading,
+    bodyHtml: `
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#272725;">
+        ${escapeHtml(intro)}
+      </p>
+      <div style="margin:0 0 18px;padding:18px 16px;background:#fafaf8;border:1.5px solid #171717;text-align:center;">
+        <div style="font-family:monospace;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:#737370;margin-bottom:6px;">
+          6-Digit Verification Code
+        </div>
+        <div style="font-family:monospace;font-size:32px;font-weight:700;letter-spacing:0.24em;color:#171717;">
+          ${escapeHtml(code)}
+        </div>
+      </div>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#52524e;">
+        This code expires in <strong>15 minutes</strong>. If you did not request this code, you can safely ignore this email.
+      </p>
+    `,
+    footerNote: `Sent to ${toEmail} • Unilorin Exam Prep Security`,
+  });
+
+  const textContent = [
+    intro,
+    '',
+    `Verification Code: ${code}`,
+    '',
+    'Expires in 15 minutes. If you did not request this, please ignore this email.',
+  ].join('\n');
+
+  const subject = isReset
+    ? `Reset Password Code: ${code} — Unilorin Exam Prep`
+    : `Your Verification Code: ${code} — Unilorin Exam Prep`;
+
+  return sendBrevoEmail({
+    to: toEmail,
+    toName: fullName || firstName,
+    subject,
+    htmlContent,
+    textContent,
   });
 }

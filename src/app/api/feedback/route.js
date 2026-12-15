@@ -1,9 +1,29 @@
 import { NextResponse } from 'next/server';
-import { readSessionFromCookies, saveFeedback } from '@/lib/serverStore';
+import { getVerifiedSessionUser, saveFeedback } from '@/lib/serverStore';
 import { sendFeedbackEmail } from '@/lib/emailClient';
 
 export async function POST(request) {
   try {
+    const { record } = await getVerifiedSessionUser();
+    if (!record) {
+      return NextResponse.json(
+        {
+          error: 'Please sign in with a verified account to submit feedback.',
+          code: 'AUTH_REQUIRED',
+        },
+        { status: 401 }
+      );
+    }
+    if (!record.emailVerified) {
+      return NextResponse.json(
+        {
+          error: 'Please verify your email address before submitting feedback.',
+          code: 'EMAIL_NOT_VERIFIED',
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json().catch(() => ({}));
     const rating = Number(body.rating);
     const message = String(body.message || '').trim().slice(0, 2000);
@@ -17,15 +37,21 @@ export async function POST(request) {
     const pageUrl = body.pageUrl ? String(body.pageUrl).trim().slice(0, 300) : null;
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return NextResponse.json({ error: 'Please select a star rating between 1 and 5.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Please select a star rating between 1 and 5.' },
+        { status: 400 }
+      );
     }
     if (message.length < 3) {
-      return NextResponse.json({ error: 'Please write a short comment or suggestion.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Please write a short comment or suggestion.' },
+        { status: 400 }
+      );
     }
 
-    const session = await readSessionFromCookies().catch(() => null);
-    const userName = session?.fullName || String(body.name || '').trim().slice(0, 100) || 'Student';
-    const userEmail = session?.email || String(body.email || '').trim().slice(0, 140) || null;
+    // Strictly lock email and name to the verified account in Postgres
+    const userName = record.fullName;
+    const userEmail = record.email;
 
     const saved = await saveFeedback({
       userEmail,
@@ -54,6 +80,7 @@ export async function POST(request) {
     return NextResponse.json({
       ok: true,
       id: saved?.id || null,
+      userEmail,
       emailSent: Boolean(emailRes?.sent),
     });
   } catch (err) {

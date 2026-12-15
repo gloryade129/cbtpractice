@@ -1,21 +1,18 @@
 import { NextResponse } from 'next/server';
 import {
-  getUserByEmail,
+  getVerifiedSessionUser,
   publicUserShape,
-  readSessionFromCookies,
   sanitizeProgress,
 } from '@/lib/serverStore';
 
 export async function GET() {
   try {
-    const session = await readSessionFromCookies();
-    if (!session) {
-      return NextResponse.json({ user: null, progress: null }, { headers: { 'Cache-Control': 'no-store' } });
-    }
-
-    const record = await getUserByEmail(session.email);
+    const { record } = await getVerifiedSessionUser();
     if (!record) {
-      return NextResponse.json({ user: null, progress: null }, { headers: { 'Cache-Control': 'no-store' } });
+      return NextResponse.json(
+        { user: null, progress: null },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 
     return NextResponse.json(
@@ -27,6 +24,9 @@ export async function GET() {
     );
   } catch (err) {
     console.error('[auth/me] error:', err);
-    return NextResponse.json({ user: null, progress: null }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(
+      { user: null, progress: null },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }

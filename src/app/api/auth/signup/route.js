@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import {
+  createEmailOtp,
   createSessionToken,
   getUserByEmail,
   hashPassword,
@@ -12,13 +13,16 @@ import {
   sessionCookieOptions,
   syncLeaderboardForUser,
 } from '@/lib/serverStore';
+import { sendVerificationCodeEmail } from '@/lib/emailClient';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const fullName = String(body?.fullName || '').trim();
     const email = normalizeEmail(body?.email);
     const password = String(body?.password || '');
+    const hasConfirm = body?.confirmPassword !== undefined;
+    const confirmPassword = String(body?.confirmPassword || '');
 
     if (fullName.length < 2) {
       return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
@@ -29,6 +33,12 @@ export async function POST(request) {
     if (password.length < 6) {
       return NextResponse.json(
         { error: 'Password must be at least 6 characters long.' },
+        { status: 400 }
+      );
+    }
+    if (hasConfirm && password !== confirmPassword) {
+      return NextResponse.json(
+        { error: 'Passwords do not match. Please confirm your password.' },
         { status: 400 }
       );
     }
@@ -52,6 +62,8 @@ export async function POST(request) {
       passwordSalt: salt,
       passwordHash: hash,
       progress,
+      emailVerified: false,
+      emailVerifiedAt: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -59,10 +71,35 @@ export async function POST(request) {
     await saveUserRecord(record);
     await syncLeaderboardForUser(record);
 
+    let verificationSent = false;
+    let verificationError = null;
+    const otpRes = await createEmailOtp({
+      userUid: uid,
+      targetEmail: email,
+      purpose: 'verify_email',
+      cooldownSec: 60,
+      ttlMinutes: 15,
+    });
+    if (otpRes.ok) {
+      const mailRes = await sendVerificationCodeEmail({
+        toEmail: email,
+        fullName,
+        code: otpRes.code,
+        purpose: 'verify_email',
+      });
+      verificationSent = Boolean(mailRes?.sent);
+      if (!verificationSent) {
+        verificationError = mailRes?.error || 'Could not deliver verification email right now.';
+      }
+    }
+
     const token = createSessionToken({ uid, email, fullName });
     const res = NextResponse.json({
       user: publicUserShape(record),
       progress: record.progress,
+      verificationSent,
+      verificationError,
+      resendAfterSec: 60,
     });
     res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
     return res;

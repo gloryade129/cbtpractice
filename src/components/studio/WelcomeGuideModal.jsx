@@ -26,7 +26,13 @@ const STEPS = [
 ];
 
 export default function WelcomeGuideModal() {
-  const { welcomeGuideOpen, closeWelcomeGuide, user } = useCbt();
+  const {
+    welcomeGuideOpen,
+    closeWelcomeGuide,
+    user,
+    setAuthModalOpen,
+    openVerificationModal,
+  } = useCbt();
   const [step, setStep] = useState(0);
   const [courseRequest, setCourseRequest] = useState('');
   const [reqBusy, setReqBusy] = useState(false);
@@ -298,24 +304,50 @@ export default function WelcomeGuideModal() {
                 <label htmlFor="guide-course-request" className={styles.requestLabel}>
                   Optional: Want another course added next?
                 </label>
-                <div className={styles.requestRow}>
-                  <input
-                    id="guide-course-request"
-                    type="text"
-                    value={courseRequest}
-                    onChange={(e) => setCourseRequest(e.target.value)}
-                    placeholder="e.g., GST 211 or CSC 201 (CBT / Written)"
-                    className={styles.requestInput}
-                  />
-                  <button type="submit" disabled={reqBusy} className={styles.requestBtn}>
-                    <Send size={13} />
-                    <span>{reqBusy ? 'Sending...' : 'Send'}</span>
+                {!user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeWelcomeGuide();
+                      setAuthModalOpen(true);
+                    }}
+                    className="btn-secondary btn-sm"
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    Sign In with Verified Account to Request a Course &rarr;
                   </button>
-                </div>
+                ) : !user.emailVerified ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeWelcomeGuide();
+                      openVerificationModal();
+                    }}
+                    className="btn-secondary btn-sm"
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    Verify Email ({user.email}) to Request a Course &rarr;
+                  </button>
+                ) : (
+                  <div className={styles.requestRow}>
+                    <input
+                      id="guide-course-request"
+                      type="text"
+                      value={courseRequest}
+                      onChange={(e) => setCourseRequest(e.target.value)}
+                      placeholder="e.g., GST 211 or CSC 201 (CBT / Written)"
+                      className={styles.requestInput}
+                    />
+                    <button type="submit" disabled={reqBusy} className={styles.requestBtn}>
+                      <Send size={13} />
+                      <span>{reqBusy ? 'Sending...' : 'Send'}</span>
+                    </button>
+                  </div>
+                )}
                 {reqErr && <p className={styles.reqErr}>{reqErr}</p>}
                 {reqDone && (
                   <p className={styles.reqOk}>
-                    Request sent to Glory! Join the WhatsApp group above for launch updates.
+                    Request sent from {user?.email}! Join the WhatsApp group above for launch updates.
                   </p>
                 )}
               </form>
