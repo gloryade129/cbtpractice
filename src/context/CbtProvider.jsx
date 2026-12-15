@@ -56,6 +56,7 @@ export function CbtProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [feedbackModal, setFeedbackModal] = useState({ open: false, context: null });
   const userRef = useRef(null);
   const latestProgressRef = useRef(progress);
   const syncTimerRef = useRef(null);
@@ -330,6 +331,58 @@ export function CbtProvider({ children }) {
     setUser(null);
   }, [flushProgressToServer]);
 
+  const openFeedbackModal = useCallback((context = null) => {
+    setFeedbackModal({ open: true, context });
+  }, []);
+
+  const closeFeedbackModal = useCallback((reason = 'dismiss') => {
+    setFeedbackModal({ open: false, context: null });
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('uil_cbt_feedback_meta');
+      const prev = raw ? JSON.parse(raw) : {};
+      if (reason === 'submitted') {
+        window.localStorage.setItem(
+          'uil_cbt_feedback_meta',
+          JSON.stringify({ ...prev, submittedAt: Date.now(), dismissedSessionsLeft: 0 })
+        );
+      } else {
+        window.localStorage.setItem(
+          'uil_cbt_feedback_meta',
+          JSON.stringify({ ...prev, dismissedSessionsLeft: 2 })
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const maybeTriggerRandomFeedback = useCallback((context = {}) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('uil_cbt_feedback_meta');
+      const meta = raw ? JSON.parse(raw) : {};
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      if (meta.submittedAt && Date.now() - meta.submittedAt < sevenDaysMs) {
+        return;
+      }
+      if ((meta.dismissedSessionsLeft || 0) > 0) {
+        window.localStorage.setItem(
+          'uil_cbt_feedback_meta',
+          JSON.stringify({ ...meta, dismissedSessionsLeft: meta.dismissedSessionsLeft - 1 })
+        );
+        return;
+      }
+      if (Math.random() < 0.45) {
+        setFeedbackModal({ open: true, context });
+      }
+    } catch {
+      if (Math.random() < 0.45) {
+        setFeedbackModal({ open: true, context });
+      }
+    }
+  }, []);
+
   return (
     <CbtContext.Provider
       value={{
@@ -339,6 +392,10 @@ export function CbtProvider({ children }) {
         authLoading,
         authModalOpen,
         setAuthModalOpen,
+        feedbackModal,
+        openFeedbackModal,
+        closeFeedbackModal,
+        maybeTriggerRandomFeedback,
         signUp,
         signIn,
         signOut,

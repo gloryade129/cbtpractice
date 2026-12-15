@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getCourse, getCourseQuestions } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
@@ -9,19 +9,23 @@ import { buildStratifiedMockQuestions, formatTime, LETTERS } from '@/lib/cbtUtil
 import AuthGate from '@/components/studio/AuthGate';
 import StepBar from '@/components/studio/StepBar';
 import LogicVisual from '@/components/LogicVisual';
+import ReportQuestionBtn from '@/components/studio/ReportQuestionBtn';
+import ScoreCardModal from '@/components/studio/ScoreCardModal';
 import styles from './QuizEngine.module.css';
 
 export default function MockClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
   const searchParams = useSearchParams();
   const paramSet = searchParams.get('set') === 'b' ? 'b' : 'a';
-  const { recordMockAttempt } = useCbt();
+  const { user, recordMockAttempt, maybeTriggerRandomFeedback } = useCbt();
 
   const [selectedSet, setSelectedSet] = useState(paramSet);
   const [session, setSession] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [scoreCardOpen, setScoreCardOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all');
+  const feedbackTimerRef = useRef(null);
 
   useEffect(() => {
     setSelectedSet(paramSet);
@@ -87,7 +91,16 @@ export default function MockClient({ course: initialCourse }) {
     recordMockAttempt(course.id, result, outcomes);
     setConfirmOpen(false);
     setSession((prev) => ({ ...prev, submitted: true, result }));
-  }, [session, course, recordMockAttempt]);
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => {
+      maybeTriggerRandomFeedback({
+        courseId: course.id,
+        courseCode: course.code,
+        activityType: 'Timed CBT Mock',
+        scorePct: pct,
+      });
+    }, 1200);
+  }, [session, course, recordMockAttempt, maybeTriggerRandomFeedback]);
 
   useEffect(() => {
     if (!session || session.submitted) return;
@@ -260,6 +273,13 @@ export default function MockClient({ course: initialCourse }) {
               >
                 Drill Missed Questions
               </Link>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setScoreCardOpen(true)}
+              >
+                Share Score Card
+              </button>
               <Link
                 href={`/leaderboard?course=${course.id}`}
                 data-route-label="Leaderboard"
@@ -269,6 +289,19 @@ export default function MockClient({ course: initialCourse }) {
               </Link>
             </div>
           </div>
+
+          <ScoreCardModal
+            open={scoreCardOpen}
+            onClose={() => setScoreCardOpen(false)}
+            courseId={course.id}
+            courseCode={course.code}
+            courseTitle={course.title}
+            score={score}
+            total={total}
+            pct={pct}
+            activityLabel={`${course.mockCount}-Q Timed CBT Mock`}
+            studentName={user?.fullName || 'Unilorin Student'}
+          />
 
           <h2 style={{ fontSize: '1.25rem', marginBottom: '10px' }}>Per-Module Breakdown</h2>
           <table className="study-table">
@@ -345,6 +378,12 @@ export default function MockClient({ course: initialCourse }) {
                         Handwritten Note High-Yield
                       </span>
                     )}
+                    <ReportQuestionBtn
+                      courseId={course.id}
+                      questionId={q.id}
+                      setId={session.setId}
+                      questionText={q.question}
+                    />
                   </div>
                   <p style={{ margin: '0 0 8px', fontWeight: 500 }}>{q.question}</p>
                   {q.diagram && <LogicVisual diagram={q.diagram} />}
@@ -422,20 +461,28 @@ export default function MockClient({ course: initialCourse }) {
 
             <div className={styles.quizHeader}>
               <span className={styles.tag}>Exam Mode (Feedback Shown After Submit)</span>
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => {
-                  setSession((prev) => {
-                    const next = new Set(prev.flaggedLocal);
-                    if (next.has(q.id)) next.delete(q.id);
-                    else next.add(q.id);
-                    return { ...prev, flaggedLocal: next };
-                  });
-                }}
-              >
-                {isFlagged ? 'Flagged ★' : 'Flag ☆'}
-              </button>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <ReportQuestionBtn
+                  courseId={course.id}
+                  questionId={q.id}
+                  setId={session.setId}
+                  questionText={q.question}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => {
+                    setSession((prev) => {
+                      const next = new Set(prev.flaggedLocal);
+                      if (next.has(q.id)) next.delete(q.id);
+                      else next.add(q.id);
+                      return { ...prev, flaggedLocal: next };
+                    });
+                  }}
+                >
+                  {isFlagged ? 'Flagged ★' : 'Flag ☆'}
+                </button>
+              </div>
             </div>
 
             <p className={styles.qStem}>{q.question}</p>

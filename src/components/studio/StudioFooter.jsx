@@ -4,6 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { getCourse } from '@/data/courses';
+import { useCbt } from '@/context/CbtProvider';
+import {
+  CONTACT_EMAIL,
+  CONTACT_WHATSAPP_DISPLAY,
+  buildTrackedWhatsAppUrl,
+} from '@/lib/contactConfig';
 import FadeInSection from './FadeInSection';
 import styles from './StudioFooter.module.css';
 
@@ -17,6 +23,7 @@ function detectScopedCourse(pathname) {
 
 export default function StudioFooter() {
   const pathname = usePathname();
+  const { openFeedbackModal } = useCbt();
   const arrowWrapRef = useRef(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -301,7 +308,43 @@ export default function StudioFooter() {
               ? `Unilorin CBT Prep • ${scopedCourse.code}`
               : 'Unilorin CBT Prep Portal • UIL-MCM 201, UIL-IFT 211 & COS 201'}
           </span>
-          <span>Good luck in your exams</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+            <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'inherit', textDecoration: 'underline' }}>
+              {CONTACT_EMAIL}
+            </a>
+            <a
+              href={buildTrackedWhatsAppUrl({
+                courseCode: scopedCourse?.code || '',
+                message: 'Hi Glory, I am reaching out from Unilorin CBT Practice.',
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'inherit', textDecoration: 'underline' }}
+            >
+              WhatsApp: {CONTACT_WHATSAPP_DISPLAY}
+            </a>
+            <button
+              type="button"
+              onClick={() =>
+                openFeedbackModal({
+                  courseId: scopedCourse?.id || null,
+                  courseCode: scopedCourse?.code || 'Portal',
+                  activityType: 'Footer Feedback',
+                })
+              }
+              style={{
+                border: '1px solid var(--hair-strong)',
+                background: 'transparent',
+                color: 'inherit',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontFamily: 'var(--font-mono)',
+                cursor: 'pointer',
+              }}
+            >
+              Give Feedback
+            </button>
+          </div>
         </div>
       </div>
     </footer>

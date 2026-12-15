@@ -9,13 +9,16 @@ import { buildFreshDrillQuestions, LETTERS } from '@/lib/cbtUtils';
 import AuthGate from '@/components/studio/AuthGate';
 import StepBar from '@/components/studio/StepBar';
 import LogicVisual from '@/components/LogicVisual';
+import ReportQuestionBtn from '@/components/studio/ReportQuestionBtn';
+import ScoreCardModal from '@/components/studio/ScoreCardModal';
 import styles from './QuizEngine.module.css';
 
 export default function DrillClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { progress, recordAnswer, toggleFlag, completeModuleDrill } = useCbt();
+  const { user, progress, recordAnswer, toggleFlag, completeModuleDrill, maybeTriggerRandomFeedback } =
+    useCbt();
 
   const isWeakMode = searchParams.get('mode') === 'weak';
   const rawSet = searchParams.get('set');
@@ -29,7 +32,9 @@ export default function DrillClient({ course: initialCourse }) {
   const cs = progress[course.id] || {};
   const [session, setSession] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [scoreCardOpen, setScoreCardOpen] = useState(false);
   const lastSessionIdsRef = useRef([]);
+  const feedbackTimerRef = useRef(null);
 
   const startSession = useCallback(
     (modId, weak, setId = 'a') => {
@@ -110,8 +115,17 @@ export default function DrillClient({ course: initialCourse }) {
         completeModuleDrill(course.id, storageModKey, pct);
       }
       setSession((prev) => ({ ...prev, finished: true }));
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = window.setTimeout(() => {
+        maybeTriggerRandomFeedback({
+          courseId: course.id,
+          courseCode: course.code,
+          activityType: isWeakMode ? 'Weak-Spot Drill' : isAllMode ? 'Mixed Drill' : 'Module Drill',
+          scorePct: pct,
+        });
+      }, 1200);
     }
-  }, [session, course.id, completeModuleDrill]);
+  }, [session, course.id, course.code, isWeakMode, isAllMode, completeModuleDrill, maybeTriggerRandomFeedback]);
 
   const handlePrev = useCallback(() => {
     if (!session || session.finished || session.index === 0) return;
@@ -268,11 +282,32 @@ export default function DrillClient({ course: initialCourse }) {
                 </Link>
               )}
 
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setScoreCardOpen(true)}
+              >
+                Share Score Card
+              </button>
+
               <Link href={`/${course.id}`} className="btn-secondary">
                 Back to Hub
               </Link>
             </div>
           </div>
+
+          <ScoreCardModal
+            open={scoreCardOpen}
+            onClose={() => setScoreCardOpen(false)}
+            courseId={course.id}
+            courseCode={course.code}
+            courseTitle={course.title}
+            score={correct}
+            total={total}
+            pct={pct}
+            activityLabel={isAllMode ? 'Mixed CBT Drill' : modObj.shortTitle || modObj.title}
+            studentName={user?.fullName || 'Unilorin Student'}
+          />
 
           <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>Question Review</h2>
           {session.questions.map((q, idx) => {
@@ -290,6 +325,12 @@ export default function DrillClient({ course: initialCourse }) {
                       Handwritten Note High-Yield
                     </span>
                   )}
+                  <ReportQuestionBtn
+                    courseId={course.id}
+                    questionId={q.id}
+                    setId={session.setId}
+                    questionText={q.question}
+                  />
                 </div>
                 <p style={{ margin: '0 0 8px', fontWeight: 500 }}>{q.question}</p>
                 {q.diagram && <LogicVisual diagram={q.diagram} />}
@@ -418,13 +459,21 @@ export default function DrillClient({ course: initialCourse }) {
                   Answered: {answeredCount} • Correct: {liveCorrect}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => toggleFlag(course.id, q.id)}
-              >
-                {isFlagged ? 'Flagged ★' : 'Flag ☆'}
-              </button>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <ReportQuestionBtn
+                  courseId={course.id}
+                  questionId={q.id}
+                  setId={session.setId}
+                  questionText={q.question}
+                />
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => toggleFlag(course.id, q.id)}
+                >
+                  {isFlagged ? 'Flagged ★' : 'Flag ☆'}
+                </button>
+              </div>
             </div>
 
             <div className={styles.metaTags}>

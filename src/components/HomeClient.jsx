@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share2, Check, Lock, ArrowRight } from 'lucide-react';
 import { COURSE_LIST } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
@@ -49,6 +49,25 @@ function computeNextStep(progress) {
 export default function HomeClient() {
   const { progress, user, authLoading } = useCbt();
   const [copiedKey, setCopiedKey] = useState(null);
+  const [campusStats, setCampusStats] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data) setCampusStats(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const studentsStatLabel = campusStats?.studentsCount
+    ? `${campusStats.studentsCount}+ Unilorin Students`
+    : '360+ Unilorin Students';
+  const questionsStatLabel = `${campusStats?.totalQuestions || 560} Verified CBT Qs`;
 
   const copyCourseLink = async (key, path) => {
     if (typeof window === 'undefined') return;
@@ -122,6 +141,15 @@ export default function HomeClient() {
             <Link href={nextStep.href} data-route-label={nextStep.routeLabel} className="btn-primary">
               <span>{nextStep.ctaLabel}</span>
             </Link>
+          </div>
+
+          <div className={styles.campusStrip} aria-label="Campus Study Pulse">
+            <span className={styles.campusDot} aria-hidden="true" />
+            <span>{studentsStatLabel}</span>
+            <span aria-hidden="true">•</span>
+            <span>{questionsStatLabel}</span>
+            <span aria-hidden="true">•</span>
+            <span>Built-in PDF Reader &amp; Instant Explanations</span>
           </div>
         </section>
 
@@ -271,6 +299,15 @@ export default function HomeClient() {
                   subheading="Create a free account or sign in to unlock all notes, CBT drills, and timed mocks."
                 />
               </div>
+            </div>
+
+            <div className={styles.campusStrip} aria-label="Campus Study Pulse">
+              <span className={styles.campusDot} aria-hidden="true" />
+              <span>{studentsStatLabel}</span>
+              <span aria-hidden="true">•</span>
+              <span>{questionsStatLabel}</span>
+              <span aria-hidden="true">•</span>
+              <span>3 Active Exam Courses</span>
             </div>
 
             <div className={styles.howItWorks}>

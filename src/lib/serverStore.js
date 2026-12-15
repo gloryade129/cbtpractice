@@ -54,6 +54,58 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS idx_cbt_leaderboard_rank
         ON cbt_leaderboard (course_id, best_pct DESC, best_duration_sec ASC, modules_mastered DESC)
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_feedback (
+          id SERIAL PRIMARY KEY,
+          user_email TEXT,
+          user_name TEXT,
+          course_id TEXT,
+          activity_type TEXT,
+          score_pct INTEGER,
+          rating INTEGER NOT NULL,
+          category TEXT,
+          message TEXT NOT NULL,
+          page_url TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_question_reports (
+          id SERIAL PRIMARY KEY,
+          user_email TEXT,
+          user_name TEXT,
+          course_id TEXT NOT NULL,
+          question_id TEXT NOT NULL,
+          set_id TEXT,
+          question_excerpt TEXT,
+          reason TEXT NOT NULL,
+          details TEXT,
+          status TEXT NOT NULL DEFAULT 'open',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_whatsapp_sessions (
+          id SERIAL PRIMARY KEY,
+          tracking_code TEXT UNIQUE NOT NULL,
+          phone_digits TEXT,
+          chat_id TEXT,
+          user_name TEXT,
+          user_email TEXT,
+          course_id TEXT,
+          last_message TEXT,
+          source TEXT NOT NULL DEFAULT 'widget',
+          handoff BOOLEAN NOT NULL DEFAULT FALSE,
+          last_bot_reply_at TIMESTAMPTZ,
+          active_until TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '24 hours'),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_cbt_wa_chat_active
+        ON cbt_whatsapp_sessions (chat_id, active_until DESC)
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -389,4 +441,238 @@ export function publicUserShape(record) {
     email: record.email,
     fullName: record.fullName,
   };
+}
+
+export async function saveFeedback({
+  userEmail,
+  userName,
+  courseId,
+  activityType,
+  scorePct,
+  rating,
+  category,
+  message,
+  pageUrl,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_feedback (
+      user_email, user_name, course_id, activity_type, score_pct,
+      rating, category, message, page_url
+    )
+    VALUES (
+      ${userEmail || null},
+      ${userName || null},
+      ${courseId || null},
+      ${activityType || null},
+      ${scorePct !== null && scorePct !== undefined ? Number(scorePct) : null},
+      ${Number(rating)},
+      ${category || 'General'},
+      ${message},
+      ${pageUrl || null}
+    )
+    RETURNING id, created_at
+  `;
+  return rows[0];
+}
+
+export async function saveQuestionReport({
+  userEmail,
+  userName,
+  courseId,
+  questionId,
+  setId,
+  questionExcerpt,
+  reason,
+  details,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_question_reports (
+      user_email, user_name, course_id, question_id, set_id,
+      question_excerpt, reason, details
+    )
+    VALUES (
+      ${userEmail || null},
+      ${userName || null},
+      ${courseId},
+      ${questionId},
+      ${setId || 'a'},
+      ${questionExcerpt || null},
+      ${reason},
+      ${details || null}
+    )
+    RETURNING id, created_at
+  `;
+  return rows[0];
+}
+
+export async function getPublicCampusStats() {
+  await ensureSchema();
+  const sql = getSql();
+  const [usersRes, lbRes] = await Promise.all([
+    sql`SELECT COUNT(*)::int AS c FROM cbt_users`,
+    sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
+  ]);
+  return {
+    studentsCount: usersRes[0]?.c || 0,
+    leaderboardCount: lbRes[0]?.c || 0,
+  };
+}
+
+export async function createOrUpdateWhatsAppSession({
+  trackingCode,
+  phoneDigits,
+  chatId,
+  userName,
+  userEmail,
+  courseId,
+  lastMessage,
+  source = 'widget',
+  handoff = false,
+  botReplied = false,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO cbt_whatsapp_sessions (
+      tracking_code, phone_digits, chat_id, user_name, user_email, course_id,
+      last_message, source, handoff, last_bot_reply_at, active_until, updated_at
+    )
+    VALUES (
+      ${trackingCode},
+      ${phoneDigits || null},
+      ${chatId || null},
+      ${userName || null},
+      ${userEmail || null},
+      ${courseId || null},
+      ${lastMessage || null},
+      ${source},
+      ${Boolean(handoff)},
+      ${botReplied ? new Date() : null},
+      NOW() + INTERVAL '24 hours',
+      NOW()
+    )
+    ON CONFLICT (tracking_code) DO UPDATE SET
+      phone_digits = COALESCE(EXCLUDED.phone_digits, cbt_whatsapp_sessions.phone_digits),
+      chat_id = COALESCE(EXCLUDED.chat_id, cbt_whatsapp_sessions.chat_id),
+      user_name = COALESCE(EXCLUDED.user_name, cbt_whatsapp_sessions.user_name),
+      user_email = COALESCE(EXCLUDED.user_email, cbt_whatsapp_sessions.user_email),
+      course_id = COALESCE(EXCLUDED.course_id, cbt_whatsapp_sessions.course_id),
+      last_message = COALESCE(EXCLUDED.last_message, cbt_whatsapp_sessions.last_message),
+      handoff = cbt_whatsapp_sessions.handoff OR EXCLUDED.handoff,
+      last_bot_reply_at = COALESCE(EXCLUDED.last_bot_reply_at, cbt_whatsapp_sessions.last_bot_reply_at),
+      active_until = NOW() + INTERVAL '24 hours',
+      updated_at = NOW()
+    RETURNING id, tracking_code, chat_id, phone_digits, course_id, handoff, last_bot_reply_at, active_until
+  `;
+  return rows[0];
+}
+
+export async function findActiveWhatsAppSessionByChatId(chatId) {
+  if (!chatId) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, tracking_code, chat_id, phone_digits, user_name, user_email, course_id,
+           handoff, last_bot_reply_at, active_until
+    FROM cbt_whatsapp_sessions
+    WHERE chat_id = ${chatId} AND active_until > NOW()
+    ORDER BY updated_at DESC
+    LIMIT 1
+  `;
+  return rows[0] || null;
+}
+
+export async function findWhatsAppSessionByCode(trackingCode) {
+  if (!trackingCode) return null;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, tracking_code, chat_id, phone_digits, user_name, user_email, course_id,
+           handoff, last_bot_reply_at, active_until
+    FROM cbt_whatsapp_sessions
+    WHERE tracking_code = ${trackingCode}
+    LIMIT 1
+  `;
+  return rows[0] || null;
+}
+
+export async function touchWhatsAppSession({ id, chatId, phoneDigits, lastMessage, handoff, botReplied }) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE cbt_whatsapp_sessions
+    SET
+      chat_id = COALESCE(${chatId || null}, chat_id),
+      phone_digits = COALESCE(${phoneDigits || null}, phone_digits),
+      last_message = COALESCE(${lastMessage || null}, last_message),
+      handoff = COALESCE(${typeof handoff === 'boolean' ? handoff : null}, handoff),
+      last_bot_reply_at = CASE WHEN ${Boolean(botReplied)} THEN NOW() ELSE last_bot_reply_at END,
+      active_until = NOW() + INTERVAL '24 hours',
+      updated_at = NOW()
+    WHERE id = ${Number(id)}
+    RETURNING id, tracking_code, handoff
+  `;
+  return rows[0] || null;
+}
+
+export async function getAdminOverview() {
+  await ensureSchema();
+  const sql = getSql();
+  const [usersRes, lbRes, avgRes, feedbackRows, reportRows, waRows] = await Promise.all([
+    sql`SELECT COUNT(*)::int AS c FROM cbt_users`,
+    sql`SELECT COUNT(*)::int AS c FROM cbt_leaderboard`,
+    sql`SELECT COUNT(*)::int AS total, ROUND(AVG(rating)::numeric, 2) AS avg_rating FROM cbt_feedback`,
+    sql`
+      SELECT id, user_email, user_name, course_id, activity_type, score_pct,
+             rating, category, message, page_url, created_at
+      FROM cbt_feedback
+      ORDER BY created_at DESC
+      LIMIT 60
+    `,
+    sql`
+      SELECT id, user_email, user_name, course_id, question_id, set_id,
+             question_excerpt, reason, details, status, created_at
+      FROM cbt_question_reports
+      ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC
+      LIMIT 60
+    `,
+    sql`
+      SELECT id, tracking_code, phone_digits, chat_id, user_name, user_email,
+             course_id, last_message, source, handoff, active_until, created_at, updated_at
+      FROM cbt_whatsapp_sessions
+      ORDER BY updated_at DESC
+      LIMIT 60
+    `,
+  ]);
+
+  return {
+    stats: {
+      studentsCount: usersRes[0]?.c || 0,
+      leaderboardCount: lbRes[0]?.c || 0,
+      feedbackCount: avgRes[0]?.total || 0,
+      avgRating: Number(avgRes[0]?.avg_rating || 0),
+      openReportsCount: reportRows.filter((r) => r.status === 'open').length,
+      whatsappCount: waRows.length,
+    },
+    feedback: feedbackRows,
+    reports: reportRows,
+    whatsappSessions: waRows,
+  };
+}
+
+export async function updateQuestionReportStatus(reportId, status) {
+  await ensureSchema();
+  const sql = getSql();
+  const normalized = status === 'resolved' ? 'resolved' : 'open';
+  const rows = await sql`
+    UPDATE cbt_question_reports
+    SET status = ${normalized}
+    WHERE id = ${Number(reportId)}
+    RETURNING id, status
+  `;
+  return rows[0] || null;
 }

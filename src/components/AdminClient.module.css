@@ -1,0 +1,113 @@
+.page {
+  min-height: 76vh;
+  padding: var(--page-top) var(--gutter) 72px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.gateBox {
+  max-width: 520px;
+  margin: 40px auto;
+  border: 1.5px solid var(--ink);
+  background: var(--card-bg);
+  padding: 28px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hair-strong);
+  margin-bottom: 20px;
+}
+
+.title {
+  margin: 6px 0 4px;
+  font-size: clamp(1.7rem, 1.4rem + 1.5vw, 2.4rem);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge {
+  border: 1px solid var(--hair-strong);
+  background: var(--surface);
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badgeOn {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.kpiCard {
+  border: 1px solid var(--hair-strong);
+  background: var(--card-bg);
+  padding: 16px;
+}
+
+.kpiVal {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  border: 1px solid var(--hair-strong);
+  background: var(--card-bg);
+  padding: 16px;
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cardBody {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.cardMeta {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}

@@ -9,6 +9,8 @@ import StudioHeader from '@/components/studio/StudioHeader';
 import StudioFooter from '@/components/studio/StudioFooter';
 import AuthModal from '@/components/studio/AuthModal';
 import MobileBottomBar from '@/components/studio/MobileBottomBar';
+import FeedbackModal from '@/components/studio/FeedbackModal';
+import WhatsAppBotWidget from '@/components/studio/WhatsAppBotWidget';
 
 export const viewport = {
   width: 'device-width',
@@ -66,6 +68,8 @@ export default function RootLayout({ children }) {
             <RouteContentWrapper>{children}</RouteContentWrapper>
             <StudioFooter />
             <AuthModal />
+            <FeedbackModal />
+            <WhatsAppBotWidget />
             <MobileBottomBar />
           </div>
         </CbtProvider>

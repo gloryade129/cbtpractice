@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Share2, Check } from 'lucide-react';
+import { Share2, Check, FileText, Shuffle, Timer, Target } from 'lucide-react';
 import { getCourse, getCourseQuestions } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness, formatTime } from '@/lib/cbtUtils';
@@ -159,66 +159,68 @@ export default function CourseHubClient({ course: initialCourse }) {
                 activeStep={allModsPassed ? 3 : 1}
               />
 
-              <div className={styles.actions}>
+              <div className={styles.actionsWrap}>
                 <Link
                   href={continueAction.href}
                   data-route-label={continueAction.routeLabel}
-                  className="btn-primary"
+                  className={`btn-primary ${styles.primaryCta}`}
                 >
-                  {continueAction.label}
+                  <span>{continueAction.label}</span>
                 </Link>
-                <Link
-                  href={`/course/${course.id}/materials`}
-                  data-route-label="Course Materials"
-                  className="btn-secondary"
-                >
-                  Study Original PDFs
-                </Link>
-                <Link
-                  href={`/course/${course.id}/drill?mod=all&set=${activeSet}`}
-                  data-route-label="Mixed Shuffled Drill"
-                  className="btn-secondary"
-                >
-                  Mixed Shuffled Drill
-                </Link>
-                <Link
-                  href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
-                  data-route-label="Timed CBT Mock"
-                  className="btn-secondary"
-                >
-                  {course.mockCount}-Q Timed Mock ({activeSet === 'b' ? 'Set B' : 'Set A'})
-                </Link>
-                <Link
-                  href={`/course/${course.id}/drill?mode=weak`}
-                  data-route-label="Weak-Spot Drill"
-                  className="btn-secondary"
-                >
-                  Weak-Spot Drill ({weakCount})
-                </Link>
-                {course.driveLinks?.length ? (
-                  course.driveLinks.map((d) => (
-                    <a
-                      key={d.url}
-                      href={d.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-secondary"
-                    >
-                      {d.label} ↗
-                    </a>
-                  ))
-                ) : (
-                  course.driveUrl && (
-                    <a
-                      href={course.driveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-secondary"
-                    >
-                      Original Material (Drive) ↗
-                    </a>
-                  )
-                )}
+
+                <div className={styles.actionGrid}>
+                  <Link
+                    href={`/course/${course.id}/materials`}
+                    data-route-label="Course Materials"
+                    className={styles.actionTile}
+                  >
+                    <div className={styles.actionTileTop}>
+                      <FileText size={15} className={styles.actionTileIcon} aria-hidden="true" />
+                      <span className={styles.actionTileTitle}>Original PDFs</span>
+                    </div>
+                    <span className={styles.actionTileSub}>Built-in Reader &amp; Drive</span>
+                  </Link>
+
+                  <Link
+                    href={`/course/${course.id}/drill?mod=all&set=${activeSet}`}
+                    data-route-label="Mixed Shuffled Drill"
+                    className={styles.actionTile}
+                  >
+                    <div className={styles.actionTileTop}>
+                      <Shuffle size={15} className={styles.actionTileIcon} aria-hidden="true" />
+                      <span className={styles.actionTileTitle}>Mixed Drill</span>
+                    </div>
+                    <span className={styles.actionTileSub}>20 Shuffled Questions</span>
+                  </Link>
+
+                  <Link
+                    href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
+                    data-route-label="Timed CBT Mock"
+                    className={styles.actionTile}
+                  >
+                    <div className={styles.actionTileTop}>
+                      <Timer size={15} className={styles.actionTileIcon} aria-hidden="true" />
+                      <span className={styles.actionTileTitle}>
+                        Timed Mock ({activeSet === 'b' ? 'Set B' : 'Set A'})
+                      </span>
+                    </div>
+                    <span className={styles.actionTileSub}>
+                      {course.mockCount} Qs &bull; {course.mockMinutes || 25} Min
+                    </span>
+                  </Link>
+
+                  <Link
+                    href={`/course/${course.id}/drill?mode=weak`}
+                    data-route-label="Weak-Spot Drill"
+                    className={styles.actionTile}
+                  >
+                    <div className={styles.actionTileTop}>
+                      <Target size={15} className={styles.actionTileIcon} aria-hidden="true" />
+                      <span className={styles.actionTileTitle}>Weak Spots ({weakCount})</span>
+                    </div>
+                    <span className={styles.actionTileSub}>Missed &amp; Flagged Qs</span>
+                  </Link>
+                </div>
               </div>
             </div>
 

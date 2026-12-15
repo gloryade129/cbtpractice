@@ -60,10 +60,83 @@
   color: var(--ink-soft);
 }
 
-.actions {
+.actionsWrap {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.primaryCta {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+}
+
+.actionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.actionTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair-strong);
+  background: var(--card-bg);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.actionTile:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.actionTileTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.actionTileIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.actionTileTitle {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.actionTileSub {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+@media (max-width: 420px) {
+  .actionGrid {
+    gap: 8px;
+  }
+  .actionTile {
+    padding: 11px 10px;
+  }
+  .actionTileTitle {
+    font-size: 10.8px;
+  }
+  .actionTileSub {
+    font-size: 11px;
+  }
 }
 
 .gatePanel {
