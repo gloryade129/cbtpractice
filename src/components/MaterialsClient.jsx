@@ -56,7 +56,7 @@ export default function MaterialsClient({ course: initialCourse }) {
 
           <h1 className={styles.title}>{course.code} Original Course Materials</h1>
           <p className={styles.sub}>
-            Preview, zoom, swipe pages, or save original PDFs &amp; lecture notes right inside the app.
+            Read directly in our Google Drive–style dark viewer — scroll all pages, zoom, switch files, or save offline.
           </p>
 
           {materials.length > 1 && (
@@ -83,7 +83,11 @@ export default function MaterialsClient({ course: initialCourse }) {
           )}
         </div>
 
-        <PdfStudyViewer material={activeMaterial} />
+        <PdfStudyViewer
+          material={activeMaterial}
+          materials={materials}
+          onSelectMaterial={chooseMaterial}
+        />
 
         <div className={styles.bottomActions}>
           <span className="sr-meta">Ready to test yourself on what you just read?</span>

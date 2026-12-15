@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Share2, Check, Lock, ArrowRight } from 'lucide-react';
+import { Share2, Check, Lock, ArrowRight, ExternalLink, HelpCircle } from 'lucide-react';
 import { COURSE_LIST } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness } from '@/lib/cbtUtils';
+import { WHATSAPP_GROUP_NAME, getWhatsAppGroupUrl } from '@/lib/contactConfig';
 import AuthForm from '@/components/studio/AuthForm';
 import FadeInSection from '@/components/studio/FadeInSection';
 import styles from './HomeClient.module.css';
@@ -47,7 +48,7 @@ function computeNextStep(progress) {
 }
 
 export default function HomeClient() {
-  const { progress, user, authLoading } = useCbt();
+  const { progress, user, authLoading, openWelcomeGuide } = useCbt();
   const [copiedKey, setCopiedKey] = useState(null);
   const [campusStats, setCampusStats] = useState(null);
 
@@ -152,6 +153,41 @@ export default function HomeClient() {
             <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
               Class Rep? Upload Notes/PDFs &rarr;
             </Link>
+          </div>
+
+          <div className={styles.communityStrip}>
+            <div className={styles.communityLeft}>
+              <img
+                src="/whatsapp-group-logo.jpg"
+                alt="UIL PREP Support WhatsApp Group"
+                className={styles.communityLogo}
+              />
+              <div>
+                <strong className={styles.communityTitle}>{WHATSAPP_GROUP_NAME}</strong>
+                <span className={styles.communitySub}>
+                  Join coursemates for course drops, past questions &amp; quick exam updates.
+                </span>
+              </div>
+            </div>
+            <div className={styles.communityActions}>
+              <a
+                href={getWhatsAppGroupUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.communityJoinBtn}
+              >
+                <span>Join WhatsApp Group</span>
+                <ExternalLink size={12} />
+              </a>
+              <button
+                type="button"
+                onClick={openWelcomeGuide}
+                className="btn-secondary btn-sm"
+              >
+                <HelpCircle size={13} />
+                <span>Site Guide</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -312,6 +348,41 @@ export default function HomeClient() {
               <Link href="/submit" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
                 Class Rep? Upload CBT &amp; Written Courses &rarr;
               </Link>
+            </div>
+
+            <div className={styles.communityStrip}>
+              <div className={styles.communityLeft}>
+                <img
+                  src="/whatsapp-group-logo.jpg"
+                  alt="UIL PREP Support WhatsApp Group"
+                  className={styles.communityLogo}
+                />
+                <div>
+                  <strong className={styles.communityTitle}>{WHATSAPP_GROUP_NAME}</strong>
+                  <span className={styles.communitySub}>
+                    Join our Unilorin student support group for updates &amp; new courses.
+                  </span>
+                </div>
+              </div>
+              <div className={styles.communityActions}>
+                <a
+                  href={getWhatsAppGroupUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.communityJoinBtn}
+                >
+                  <span>Join WhatsApp Group</span>
+                  <ExternalLink size={12} />
+                </a>
+                <button
+                  type="button"
+                  onClick={openWelcomeGuide}
+                  className="btn-secondary btn-sm"
+                >
+                  <HelpCircle size={13} />
+                  <span>Site Guide</span>
+                </button>
+              </div>
             </div>
 
             <div className={styles.howItWorks}>

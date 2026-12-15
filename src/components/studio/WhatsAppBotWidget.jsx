@@ -12,12 +12,15 @@ import {
   Check,
   Sparkles,
   BookOpen,
+  Users,
 } from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
 import {
   CONTACT_EMAIL,
   CONTACT_WHATSAPP_DISPLAY,
+  WHATSAPP_GROUP_NAME,
   buildTrackedWhatsAppUrl,
+  getWhatsAppGroupUrl,
 } from '@/lib/contactConfig';
 import styles from './WhatsAppBotWidget.module.css';
 
@@ -31,6 +34,22 @@ function detectCourse(pathname) {
 
 function resolveLocalBotReply(rawMsg, { courseId, courseCode }) {
   const q = String(rawMsg || '').trim().toLowerCase();
+
+  if (/\b(group|community|whatsapp\s*group|join)\b/.test(q)) {
+    return {
+      matched: true,
+      text: `Join the official ${WHATSAPP_GROUP_NAME} WhatsApp group to get instant exam updates, newly uploaded CBT/Written courses, and help from coursemates.`,
+      actions: [
+        {
+          label: 'Join WhatsApp Support Group ↗',
+          href: getWhatsAppGroupUrl(),
+          external: true,
+          kind: 'whatsapp',
+        },
+        { label: 'Upload Course Materials', href: '/submit' },
+      ],
+    };
+  }
 
   if (
     /\b(upload|class\s*rep|rep|submit|drive|document|photo|picture|image|send material|new course|add course)\b/.test(
@@ -371,6 +390,26 @@ export default function WhatsAppBotWidget() {
               </button>
             </div>
 
+            <div className={styles.groupBanner}>
+              <div className={styles.groupBannerInfo}>
+                <img
+                  src="/whatsapp-group-logo.jpg"
+                  alt="UIL PREP Support"
+                  className={styles.groupBannerLogo}
+                />
+                <span>{WHATSAPP_GROUP_NAME}</span>
+              </div>
+              <a
+                href={getWhatsAppGroupUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.groupBannerLink}
+              >
+                <span>Join Group</span>
+                <ExternalLink size={11} />
+              </a>
+            </div>
+
             <div
               className={styles.thread}
               data-lenis-prevent
@@ -465,6 +504,14 @@ export default function WhatsAppBotWidget() {
             </div>
 
             <div className={styles.quickRow} aria-label="Quick help prompts">
+              <button
+                type="button"
+                onClick={() => handleUserQuery('Join WhatsApp Support Group')}
+                className={styles.quickChip}
+              >
+                <Users size={10} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+                WhatsApp Group
+              </button>
               <button
                 type="button"
                 onClick={() => handleUserQuery('Upload course materials as Class Rep')}

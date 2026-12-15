@@ -342,3 +342,56 @@
   color: var(--ink);
   text-decoration: underline;
 }
+
+.groupBanner {
+  padding: 7px 12px;
+  background: rgba(18, 140, 126, 0.12);
+  border-bottom: 1px solid rgba(18, 140, 126, 0.28);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.groupBannerInfo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.groupBannerLogo {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #25d366;
+  flex-shrink: 0;
+  background: #171717;
+}
+
+.groupBannerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  background: #128c7e;
+  border: 1px solid #0e7266;
+  color: #ffffff !important;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  flex-shrink: 0;
+}
+
+.groupBannerLink:hover {
+  background: #0e7266;
+  color: #ffffff !important;
+}

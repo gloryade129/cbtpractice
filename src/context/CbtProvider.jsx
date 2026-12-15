@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'uil_cbt_web_state_v1';
+const WELCOME_GUIDE_STORAGE_KEY = 'uil_prep_welcome_guide_v1';
 
 const emptyCourseProgress = () => ({
   moduleBest: {},
@@ -57,10 +58,21 @@ export function CbtProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [feedbackModal, setFeedbackModal] = useState({ open: false, context: null });
+  const [welcomeGuideOpen, setWelcomeGuideOpen] = useState(false);
   const userRef = useRef(null);
   const latestProgressRef = useRef(progress);
   const syncTimerRef = useRef(null);
   const dirtyRef = useRef(false);
+  const authModalOpenRef = useRef(false);
+  const feedbackOpenRef = useRef(false);
+
+  useEffect(() => {
+    authModalOpenRef.current = authModalOpen;
+  }, [authModalOpen]);
+
+  useEffect(() => {
+    feedbackOpenRef.current = Boolean(feedbackModal?.open);
+  }, [feedbackModal]);
 
   useEffect(() => {
     userRef.current = user;
@@ -331,8 +343,53 @@ export function CbtProvider({ children }) {
     setUser(null);
   }, [flushProgressToServer]);
 
+  // Auto-open Welcome Guide once for first-time visitors (after ~0.9s), never on /mock or /admin
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return undefined;
+    try {
+      if (window.localStorage.getItem(WELCOME_GUIDE_STORAGE_KEY) === 'seen') {
+        return undefined;
+      }
+    } catch {
+      return undefined;
+    }
+
+    const path = window.location.pathname || '/';
+    if (path.includes('/mock') || path.startsWith('/admin')) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      const curPath = window.location.pathname || '/';
+      if (
+        !curPath.includes('/mock') &&
+        !curPath.startsWith('/admin') &&
+        !authModalOpenRef.current &&
+        !feedbackOpenRef.current
+      ) {
+        setWelcomeGuideOpen(true);
+      }
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [hydrated]);
+
   const openFeedbackModal = useCallback((context = null) => {
     setFeedbackModal({ open: true, context });
+  }, []);
+
+  const openWelcomeGuide = useCallback(() => {
+    setWelcomeGuideOpen(true);
+  }, []);
+
+  const closeWelcomeGuide = useCallback(() => {
+    setWelcomeGuideOpen(false);
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(WELCOME_GUIDE_STORAGE_KEY, 'seen');
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   const closeFeedbackModal = useCallback((reason = 'dismiss') => {
@@ -358,7 +415,7 @@ export function CbtProvider({ children }) {
   }, []);
 
   const maybeTriggerRandomFeedback = useCallback((context = {}) => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || welcomeGuideOpen) return;
     try {
       const raw = window.localStorage.getItem('uil_cbt_feedback_meta');
       const meta = raw ? JSON.parse(raw) : {};
@@ -381,7 +438,7 @@ export function CbtProvider({ children }) {
         setFeedbackModal({ open: true, context });
       }
     }
-  }, []);
+  }, [welcomeGuideOpen]);
 
   return (
     <CbtContext.Provider
@@ -392,6 +449,9 @@ export function CbtProvider({ children }) {
         authLoading,
         authModalOpen,
         setAuthModalOpen,
+        welcomeGuideOpen,
+        openWelcomeGuide,
+        closeWelcomeGuide,
         feedbackModal,
         openFeedbackModal,
         closeFeedbackModal,

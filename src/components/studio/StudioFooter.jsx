@@ -9,6 +9,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_WHATSAPP_DISPLAY,
   buildTrackedWhatsAppUrl,
+  getWhatsAppGroupUrl,
 } from '@/lib/contactConfig';
 import FadeInSection from './FadeInSection';
 import styles from './StudioFooter.module.css';
@@ -23,7 +24,7 @@ function detectScopedCourse(pathname) {
 
 export default function StudioFooter() {
   const pathname = usePathname();
-  const { openFeedbackModal } = useCbt();
+  const { openFeedbackModal, openWelcomeGuide } = useCbt();
   const arrowWrapRef = useRef(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -331,6 +332,29 @@ export default function StudioFooter() {
             >
               WhatsApp: {CONTACT_WHATSAPP_DISPLAY}
             </a>
+            <a
+              href={getWhatsAppGroupUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#128c7e', fontWeight: 700, textDecoration: 'underline' }}
+            >
+              Join WhatsApp Support Group ↗
+            </a>
+            <button
+              type="button"
+              onClick={openWelcomeGuide}
+              style={{
+                border: '1px solid var(--hair-strong)',
+                background: 'transparent',
+                color: 'inherit',
+                padding: '4px 10px',
+                fontSize: '11px',
+                fontFamily: 'var(--font-mono)',
+                cursor: 'pointer',
+              }}
+            >
+              Site Guide
+            </button>
             <button
               type="button"
               onClick={() =>

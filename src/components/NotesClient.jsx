@@ -290,7 +290,12 @@ export default function NotesClient({ course: initialCourse }) {
                   ))}
                 </div>
               )}
-              <PdfStudyViewer material={activeMat} compact={studyMode === 'split'} />
+              <PdfStudyViewer
+                material={activeMat}
+                compact={studyMode === 'split'}
+                materials={materials}
+                onSelectMaterial={setActiveMatId}
+              />
             </div>
           )}
         </div>

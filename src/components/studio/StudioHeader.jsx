@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, HelpCircle } from 'lucide-react';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './StudioHeader.module.css';
 
@@ -17,7 +17,7 @@ function detectScopedCourse(pathname) {
 
 export default function StudioHeader() {
   const pathname = usePathname();
-  const { user, setAuthModalOpen } = useCbt();
+  const { user, setAuthModalOpen, openWelcomeGuide } = useCbt();
   const navRef = useRef(null);
   const linkRefs = useRef({});
   const [scrolled, setScrolled] = useState(false);
@@ -272,6 +272,16 @@ export default function StudioHeader() {
 
             <button
               type="button"
+              onClick={openWelcomeGuide}
+              aria-label="Open site guide and WhatsApp group"
+              title="Site Guide & Group"
+              className={styles.themeBtn}
+            >
+              <HelpCircle size={15} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light paper mode' : 'Switch to night study mode'}
               title={isDark ? 'Light paper mode' : 'Night study mode'}
@@ -291,6 +301,16 @@ export default function StudioHeader() {
           </div>
 
           <div className={styles.mobileActions}>
+            <button
+              type="button"
+              onClick={openWelcomeGuide}
+              aria-label="Open site guide and WhatsApp group"
+              title="Site Guide & Group"
+              className={styles.themeBtn}
+            >
+              <HelpCircle size={15} aria-hidden="true" />
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -358,16 +378,28 @@ export default function StudioHeader() {
         </nav>
 
         <div className={styles.overlayFooter}>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              setAuthModalOpen(true);
-            }}
-            className={styles.overlayAuthBtn}
-          >
-            {user ? `Signed in: ${displayName}` : 'Sign In / Create Account'}
-          </button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                setAuthModalOpen(true);
+              }}
+              className={styles.overlayAuthBtn}
+            >
+              {user ? `Signed in: ${displayName}` : 'Sign In / Create Account'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                openWelcomeGuide();
+              }}
+              className={styles.overlayAuthBtn}
+            >
+              Site Guide &amp; Group
+            </button>
+          </div>
           <span className={styles.overlayLocation}>
             {scopedCourseId === 'mcm201'
               ? 'UNILORIN • UIL-MCM 201 GROUP COMMUNICATION'

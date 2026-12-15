@@ -133,6 +133,16 @@ async function ensureSchema() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_newsletter_sends (
+          campaign_id TEXT NOT NULL,
+          email TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'sent',
+          message_id TEXT,
+          sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (campaign_id, email)
+        )
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
