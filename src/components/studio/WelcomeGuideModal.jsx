@@ -168,9 +168,9 @@ export default function WelcomeGuideModal() {
           {step === 0 && (
             <div className={styles.stepPanel}>
               <p className={styles.leadCopy}>
-                We built <strong>Unilorin Exam Prep</strong> so students don&apos;t have to hunt
-                across scattered WhatsApp PDFs, heavy Google Drive folders, or guesswork right before
-                tests and exams.
+                We built <strong>Unilorin Exam Prep</strong>{' '}
+                so students don&apos;t have to hunt across scattered WhatsApp PDFs, heavy Google
+                Drive folders, or guesswork right before tests and exams.
               </p>
 
               <div className={styles.trustPill}>
