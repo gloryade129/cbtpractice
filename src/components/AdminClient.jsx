@@ -457,6 +457,57 @@ function AdminClientInner() {
     }
   };
 
+  const toggleAlertSetting = async (key) => {
+    const current = data?.alertSettings || {
+      emailAlertsEnabled: true,
+      dashboardBannerEnabled: true,
+      criticalOnly: true,
+      cooldownMinutes: 240,
+    };
+    const nextVal = !current[key];
+    setHealthBusy(`pref-${key}`);
+    try {
+      const res = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_alert_settings',
+          settings: { [key]: nextVal },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(json.error || 'Could not save alert preference.', true);
+        return;
+      }
+      setData((prev) => (prev ? { ...prev, alertSettings: json.alertSettings } : prev));
+      showToast('Alert setting saved.');
+    } catch {
+      showToast('Network error saving setting.', true);
+    } finally {
+      setHealthBusy('');
+    }
+  };
+
+  const resolveAllAlertsAction = async () => {
+    setHealthBusy('resolve-all');
+    try {
+      const res = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resolve_all_alerts' }),
+      });
+      if (res.ok) {
+        showToast('All open alerts marked resolved.');
+        loadOverview(true);
+      }
+    } catch {
+      showToast('Unable to resolve alerts.', true);
+    } finally {
+      setHealthBusy('');
+    }
+  };
+
   const openEmailComposer = ({
     toEmail = '',
     toName = '',
@@ -719,9 +770,20 @@ function AdminClientInner() {
   );
   const totalRelayPoolMax = Math.max(300, brevoAccounts.length * 300);
   const openAlertsCount = stats.openAlertsCount || 0;
+  const alertSettings = data?.alertSettings || {
+    emailAlertsEnabled: true,
+    dashboardBannerEnabled: true,
+    criticalOnly: true,
+    cooldownMinutes: 240,
+  };
+  const showDashboardAlertUi = alertSettings.dashboardBannerEnabled !== false && openAlertsCount > 0;
   const pendingQueueCount =
-    (stats.pendingSubmissionsCount || 0) + (stats.openReportsCount || 0) + openAlertsCount;
-  const latestOpenAlert = (data?.systemAlerts || []).find((a) => a.status === 'open') || null;
+    (stats.pendingSubmissionsCount || 0) +
+    (stats.openReportsCount || 0) +
+    (showDashboardAlertUi ? openAlertsCount : 0);
+  const latestOpenAlert = showDashboardAlertUi
+    ? (data?.systemAlerts || []).find((a) => a.status === 'open') || null
+    : null;
 
   const firstName =
     String(authState.admin?.fullName || 'Glory').trim().split(/\s+/)[0] || 'Glory';
@@ -1045,12 +1107,12 @@ function AdminClientInner() {
           <button
             type="button"
             onClick={() =>
-              openAlertsCount > 0
+              showDashboardAlertUi
                 ? selectView('alerts')
                 : selectView('submissions', (stats.pendingSubmissionsCount || 0) > 0 ? 'submissions' : 'reports')
             }
             aria-label="Notifications"
-            className={`${styles.mobileIconBtn} ${openAlertsCount > 0 ? styles.alertBellActive : ''}`}
+            className={`${styles.mobileIconBtn} ${showDashboardAlertUi ? styles.alertBellActive : ''}`}
           >
             <Bell size={15} />
             {pendingQueueCount > 0 && (
@@ -1137,15 +1199,15 @@ function AdminClientInner() {
             <button
               type="button"
               onClick={() =>
-                openAlertsCount > 0
+                showDashboardAlertUi
                   ? selectView('alerts')
                   : selectView('submissions', 'submissions')
               }
-              className={`${styles.topPillBtn} ${openAlertsCount > 0 ? styles.alertBellActive : ''}`}
+              className={`${styles.topPillBtn} ${showDashboardAlertUi ? styles.alertBellActive : ''}`}
             >
-              {openAlertsCount > 0 ? <AlertTriangle size={15} /> : <Bell size={15} />}
+              {showDashboardAlertUi ? <AlertTriangle size={15} /> : <Bell size={15} />}
               <span>
-                {openAlertsCount > 0
+                {showDashboardAlertUi
                   ? `${openAlertsCount} system alert${openAlertsCount > 1 ? 's' : ''}`
                   : pendingQueueCount > 0
                   ? `+${pendingQueueCount} pending`
@@ -2329,6 +2391,17 @@ function AdminClientInner() {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {openAlertsCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={healthBusy === 'resolve-all'}
+                    onClick={resolveAllAlertsAction}
+                    className={styles.softActionBtn}
+                  >
+                    <CheckCircle2 size={12} />
+                    <span>{healthBusy === 'resolve-all' ? 'Resolving…' : `Resolve All (${openAlertsCount})`}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={healthBusy === 'check'}
@@ -2346,6 +2419,66 @@ function AdminClientInner() {
                 >
                   <Send size={12} />
                   <span>{healthBusy === 'test' ? 'Sending…' : 'Send Test Alert Email'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Alert Preference Toggles */}
+            <div className={styles.toggleGrid}>
+              <div className={styles.toggleCard}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 13.5 }}>Alert Emails</div>
+                  <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                    Send emails to {ADMIN_EMAIL}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={healthBusy === 'pref-emailAlertsEnabled'}
+                  onClick={() => toggleAlertSetting('emailAlertsEnabled')}
+                  className={`${styles.toggleSwitch} ${
+                    alertSettings.emailAlertsEnabled ? styles.toggleSwitchOn : styles.toggleSwitchOff
+                  }`}
+                >
+                  {alertSettings.emailAlertsEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className={styles.toggleCard}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 13.5 }}>Dashboard Banner</div>
+                  <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                    Show red alert bar &amp; badge in /admin
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={healthBusy === 'pref-dashboardBannerEnabled'}
+                  onClick={() => toggleAlertSetting('dashboardBannerEnabled')}
+                  className={`${styles.toggleSwitch} ${
+                    alertSettings.dashboardBannerEnabled ? styles.toggleSwitchOn : styles.toggleSwitchOff
+                  }`}
+                >
+                  {alertSettings.dashboardBannerEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className={styles.toggleCard}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 13.5 }}>Serious Outages Only</div>
+                  <div style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                    Skip minor warnings · 4h email cooldown
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={healthBusy === 'pref-criticalOnly'}
+                  onClick={() => toggleAlertSetting('criticalOnly')}
+                  className={`${styles.toggleSwitch} ${
+                    alertSettings.criticalOnly ? styles.toggleSwitchOn : styles.toggleSwitchOff
+                  }`}
+                >
+                  {alertSettings.criticalOnly ? 'ON' : 'OFF'}
                 </button>
               </div>
             </div>

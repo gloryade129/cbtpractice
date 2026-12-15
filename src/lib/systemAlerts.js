@@ -6,6 +6,8 @@ import {
 } from './emailClient';
 import { isGreenApiConfigured, sendGreenApiMessage } from './greenApi';
 import {
+  DEFAULT_ALERT_SETTINGS,
+  getAlertSettings,
   getSystemAlerts,
   markSystemAlertNotified,
   pingDatabaseHealth,
@@ -104,7 +106,8 @@ export async function reportBackendFailure({
 }) {
   const safeKey = String(dedupeKey || `${subsystem}:${route || 'unknown'}`).slice(0, 140);
   const safeSeverity = severity === 'warning' ? 'warning' : 'critical';
-  const cooldownMinutes = safeSeverity === 'critical' ? 60 : 240;
+  const prefs = await getAlertSettings().catch(() => DEFAULT_ALERT_SETTINGS);
+  const cooldownMinutes = Math.max(60, Number(prefs.cooldownMinutes) || 240);
 
   let alertRow = null;
   let shouldNotify = false;
@@ -124,7 +127,7 @@ export async function reportBackendFailure({
   } catch (dbErr) {
     // Postgres itself might be unreachable — fallback to in-memory cooldown so admin still gets notified
     const prevAt = _memoryAlertCooldown.get(safeKey) || 0;
-    shouldNotify = Date.now() - prevAt >= FALLBACK_COOLDOWN_MS;
+    shouldNotify = Date.now() - prevAt >= Math.max(FALLBACK_COOLDOWN_MS, cooldownMinutes * 60 * 1000);
     if (shouldNotify) {
       _memoryAlertCooldown.set(safeKey, Date.now());
     }
@@ -133,8 +136,9 @@ export async function reportBackendFailure({
     }
   }
 
-  if (!shouldNotify) {
-    return { recorded: Boolean(alertRow), notified: false, alert: alertRow };
+  const mutedByPrefs = !prefs.emailAlertsEnabled || (prefs.criticalOnly && safeSeverity !== 'critical');
+  if (!shouldNotify || mutedByPrefs) {
+    return { recorded: Boolean(alertRow), notified: false, muted: mutedByPrefs, alert: alertRow };
   }
 
   const occurrences = alertRow?.occurrences || 1;
@@ -255,7 +259,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
         details: `Active relays: ${activeRelaysCount}/${totalRelaysCount}, Total credits: 0`,
         route: 'health:brevo',
       }).catch(() => {});
-    } else if (reachableAccounts.length > 0 && totalActiveCredits <= 50) {
+    } else if (reachableAccounts.length > 0 && totalActiveCredits <= 20) {
       await resolveSystemAlertsByKey('brevo:pool_exhausted').catch(() => 0);
       await reportBackendFailure({
         dedupeKey: 'brevo:low_pool',
@@ -267,7 +271,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
           .join('\n'),
         route: 'health:brevo',
       }).catch(() => {});
-    } else if (totalActiveCredits > 50) {
+    } else if (totalActiveCredits > 20) {
       await Promise.all([
         resolveSystemAlertsByKey('brevo:pool_exhausted'),
         resolveSystemAlertsByKey('brevo:low_pool'),
@@ -280,7 +284,7 @@ export async function runSystemHealthCheck({ notify = false } = {}) {
   let status = 'healthy';
   if (!database.ok || (reachableAccounts.length > 0 && totalActiveCredits === 0)) {
     status = 'down';
-  } else if (disabledRelays.length > 0 || (reachableAccounts.length > 0 && totalActiveCredits <= 50)) {
+  } else if (disabledRelays.length > 0 || (reachableAccounts.length > 0 && totalActiveCredits <= 20)) {
     status = 'degraded';
   }
 

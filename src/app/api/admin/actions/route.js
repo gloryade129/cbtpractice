@@ -13,6 +13,8 @@ import {
   logAdminAction,
   logAdminEmail,
   readAdminSessionFromCookies,
+  resolveAllSystemAlerts,
+  saveAlertSettings,
 } from '@/lib/serverStore';
 import { runSystemHealthCheck, sendTestSystemAlert } from '@/lib/systemAlerts';
 
@@ -244,6 +246,30 @@ export async function POST(request) {
         );
       }
       return NextResponse.json({ ok: true, ...res });
+    }
+
+    if (action === 'update_alert_settings') {
+      const next = await saveAlertSettings(body.settings || {});
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'update_alert_settings',
+        target: 'system_alert_prefs',
+        details: `Emails: ${next.emailAlertsEnabled ? 'ON' : 'OFF'}, Banner: ${
+          next.dashboardBannerEnabled ? 'ON' : 'OFF'
+        }, CriticalOnly: ${next.criticalOnly ? 'ON' : 'OFF'}`,
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, alertSettings: next });
+    }
+
+    if (action === 'resolve_all_alerts') {
+      const resolvedCount = await resolveAllSystemAlerts();
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'resolve_all_alerts',
+        target: `${resolvedCount} alerts`,
+        details: 'Resolved all open backend system alerts from dashboard.',
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, resolvedCount });
     }
 
     return NextResponse.json({ error: 'Unknown admin action.' }, { status: 400 });

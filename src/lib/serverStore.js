@@ -247,6 +247,13 @@ async function ensureSchema() {
         CREATE INDEX IF NOT EXISTS idx_cbt_system_alerts_open
         ON cbt_system_alerts (dedupe_key, status, last_seen_at DESC)
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_admin_settings (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -1041,6 +1048,7 @@ export async function getAdminOverview() {
     auditLogRows,
     dailySignupRows,
     systemAlertRows,
+    alertSettings,
   ] = await Promise.all([
     sql`
       SELECT
@@ -1144,6 +1152,7 @@ export async function getAdminOverview() {
       ORDER BY d.day_date ASC
     `,
     getSystemAlerts(50),
+    getAlertSettings(),
   ]);
 
   const totalUsers = userStatsRes[0]?.total_users || 0;
@@ -1178,6 +1187,7 @@ export async function getAdminOverview() {
     campaignSummary: campaignRows,
     auditLogs: auditLogRows,
     systemAlerts: systemAlertRows || [],
+    alertSettings,
     dailySignups: (dailySignupRows || []).map((r) => ({
       dayLabel: String(r.day_label || '').trim(),
       dateStr: String(r.date_str || ''),
@@ -1826,4 +1836,82 @@ export async function updateSystemAlertStatus(id, status) {
     RETURNING id, status, resolved_at
   `;
   return rows[0] || null;
+}
+
+export async function resolveAllSystemAlerts() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE cbt_system_alerts
+    SET status = 'resolved', resolved_at = NOW()
+    WHERE status = 'open'
+    RETURNING id
+  `;
+  return rows.length;
+}
+
+export const DEFAULT_ALERT_SETTINGS = {
+  emailAlertsEnabled: true,
+  dashboardBannerEnabled: true,
+  criticalOnly: true,
+  cooldownMinutes: 240,
+};
+
+export async function getAlertSettings() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT value FROM cbt_admin_settings
+    WHERE key = 'system_alert_prefs'
+    LIMIT 1
+  `;
+  const stored = rows[0]?.value || {};
+  return {
+    emailAlertsEnabled:
+      typeof stored.emailAlertsEnabled === 'boolean'
+        ? stored.emailAlertsEnabled
+        : DEFAULT_ALERT_SETTINGS.emailAlertsEnabled,
+    dashboardBannerEnabled:
+      typeof stored.dashboardBannerEnabled === 'boolean'
+        ? stored.dashboardBannerEnabled
+        : DEFAULT_ALERT_SETTINGS.dashboardBannerEnabled,
+    criticalOnly:
+      typeof stored.criticalOnly === 'boolean'
+        ? stored.criticalOnly
+        : DEFAULT_ALERT_SETTINGS.criticalOnly,
+    cooldownMinutes:
+      Number(stored.cooldownMinutes) >= 60
+        ? Math.min(1440, Math.round(Number(stored.cooldownMinutes)))
+        : DEFAULT_ALERT_SETTINGS.cooldownMinutes,
+  };
+}
+
+export async function saveAlertSettings(patch = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const current = await getAlertSettings();
+  const next = {
+    emailAlertsEnabled:
+      typeof patch.emailAlertsEnabled === 'boolean'
+        ? patch.emailAlertsEnabled
+        : current.emailAlertsEnabled,
+    dashboardBannerEnabled:
+      typeof patch.dashboardBannerEnabled === 'boolean'
+        ? patch.dashboardBannerEnabled
+        : current.dashboardBannerEnabled,
+    criticalOnly:
+      typeof patch.criticalOnly === 'boolean' ? patch.criticalOnly : current.criticalOnly,
+    cooldownMinutes:
+      patch.cooldownMinutes !== undefined && Number(patch.cooldownMinutes) >= 60
+        ? Math.min(1440, Math.round(Number(patch.cooldownMinutes)))
+        : current.cooldownMinutes,
+  };
+  await sql`
+    INSERT INTO cbt_admin_settings (key, value, updated_at)
+    VALUES ('system_alert_prefs', ${JSON.stringify(next)}::jsonb, NOW())
+    ON CONFLICT (key) DO UPDATE SET
+      value = EXCLUDED.value,
+      updated_at = NOW()
+  `;
+  return next;
 }

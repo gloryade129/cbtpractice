@@ -174,7 +174,7 @@ export async function sendBrevoEmail({
     (sum, entry) => sum + (typeof entry.credits === 'number' ? entry.credits : 0),
     0
   );
-  if (!skipFailureAlert && scored.length > 0 && totalLiveCredits > 0 && totalLiveCredits <= 50) {
+  if (!skipFailureAlert && scored.length > 0 && totalLiveCredits > 0 && totalLiveCredits <= 20) {
     notifyFailureAsync({
       dedupeKey: 'brevo:low_pool',
       severity: 'warning',
