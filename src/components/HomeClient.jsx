@@ -14,6 +14,7 @@ import {
   Cpu,
   FileText,
   Radio,
+  ShieldCheck,
   Sparkles,
   Timer,
   Upload,
@@ -48,6 +49,7 @@ function renderCourseIcon(courseId) {
   if (courseId === 'cos201') return <Cpu size={24} />;
   if (courseId === 'ift211') return <Binary size={24} />;
   if (courseId === 'mcm201') return <Radio size={24} />;
+  if (courseId === 'cyb101') return <ShieldCheck size={24} />;
   return <BookOpen size={24} />;
 }
 
@@ -504,25 +506,25 @@ export default function HomeClient() {
         <div className={styles.landingGrid}>
           <div>
             <span className="sr-meta" style={{ display: 'block', marginBottom: '14px' }}>
-              University of Ilorin • CBT Exam Study &amp; Practice Platform
+              University of Ilorin • Written, German &amp; CBT Exam Prep
             </span>
             <h1 className={styles.headline}>
               <span className="line-mask">
                 <span className="line-reveal" style={{ animationDelay: '30ms' }}>
-                  {'ACE YOUR MCM\u00A0201,'}
+                  {'ACE YOUR'}
                 </span>
               </span>
               <span className="line-mask">
                 <span className="line-reveal" style={{ animationDelay: '120ms' }}>
-                  {'IFT\u00A0211 & COS\u00A0201 CBTS'}
+                  {'UNILORIN EXAMS'}
                 </span>
               </span>
             </h1>
 
             <p className={styles.landingSub}>
-              Everything you need to read, understand, and practice for your CBT exams —{' '}
-              <span className="sr-serif">simplified lecture notes</span>, module-by-module CBT
-              drills with instant explanations, and 45-question timed mocks.
+              Everything you need to read, understand, and practice for both CBT and written tests —{' '}
+              <span className="sr-serif">detailed lecture guides</span>, objective drills, German
+              short-answer recall, and written essay marking schemes.
             </p>
 
             <div className={styles.mobileFirstAuth}>

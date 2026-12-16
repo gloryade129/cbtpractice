@@ -110,19 +110,19 @@ export default function StudioFooter() {
                 <>
                   Step-by-step prep for
                   <br />
-                  {scopedCourse.code} CBT
+                  {scopedCourse.code}
                 </>
               ) : (
                 <>
                   Step-by-step prep for
                   <br />
-                  tomorrow&apos;s CBT exams
+                  your next exam
                 </>
               )}
             </h2>
             <p className={styles.ctaSub}>
-              Create your account, read the notes, score 85%+ in each module drill, and pass the
-              45-question timed mock.
+              Create your account, study detailed lecture guides, practice objective, German, or
+              written theory questions, and test yourself under exam conditions.
             </p>
           </FadeInSection>
           <span ref={arrowWrapRef} className={styles.ctaArrowWrap}>
@@ -315,7 +315,7 @@ export default function StudioFooter() {
             <a
               href={buildTrackedWhatsAppUrl({
                 courseCode: scopedCourse?.code || '',
-                message: 'Hi Glory, I am reaching out from Unilorin CBT Practice.',
+                message: 'Hi Glory, I am reaching out from Unilorin Exam Prep.',
               })}
               target="_blank"
               rel="noopener noreferrer"

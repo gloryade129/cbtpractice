@@ -189,14 +189,14 @@ export default function MockClient({ course: initialCourse }) {
                   onClick={() => setSelectedSet('a')}
                   className={selectedSet === 'a' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                 >
-                  Set A — Original ({getCourseQuestions(course, 'a').length} Qs)
+                  {course.questionSets?.a?.shortLabel || 'Set A — Original'} ({getCourseQuestions(course, 'a').length} Qs)
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedSet('b')}
                   className={selectedSet === 'b' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                 >
-                  Set B — Simple Notes ({getCourseQuestions(course, 'b').length} Qs)
+                  {course.questionSets?.b?.shortLabel || 'Set B — Simple Notes'} ({getCourseQuestions(course, 'b').length} Qs)
                 </button>
                 {hasSetC && (
                   <button
@@ -204,7 +204,7 @@ export default function MockClient({ course: initialCourse }) {
                     onClick={() => setSelectedSet('c')}
                     className={selectedSet === 'c' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
                   >
-                    Set C — Master CBT Pack ({getCourseQuestions(course, 'c').length} Qs)
+                    {course.questionSets?.c?.shortLabel || 'Set C'} ({getCourseQuestions(course, 'c').length} Qs)
                   </button>
                 )}
               </div>
@@ -214,10 +214,10 @@ export default function MockClient({ course: initialCourse }) {
               <li>
                 <strong>Questions:</strong> {course.mockCount} multiple-choice questions (
                 {selectedSet === 'c'
-                  ? 'Set C — Master CBT Pack (Classes 1–4)'
+                  ? course.questionSets?.c?.label || 'Set C'
                   : selectedSet === 'b'
-                  ? 'Set B — Simple Notes Edition'
-                  : 'Set A — Original CBT Bank'}
+                  ? course.questionSets?.b?.label || 'Set B'
+                  : course.questionSets?.a?.label || 'Set A'}
                 )
               </li>
               <li>

@@ -18,11 +18,11 @@ export function generateTrackingCode() {
 }
 
 export function buildTrackedWhatsAppUrl({ courseCode = '', trackingCode = '', message = '' } = {}) {
-  const parts = ['UIL-CBT'];
+  const parts = ['UIL-PREP'];
   if (courseCode) parts.push(String(courseCode).toUpperCase());
   if (trackingCode) parts.push(`#${trackingCode}`);
   const header = `[${parts.join(' • ')}]`;
-  const body = (message || 'Hi Glory, I have a question from Unilorin CBT Practice.').trim();
+  const body = (message || 'Hi Glory, I have a question from Unilorin Exam Prep.').trim();
   const fullText = `${header} ${body}`;
   return `https://wa.me/${CONTACT_WHATSAPP_E164}?text=${encodeURIComponent(fullText)}`;
 }

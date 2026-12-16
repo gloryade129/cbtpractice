@@ -76,6 +76,13 @@ export const cos201Course = {
         <div class="handwritten-alert">
           <strong>Exam Traps (Module 1):</strong> Good language qualities (12): <em>Simplicity, Readability, Reliability, Efficiency, Portability, Flexibility, Maintainability, Modularity, Security, Extensibility, Standardization, Availability of Libraries &amp; Tools</em>. Languages are classified by <strong>Level of Abstraction</strong>, <strong>Generation</strong>, and <strong>Paradigm</strong>.
         </div>
+
+        <h3>4. Self-Contained Walkthrough (If You Missed Class)</h3>
+        <ul>
+          <li><strong>Why Computers Need Translators:</strong> CPUs only execute raw voltage switches (<code>0</code> and <code>1</code>, 1GL). Writing large apps in binary is error-prone, so programmers use human-friendly 3GLs like Java or Python and let a <strong>Compiler</strong> (builds a fast standalone executable first, e.g. C/C++) or <strong>Interpreter</strong> (runs line-by-line immediately, e.g. Python) convert them.</li>
+          <li><strong>Testing vs. Debugging Trap:</strong> <em>Testing</em> reveals that a bug exists (e.g., inputting <code>5 + 5</code> prints <code>55</code>); <em>Debugging</em> is locating the broken line and fixing it.</li>
+          <li><strong>High-Yield Essay Prompt:</strong> Be ready to list all 8 programming activities in exact order and contrast Compiler, Interpreter, and Assembler in a 3-row table.</li>
+        </ul>
       `,
     },
     {
@@ -130,6 +137,14 @@ export const cos201Course = {
           <li><strong>Logic Programming &amp; Prolog (Alain Colmerauer at Aix-Marseille early 1970s; Robert Kowalski):</strong> Built on <strong>Facts</strong> (<code>parent(john, mary).</code>), <strong>Rules</strong> (<code>grandparent(X, Z) :- parent(X, Y), parent(Y, Z).</code>), and <strong>Queries</strong> (<code>?- eligible(ada).</code>), evaluated by an <strong>Inference Engine</strong> using <strong>Unification</strong> and <strong>Backtracking</strong>. Other logic languages: Datalog, Mercury, Answer Set Programming (ASP).</li>
           <li><strong>Five Types of Scripting Languages:</strong> (1) <em>Client-Side</em> (JavaScript, TypeScript), (2) <em>Server-Side</em> (PHP, Python, Ruby, Node.js, ASP.NET), (3) <em>Shell</em> (Bash, PowerShell, KornShell/Ksh, Zsh), (4) <em>Application</em> (VBA, Python, JS), (5) <em>Text Processing &amp; General-Purpose</em> (Perl, Python, Ruby).</li>
         </ul>
+
+        <h3>3. Plain-English Analogy &amp; Worked Prolog/Recursion Trace</h3>
+        <div class="note-callout">
+          <strong>How to Never Confuse Imperative vs. Declarative:</strong><br/>
+          • <strong>Imperative</strong> is like giving taxi directions turn-by-turn: <em>"Start at Gate, drive 200m, turn left, stop at Senate."</em> (You mutate state step by step).<br/>
+          • <strong>Declarative</strong> is like ordering on a ride app: <em>"Destination = Senate Building."</em> (You declare <strong>WHAT</strong> you want; SQL/Prolog's engine figures out <strong>HOW</strong>).<br/>
+          • <strong>Prolog Trace:</strong> Given facts <code>parent(ada, obi).</code> and <code>parent(obi, chidi).</code> plus rule <code>grandparent(X, Z) :- parent(X, Y), parent(Y, Z).</code>, querying <code>?- grandparent(ada, Who).</code> unifies <code>X=ada, Y=obi, Z=chidi</code> and answers <code>Who = chidi</code>.
+        </div>
       `,
     },
     {
@@ -191,6 +206,13 @@ export const cos201Course = {
         <div class="handwritten-alert">
           <strong>Real-World Modelling Elements (3):</strong> (1) Identify entities (classes like <code>BankAccount, Patient, Book</code>), (2) Identify attributes (<code>balance, diagnosis, ISBN</code>), (3) Identify behaviours (<code>deposit(), bookAppointment(), borrowBook()</code>). <strong>OOP Limitations (8):</strong> Complexity, increased development time, memory overhead, execution overhead (dynamic dispatch), unsuitable for small simple scripts, inheritance complexity, difficult system design, learning curve.
         </div>
+
+        <h3>3. Deep-Dive Example: Encapsulation vs. Abstraction</h3>
+        <ul>
+          <li><strong>Encapsulation (How it's protected):</strong> Making <code>private double balance;</code> inside <code>BankAccount</code> so external code cannot set <code>account.balance = -5000</code> directly — it must call <code>deposit(amount)</code> which validates positive amounts.</li>
+          <li><strong>Abstraction (What the user sees):</strong> Pressing "Withdraw ₦5,000" on an ATM screen without needing to know the database SQL transactions or cash-dispenser motor commands running underneath.</li>
+          <li><strong>Polymorphism:</strong> Calling <code>shape.draw()</code> on both a <code>Circle</code> and a <code>Rectangle</code> produces a circle or rectangle automatically at runtime.</li>
+        </ul>
       `,
     },
     {
@@ -243,6 +265,16 @@ export const cos201Course = {
         <div class="handwritten-alert">
           <strong>Part 3 Java Notes Highlights:</strong> Verify setup with <code>java -version</code> &amp; <code>javac -version</code>. Java is <strong>case-sensitive</strong> (<code>Void &ne; void</code>) and allows only <strong>one <code>public</code> class per file</strong>. Every statement ends with <code>;</code> and code blocks sit inside <code>{ }</code>.
         </div>
+
+        <h3>3. Minimal Runnable Java Program (Line-by-Line)</h3>
+        <div class="note-callout">
+          <code>public class HelloUIL &#123;</code> &larr; Must match filename <code>HelloUIL.java</code><br/>
+          &nbsp;&nbsp;<code>public static void main(String[] args) &#123;</code> &larr; JVM entry point<br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;<code>System.out.println("Welcome to COS 201");</code> &larr; Prints line + ends with <code>;</code><br/>
+          &nbsp;&nbsp;<code>&#125;</code><br/>
+          <code>&#125;</code><br/>
+          <strong>Run Sequence:</strong> <code>javac HelloUIL.java</code> (produces <code>HelloUIL.class</code> bytecode) &rarr; <code>java HelloUIL</code> (JVM runs it on Windows, Mac, or Linux = <strong>WORA</strong>).
+        </div>
       `,
     },
     {
@@ -292,6 +324,13 @@ export const cos201Course = {
           <li><strong>Class Logic &amp; Ternary Traps:</strong> Class notes write logical math symbols (<code>&and;, &or;, ~</code>) which are written in Java as <code>&amp;&amp;, ||, !</code>. Compound operators: <code>x += 15</code> adds 15, <code>x *= 3</code> multiplies by 3. Ternary example: <code>(age &lt;= 9) ? "NGT" : "GT"</code> returns <code>"GT"</code> when <code>age = 12</code>.</li>
           <li><strong>Short-Circuit Evaluation:</strong> With <code>&amp;&amp;</code>, if the first condition is <code>false</code>, the second is skipped; with <code>||</code>, if the first condition is <code>true</code>, the second is skipped.</li>
         </ul>
+
+        <h3>4. Worked Java Exam Trace Examples</h3>
+        <div class="note-callout">
+          <strong>Trace 1 (Integer Division vs. Double):</strong> <code>int a = 7, b = 2;</code> &rarr; <code>a / b</code> gives <code>3</code> (not <code>3.5</code>, because both are <code>int</code>!), whereas <code>(double) a / b</code> gives <code>3.5</code>.<br/>
+          <strong>Trace 2 (Prefix vs. Postfix):</strong> Given <code>int x = 10; int y = x++ + 5;</code> &rarr; <code>x++</code> uses <code>10</code> first, so <code>y = 15</code> and <code>x</code> becomes <code>11</code>.<br/>
+          <strong>Trace 3 (Operator Precedence):</strong> <code>3 + 4 * 2 &gt; 10 &amp;&amp; !(false)</code> evaluates <code>4*2=8</code> &rarr; <code>3+8=11</code> &rarr; <code>11 &gt; 10</code> (<code>true</code>) &amp;&amp; <code>true</code> &rarr; final result: <code>true</code>.
+        </div>
       `,
     },
   ],

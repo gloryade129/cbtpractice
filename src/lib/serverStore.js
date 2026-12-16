@@ -397,7 +397,7 @@ export function sessionCookieOptions(maxAge = SESSION_MAX_AGE_SEC) {
   };
 }
 
-const COURSE_IDS = ['mcm201', 'ift211', 'cos201'];
+const COURSE_IDS = ['mcm201', 'ift211', 'cos201', 'cyb101'];
 
 export function emptyCourseProgress() {
   return {
@@ -407,6 +407,7 @@ export function emptyCourseProgress() {
     flaggedIds: [],
     seenIds: [],
     mockHistory: [],
+    theoryCount: 0,
   };
 }
 
@@ -449,6 +450,7 @@ export function sanitizeProgress(input) {
       flaggedIds: uniq(src.flaggedIds),
       seenIds: uniq(src.seenIds),
       mockHistory: hist,
+      theoryCount: Math.max(0, Number(src.theoryCount) || 0),
     };
   });
 
@@ -487,6 +489,7 @@ export function mergeProgress(remoteInput, localInput) {
       flaggedIds: uniq([...r.flaggedIds, ...l.flaggedIds]),
       seenIds: uniq([...r.seenIds, ...l.seenIds]),
       mockHistory,
+      theoryCount: Math.max(r.theoryCount || 0, l.theoryCount || 0),
     };
   });
 
@@ -864,6 +867,7 @@ export function publicUserShape(record) {
     fullName: record.fullName,
     emailVerified: Boolean(record.emailVerified),
     emailVerifiedAt: record.emailVerifiedAt || null,
+    createdAt: record.createdAt || null,
   };
 }
 

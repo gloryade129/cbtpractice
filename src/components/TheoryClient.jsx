@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, CheckSquare, Square, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, CheckSquare, Square, ChevronLeft, ChevronRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import { getCourse, getCourseTheoryQuestions } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import AuthGate from '@/components/studio/AuthGate';
@@ -10,13 +10,16 @@ import styles from './TheoryClient.module.css';
 
 export default function TheoryClient({ course: initialCourse }) {
   const course = getCourse(initialCourse.id) || initialCourse;
-  const { openFeedbackModal } = useCbt();
+  const { openFeedbackModal, recordTheoryPractice } = useCbt();
   const allQuestions = useMemo(() => getCourseTheoryQuestions(course), [course]);
+  const hasGerman = useMemo(() => allQuestions.some((q) => q.style === 'german'), [allQuestions]);
 
   const [modFilter, setModFilter] = useState('all');
+  const [styleFilter, setStyleFilter] = useState('all'); // 'all' | 'german' | 'essay'
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [drafts, setDrafts] = useState({});
+  const [germanResults, setGermanResults] = useState({});
   const [checkedPoints, setCheckedPoints] = useState({});
   const [masteredIds, setMasteredIds] = useState({});
 
@@ -33,9 +36,30 @@ export default function TheoryClient({ course: initialCourse }) {
   }, [course.id]);
 
   const filtered = useMemo(() => {
-    if (modFilter === 'all') return allQuestions;
-    return allQuestions.filter((q) => q.moduleId === modFilter);
-  }, [allQuestions, modFilter]);
+    return allQuestions.filter((q) => {
+      if (modFilter !== 'all' && q.moduleId !== modFilter) return false;
+      if (styleFilter !== 'all' && (q.style || 'essay') !== styleFilter) return false;
+      return true;
+    });
+  }, [allQuestions, modFilter, styleFilter]);
+
+  const checkGermanAnswer = (item) => {
+    const raw = String(drafts[item.id] || '').trim().toLowerCase();
+    const keywords = Array.isArray(item.acceptedKeywords) ? item.acceptedKeywords : [];
+    const matched = keywords.filter((kw) => raw.includes(String(kw).toLowerCase()));
+    const passed = keywords.length > 0 ? matched.length === keywords.length : raw.length >= 2;
+    setGermanResults((prev) => ({
+      ...prev,
+      [item.id]: {
+        checked: true,
+        passed,
+        matchedCount: matched.length,
+        totalCount: keywords.length,
+      },
+    }));
+    setRevealed(true);
+    recordTheoryPractice(course.id);
+  };
 
   const current = filtered[index] || filtered[0] || null;
   const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
@@ -81,6 +105,29 @@ export default function TheoryClient({ course: initialCourse }) {
             grade yourself against the lecturer’s key marking points.
           </p>
         </div>
+
+        {hasGerman && (
+          <div className={styles.filterRow} role="tablist" aria-label="Filter by question style" style={{ marginBottom: 10 }}>
+            {[
+              { id: 'all', label: `All Written (${allQuestions.length})` },
+              { id: 'german', label: `German / Short Recall (${allQuestions.filter((q) => q.style === 'german').length})` },
+              { id: 'essay', label: `Theoretical / Essay (${allQuestions.filter((q) => (q.style || 'essay') === 'essay').length})` },
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => {
+                  setStyleFilter(st.id);
+                  setIndex(0);
+                  setRevealed(false);
+                }}
+                className={`${styles.pill} ${styleFilter === st.id ? styles.pillActive : ''}`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={styles.filterRow} role="tablist" aria-label="Filter by topic">
           <button
@@ -138,23 +185,48 @@ export default function TheoryClient({ course: initialCourse }) {
             <p className={styles.qText}>{current.question}</p>
 
             <label htmlFor={`draft-${current.id}`} className="sr-meta" style={{ display: 'block', marginBottom: '6px' }}>
-              Your Practice Outline / Draft (Optional)
+              {current.style === 'german'
+                ? 'Type Your Exact German / Short Answer'
+                : 'Your Practice Outline / Draft (Optional)'}
             </label>
             <textarea
               id={`draft-${current.id}`}
               value={drafts[current.id] || ''}
-              onChange={(e) =>
-                setDrafts((prev) => ({ ...prev, [current.id]: e.target.value }))
+              onChange={(e) => {
+                setDrafts((prev) => ({ ...prev, [current.id]: e.target.value }));
+                if (germanResults[current.id]) {
+                  setGermanResults((prev) => ({ ...prev, [current.id]: undefined }));
+                }
+              }}
+              placeholder={
+                current.style === 'german'
+                  ? 'Type the exact term, formula, or phrase...'
+                  : 'Write down the key definitions, points, or equations before checking the model answer...'
               }
-              placeholder="Write down the key definitions, points, or equations before checking the model answer..."
               className={styles.draftArea}
+              style={current.style === 'german' ? { minHeight: 68 } : undefined}
             />
 
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              {current.style === 'german' && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => checkGermanAnswer(current)}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Check Answer</span>
+                </button>
+              )}
               <button
                 type="button"
-                className="btn-primary"
-                onClick={() => setRevealed((r) => !r)}
+                className={current.style === 'german' ? 'btn-secondary' : 'btn-primary'}
+                onClick={() => {
+                  setRevealed((r) => {
+                    if (!r) recordTheoryPractice(course.id);
+                    return !r;
+                  });
+                }}
               >
                 {revealed ? <EyeOff size={15} /> : <Eye size={15} />}
                 <span>
@@ -169,6 +241,25 @@ export default function TheoryClient({ course: initialCourse }) {
                 Open Source PDFs
               </Link>
             </div>
+
+            {current.style === 'german' && germanResults[current.id]?.checked && (
+              <div
+                className={`${styles.germanCheckBox} ${
+                  germanResults[current.id].passed ? styles.germanHit : styles.germanMiss
+                }`}
+              >
+                <strong>
+                  {germanResults[current.id].passed
+                    ? 'Exact Match ✓ — Full German Credit!'
+                    : `Matched ${germanResults[current.id].matchedCount}/${germanResults[current.id].totalCount} expected key terms — compare with the exact answer below:`}
+                </strong>
+                {current.expectedAnswer && (
+                  <div style={{ marginTop: 4 }}>
+                    Accepted Answer: <strong>{current.expectedAnswer}</strong>
+                  </div>
+                )}
+              </div>
+            )}
 
             {revealed && (
               <div className={styles.answerPanel}>

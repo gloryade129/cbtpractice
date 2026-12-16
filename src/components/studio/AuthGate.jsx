@@ -40,9 +40,9 @@ export default function AuthGate({ course, courseName, children }) {
           <div className={styles.landingGrid}>
             <div>
               <span className="sr-meta" style={{ display: 'block', marginBottom: '12px' }}>
-                University of Ilorin • {course.code} CBT Exam Prep
+                University of Ilorin • {course.code} {course.examFormat === 'written' ? 'Written & Objective Exam Prep' : 'CBT & Written Exam Prep'}
               </span>
-              <h1 className={styles.heroHeadline}>ACE YOUR {course.code} CBT EXAM</h1>
+              <h1 className={styles.heroHeadline}>ACE YOUR {course.code} EXAM</h1>
               <p className={styles.courseSubTitle}>
                 {course.title} &mdash; <span className="sr-serif">{course.lecturers}</span>
               </p>

@@ -1,10 +1,13 @@
 import { mcm201Course as mcm201Base } from './mcm201';
 import { ift211Course as ift211Base } from './ift211';
 import { cos201Course as cos201Base } from './cos201';
+import { cyb101Course as cyb101Base } from './cyb101';
 import { mcm201SetBQuestions } from './mcm201SetB';
 import { ift211SetBQuestions } from './ift211SetB';
 import { cos201SetBQuestions } from './cos201SetB';
 import { cos201SetCQuestions } from './cos201SetC';
+import { cyb101SetBQuestions } from './cyb101SetB';
+import { cyb101SetCQuestions } from './cyb101SetC';
 import { THEORY_BANK } from './theoryBank';
 
 const COURSE_MATERIALS = {
@@ -183,6 +186,16 @@ const COURSE_MATERIALS = {
       badge: '29-Page Guide',
     },
   ],
+  cyb101: [
+    {
+      id: 'cyb-pdf',
+      title: 'UIL-CYB 101 — Fundamentals of Computer Security (Prof. Abikoye Pack, pp. 1–40)',
+      kind: 'pdf',
+      localUrl: '/materials/cyb101-notes.pdf',
+      pages: 40,
+      badge: 'Full 40-Page PDF',
+    },
+  ],
 };
 
 const COURSE_CATALOG_META = {
@@ -216,6 +229,16 @@ const COURSE_CATALOG_META = {
     examFormat: 'hybrid',
     tags: ['Computer Science', 'Programming', 'Java', 'CIS', '200L'],
   },
+  cyb101: {
+    facultyId: 'cis',
+    faculty: 'Communication & Information Sciences',
+    departmentId: 'cybersecurity',
+    department: 'Cybersecurity',
+    level: '100L',
+    semester: 'Harmattan',
+    examFormat: 'written',
+    tags: ['Cybersecurity', 'Computer Security', 'InfoSec', 'CIS', '100L'],
+  },
 };
 
 function attachQuestionSets(baseCourse, setBQuestions, setCQuestions = null) {
@@ -230,17 +253,18 @@ function attachQuestionSets(baseCourse, setBQuestions, setCQuestions = null) {
     tags: [],
   };
 
+  const labels = baseCourse.questionSetLabels || {};
   const questionSets = {
     a: {
       id: 'a',
-      label: 'Set A — Original CBT Bank',
-      shortLabel: 'Set A (Original)',
+      label: labels.a || 'Set A — Original CBT Bank',
+      shortLabel: labels.aShort || 'Set A (Original)',
       questions: baseCourse.questions,
     },
     b: {
       id: 'b',
-      label: 'Set B — Simple Notes Edition',
-      shortLabel: 'Set B (Simple Notes)',
+      label: labels.b || 'Set B — Simple Notes Edition',
+      shortLabel: labels.bShort || 'Set B (Simple Notes)',
       badge: 'NEW • Direct from Notes',
       questions: setBQuestions,
     },
@@ -249,8 +273,8 @@ function attachQuestionSets(baseCourse, setBQuestions, setCQuestions = null) {
   if (Array.isArray(setCQuestions) && setCQuestions.length > 0) {
     questionSets.c = {
       id: 'c',
-      label: 'Set C — Master CBT Pack (Classes 1–4)',
-      shortLabel: `Set C (Master ${setCQuestions.length} Qs)`,
+      label: labels.c || 'Set C — Master CBT Pack (Classes 1–4)',
+      shortLabel: labels.cShort || `Set C (Master ${setCQuestions.length} Qs)`,
       badge: `NEW • ${setCQuestions.length} Qs`,
       questions: setCQuestions,
     };
@@ -269,16 +293,18 @@ function attachQuestionSets(baseCourse, setBQuestions, setCQuestions = null) {
 const mcm201Course = attachQuestionSets(mcm201Base, mcm201SetBQuestions);
 const ift211Course = attachQuestionSets(ift211Base, ift211SetBQuestions);
 const cos201Course = attachQuestionSets(cos201Base, cos201SetBQuestions, cos201SetCQuestions);
+const cyb101Course = attachQuestionSets(cyb101Base, cyb101SetBQuestions, cyb101SetCQuestions);
 
-export { mcm201Course, ift211Course, cos201Course };
+export { mcm201Course, ift211Course, cos201Course, cyb101Course };
 
 export const COURSES = {
   mcm201: mcm201Course,
   ift211: ift211Course,
   cos201: cos201Course,
+  cyb101: cyb101Course,
 };
 
-export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course];
+export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course, cyb101Course];
 export const COURSE_IDS = COURSE_LIST.map((c) => c.id);
 
 export function getCourse(courseId) {

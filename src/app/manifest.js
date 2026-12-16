@@ -1,9 +1,9 @@
 export default function manifest() {
   return {
-    name: 'Unilorin CBT Practice',
-    short_name: 'UIL CBT',
+    name: 'Unilorin Exam Prep',
+    short_name: 'UIL Prep',
     description:
-      'Read simplified lecture notes, preview course PDFs, drill shuffled CBT questions, and take 45-question timed mocks.',
+      'Read detailed lecture guides, preview course PDFs, practice objective CBT drills, German short-answer questions, and written theory exams.',
     start_url: '/',
     display: 'standalone',
     background_color: '#f2f2f0',

@@ -15,6 +15,7 @@ const emptyCourseProgress = () => ({
   flaggedIds: [],
   seenIds: [],
   mockHistory: [],
+  theoryCount: 0,
 });
 
 const defaultState = () => {
@@ -285,6 +286,24 @@ export function CbtProvider({ children }) {
       });
     },
     [flushProgressToServer]
+  );
+
+  const recordTheoryPractice = useCallback(
+    (courseId) => {
+      setProgress((prev) => {
+        const cs = prev[courseId] || emptyCourseProgress();
+        const next = {
+          ...prev,
+          [courseId]: {
+            ...cs,
+            theoryCount: (Number(cs.theoryCount) || 0) + 1,
+          },
+        };
+        scheduleProgressSync(next);
+        return next;
+      });
+    },
+    [scheduleProgressSync]
   );
 
   const recordMockAttempt = useCallback(
@@ -664,12 +683,30 @@ export function CbtProvider({ children }) {
     pathname.endsWith('/mock') ||
     pathname.startsWith('/submit');
 
+  const createdAtMs = user?.createdAt ? Date.parse(user.createdAt) : NaN;
+  const accountAgeOk = !Number.isNaN(createdAtMs) && Date.now() - createdAtMs >= 15 * 60 * 1000;
+  let totalModuleAttempts = 0;
+  let totalMockAttempts = 0;
+  let totalTheorySessions = 0;
+  Object.values(progress || {}).forEach((cs) => {
+    if (!cs || typeof cs !== 'object') return;
+    Object.values(cs.moduleAttempts || {}).forEach((n) => {
+      totalModuleAttempts += Number(n) || 0;
+    });
+    totalMockAttempts += Array.isArray(cs.mockHistory) ? cs.mockHistory.length : 0;
+    totalTheorySessions += Number(cs.theoryCount) || 0;
+  });
+  const realUsageOk =
+    totalModuleAttempts >= 2 || totalMockAttempts >= 1 || totalTheorySessions >= 2;
+  const hasEarnedSurveyPrompt = accountAgeOk && realUsageOk;
+
   const pricingSurveyOpen = Boolean(
     hydrated &&
       !authLoading &&
       user?.emailVerified &&
       pricingSurveyEnabled &&
       pricingSurveyCompleted === false &&
+      hasEarnedSurveyPrompt &&
       !isSurveyHiddenRoute &&
       !welcomeGuideOpen &&
       !authModalOpen &&
@@ -765,6 +802,7 @@ export function CbtProvider({ children }) {
         recordAnswer,
         toggleFlag,
         completeModuleDrill,
+        recordTheoryPractice,
         recordMockAttempt,
         resetCourseProgress,
       }}

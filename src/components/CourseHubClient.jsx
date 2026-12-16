@@ -143,14 +143,16 @@ export default function CourseHubClient({ course: initialCourse }) {
 
   const setLabelShort =
     activeSet === 'c' && hasSetC
-      ? 'Set C'
+      ? course.questionSets?.c?.shortLabel || 'Set C'
       : activeSet === 'b'
-      ? 'Set B'
+      ? course.questionSets?.b?.shortLabel || 'Set B'
       : activeSet === 'mix'
       ? hasSetC
         ? 'Mix A+B+C'
         : 'Mix A+B'
-      : 'Set A';
+      : course.questionSets?.a?.shortLabel || 'Set A';
+
+  const isWrittenFirst = course.examFormat === 'written';
 
   const heroTintClass =
     course.id === 'ift211'
@@ -284,68 +286,118 @@ export default function CourseHubClient({ course: initialCourse }) {
 
           {/* Exam Spotlight Cards */}
           <section className={styles.spotlightGrid}>
-            <Link
-              href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
-              data-route-label="Timed CBT Mock"
-              className={styles.examCardPrimary}
-            >
-              <div>
-                <div className={styles.examCardTop}>
-                  <span className={styles.examTagDark}>Timed CBT Mock</span>
-                  <Clock size={16} />
-                </div>
-                <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
-                  Start Timed CBT Mock ({setLabelShort === 'Mix A+B' || setLabelShort === 'Mix A+B+C' ? 'Set A' : setLabelShort})
-                </h2>
-                <p className={styles.examCardSub}>
-                  {course.mockCount} exam questions · {course.mockMinutes || 25} mins countdown · Full score breakdown
-                </p>
-              </div>
-              <span className={styles.examCtaRow}>
-                Launch Timed Simulation <ArrowRight size={15} />
-              </span>
-            </Link>
+            {isWrittenFirst && course.theoryQuestions?.length > 0 ? (
+              <>
+                <Link
+                  href={`/course/${course.id}/theory`}
+                  data-route-label="Written Exam"
+                  className={styles.examCardPrimary}
+                >
+                  <div>
+                    <div className={styles.examCardTop}>
+                      <span className={styles.examTagDark}>Written, German &amp; Essay Mode</span>
+                      <PenTool size={16} />
+                    </div>
+                    <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                      Written &amp; German Exam Practice ({course.theoryQuestions.length} Qs)
+                    </h2>
+                    <p className={styles.examCardSub}>
+                      Interactive German short-answer recall + full essay prompts with marking guides.
+                    </p>
+                  </div>
+                  <span className={styles.examCtaRow}>
+                    Open Written &amp; German Practice <ArrowRight size={15} />
+                  </span>
+                </Link>
 
-            {course.theoryQuestions?.length > 0 ? (
-              <Link
-                href={`/course/${course.id}/theory`}
-                data-route-label="Written Exam"
-                className={styles.examCardTheory}
-              >
-                <div>
-                  <div className={styles.examCardTop}>
-                    <span className={styles.examTagLight}>Essay &amp; Theory Mode</span>
-                    <PenTool size={16} />
+                <Link
+                  href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
+                  data-route-label="Timed CBT Mock"
+                  className={styles.examCardTheory}
+                >
+                  <div>
+                    <div className={styles.examCardTop}>
+                      <span className={styles.examTagLight}>Objective Timed Practice</span>
+                      <Clock size={16} />
+                    </div>
+                    <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                      Timed Objective Mock ({setLabelShort.startsWith('Mix') ? (course.questionSets?.a?.shortLabel || 'Set A') : setLabelShort})
+                    </h2>
+                    <p className={styles.examCardSub}>
+                      {course.mockCount} questions · {course.mockMinutes || 25} mins countdown · Instant explanations
+                    </p>
                   </div>
-                  <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
-                    Written / Theory Exam ({course.theoryQuestions.length} Qs)
-                  </h2>
-                  <p className={styles.examCardSub}>
-                    Structured essay prompts with marking guides and model exam answers.
-                  </p>
-                </div>
-                <span className={styles.examCtaRow}>
-                  Open Written Guide <ArrowRight size={15} />
-                </span>
-              </Link>
+                  <span className={styles.examCtaRow}>
+                    Launch Timed Simulation <ArrowRight size={15} />
+                  </span>
+                </Link>
+              </>
             ) : (
-              <Link href={continueAction.href} className={styles.examCardTheory}>
-                <div>
-                  <div className={styles.examCardTop}>
-                    <span className={styles.examTagLight}>Recommended Next Step</span>
-                    <BookOpen size={16} />
+              <>
+                <Link
+                  href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
+                  data-route-label="Timed CBT Mock"
+                  className={styles.examCardPrimary}
+                >
+                  <div>
+                    <div className={styles.examCardTop}>
+                      <span className={styles.examTagDark}>Timed CBT Mock</span>
+                      <Clock size={16} />
+                    </div>
+                    <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                      Start Timed CBT Mock ({setLabelShort.startsWith('Mix') ? 'Set A' : setLabelShort})
+                    </h2>
+                    <p className={styles.examCardSub}>
+                      {course.mockCount} exam questions · {course.mockMinutes || 25} mins countdown · Full score breakdown
+                    </p>
                   </div>
-                  <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
-                    {continueAction.label}
-                  </h2>
-                  <p className={styles.examCardSub}>
-                    Jump straight to the next {unitLabel.toLowerCase()} waiting for your attention.
-                  </p>
-                </div>
-                <span className={styles.examCtaRow}>
-                  Continue Studying <ArrowRight size={15} />
-                </span>
-              </Link>
+                  <span className={styles.examCtaRow}>
+                    Launch Timed Simulation <ArrowRight size={15} />
+                  </span>
+                </Link>
+
+                {course.theoryQuestions?.length > 0 ? (
+                  <Link
+                    href={`/course/${course.id}/theory`}
+                    data-route-label="Written Exam"
+                    className={styles.examCardTheory}
+                  >
+                    <div>
+                      <div className={styles.examCardTop}>
+                        <span className={styles.examTagLight}>Essay &amp; Theory Mode</span>
+                        <PenTool size={16} />
+                      </div>
+                      <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                        Written / Theory Exam ({course.theoryQuestions.length} Qs)
+                      </h2>
+                      <p className={styles.examCardSub}>
+                        Structured essay prompts with marking guides and model exam answers.
+                      </p>
+                    </div>
+                    <span className={styles.examCtaRow}>
+                      Open Written Guide <ArrowRight size={15} />
+                    </span>
+                  </Link>
+                ) : (
+                  <Link href={continueAction.href} className={styles.examCardTheory}>
+                    <div>
+                      <div className={styles.examCardTop}>
+                        <span className={styles.examTagLight}>Recommended Next Step</span>
+                        <BookOpen size={16} />
+                      </div>
+                      <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                        {continueAction.label}
+                      </h2>
+                      <p className={styles.examCardSub}>
+                        Jump straight to the next {unitLabel.toLowerCase()} waiting for your attention.
+                      </p>
+                    </div>
+                    <span className={styles.examCtaRow}>
+                      Continue Studying <ArrowRight size={15} />
+                    </span>
+                  </Link>
+                )}
+              </>
             )}
           </section>
 
@@ -403,14 +455,14 @@ export default function CourseHubClient({ course: initialCourse }) {
                 onClick={() => switchSet('a')}
                 className={`${styles.setToggleBtn} ${activeSet === 'a' ? styles.setToggleBtnActive : ''}`}
               >
-                Set A ({setAQuestions.length})
+                {course.questionSets?.a?.shortLabel || 'Set A'} ({setAQuestions.length})
               </button>
               <button
                 type="button"
                 onClick={() => switchSet('b')}
                 className={`${styles.setToggleBtn} ${activeSet === 'b' ? styles.setToggleBtnActive : ''}`}
               >
-                Set B ({setBQuestions.length})
+                {course.questionSets?.b?.shortLabel || 'Set B'} ({setBQuestions.length})
               </button>
               {hasSetC && (
                 <button
@@ -418,7 +470,7 @@ export default function CourseHubClient({ course: initialCourse }) {
                   onClick={() => switchSet('c')}
                   className={`${styles.setToggleBtn} ${activeSet === 'c' ? styles.setToggleBtnActive : ''}`}
                 >
-                  Set C ({setCQuestions.length})
+                  {course.questionSets?.c?.shortLabel || 'Set C'} ({setCQuestions.length})
                 </button>
               )}
               <button

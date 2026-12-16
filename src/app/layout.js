@@ -27,9 +27,9 @@ export const viewport = {
 };
 
 export const metadata = {
-  title: 'Unilorin CBT Practice',
+  title: 'Unilorin Exam Prep',
   description:
-    'Read simplified lecture notes, drill shuffled CBT questions, and take 45-question timed mocks for your Unilorin exams.',
+    'Read detailed lecture guides, study course PDFs, practice objective CBT drills, German short-answer questions, and full written theory exams.',
   icons: {
     icon: '/icon-192.png',
     apple: '/apple-touch-icon.png',
@@ -37,12 +37,12 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Unilorin CBT',
+    title: 'UIL Prep',
   },
   openGraph: {
-    title: 'Unilorin CBT Practice',
+    title: 'Unilorin Exam Prep',
     description:
-      'Read simplified lecture notes, drill shuffled CBT questions, and take 45-question timed mocks for your Unilorin exams.',
+      'Read detailed lecture guides, study course PDFs, practice objective CBT drills, German short-answer questions, and full written theory exams.',
   },
 };
 
