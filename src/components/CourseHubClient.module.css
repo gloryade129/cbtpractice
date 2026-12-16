@@ -450,10 +450,17 @@
   padding: 20px;
   border-radius: 22px;
   background: linear-gradient(135deg, #1b1d28 0%, #2a2444 100%);
-  color: #ffffff;
+  color: #ffffff !important;
   text-decoration: none;
   box-shadow: 0 12px 26px rgba(17, 24, 39, 0.12);
   transition: transform 180ms ease;
+}
+
+.examCardPrimary h2,
+.examCardPrimary p,
+.examCardPrimary span,
+.examCardPrimary svg {
+  color: #ffffff !important;
 }
 
 .examCardPrimary:hover {
@@ -777,7 +784,7 @@
   padding: 0 14px;
   border-radius: 999px;
   background: #111827;
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
@@ -791,6 +798,7 @@
 
 :global([data-theme='dark']) .practiceBtn {
   background: #7b5bf5;
+  color: #ffffff !important;
 }
 
 .readPdfBtn {

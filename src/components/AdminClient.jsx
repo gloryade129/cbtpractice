@@ -2716,7 +2716,7 @@ function AdminClientInner() {
                       ₦{(survey.projectedMonthlyNgn || 0).toLocaleString()}
                     </div>
                     <span className={styles.kpiSub}>
-                      Direct sample sum: ₦{(survey.estimatedMonthlyNgn || 0).toLocaleString()}/mo across {stats.totalUsers || 0} registered students
+                      Sample sum: ₦{(survey.estimatedMonthlyNgn || 0).toLocaleString()}/mo · {stats.studentsCount || 0} students
                     </span>
                   </div>
                 </div>
