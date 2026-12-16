@@ -67,6 +67,8 @@ export function CbtProvider({ children }) {
   const [welcomeGuideOpen, setWelcomeGuideOpen] = useState(false);
   const [pinnedCourses, setPinnedCourses] = useState([]);
   const [verifiedCelebrationOpen, setVerifiedCelebrationOpen] = useState(false);
+  const [pricingSurveyEnabled, setPricingSurveyEnabled] = useState(true);
+  const [pricingSurveyCompleted, setPricingSurveyCompleted] = useState(null); // null | boolean
   const [verificationState, setVerificationState] = useState({
     forced: false,
     justSignedUp: false,
@@ -138,6 +140,19 @@ export function CbtProvider({ children }) {
           if (data.progress) {
             setProgress(data.progress);
           }
+          setPricingSurveyEnabled(
+            typeof data.pricingSurveyEnabled === 'boolean' ? data.pricingSurveyEnabled : true
+          );
+          let localDone = false;
+          try {
+            localDone =
+              window.localStorage.getItem(`uil_prep_pricing_survey_v1:${data.user.uid}`) === '1';
+          } catch {
+            // ignore
+          }
+          setPricingSurveyCompleted(Boolean(data.pricingSurveyCompleted || localDone));
+        } else {
+          setPricingSurveyCompleted(null);
         }
         setAuthLoading(false);
       })
@@ -387,6 +402,23 @@ export function CbtProvider({ children }) {
         justSignedUp: false,
         forced: false,
       }));
+      fetch('/api/auth/me', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((me) => {
+          if (!me?.user) return;
+          setPricingSurveyEnabled(
+            typeof me.pricingSurveyEnabled === 'boolean' ? me.pricingSurveyEnabled : true
+          );
+          let localDone = false;
+          try {
+            localDone =
+              window.localStorage.getItem(`uil_prep_pricing_survey_v1:${me.user.uid}`) === '1';
+          } catch {
+            // ignore
+          }
+          setPricingSurveyCompleted(Boolean(me.pricingSurveyCompleted || localDone));
+        })
+        .catch(() => {});
       return { error: null, user: data.user };
     },
     [progress]
@@ -398,6 +430,7 @@ export function CbtProvider({ children }) {
     }
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
+    setPricingSurveyCompleted(null);
     setVerificationState({
       forced: false,
       justSignedUp: false,
@@ -614,6 +647,36 @@ export function CbtProvider({ children }) {
     }
   }, [welcomeGuideOpen]);
 
+  const markPricingSurveyCompleted = useCallback(() => {
+    setPricingSurveyCompleted(true);
+    try {
+      if (userRef.current?.uid) {
+        window.localStorage.setItem(`uil_prep_pricing_survey_v1:${userRef.current.uid}`, '1');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const isSurveyHiddenRoute =
+    pathname.startsWith('/admin') ||
+    pathname.endsWith('/drill') ||
+    pathname.endsWith('/mock') ||
+    pathname.startsWith('/submit');
+
+  const pricingSurveyOpen = Boolean(
+    hydrated &&
+      !authLoading &&
+      user?.emailVerified &&
+      pricingSurveyEnabled &&
+      pricingSurveyCompleted === false &&
+      !isSurveyHiddenRoute &&
+      !welcomeGuideOpen &&
+      !authModalOpen &&
+      !feedbackModal?.open &&
+      !verifiedCelebrationOpen
+  );
+
   // Route-aware live presence heartbeat (tracks active online categories in real time)
   useEffect(() => {
     if (typeof window === 'undefined' || !hydrated || authLoading) return undefined;
@@ -687,6 +750,8 @@ export function CbtProvider({ children }) {
         openFeedbackModal,
         closeFeedbackModal,
         maybeTriggerRandomFeedback,
+        pricingSurveyOpen,
+        markPricingSurveyCompleted,
         signUp,
         signIn,
         signOut,

@@ -12,10 +12,34 @@ import {
   Share2,
   Check,
   Send,
+  AlertTriangle,
+  ExternalLink,
 } from 'lucide-react';
+import { COURSE_LIST, getCourseQuestions, getCourseTheoryQuestions } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { CONTACT_EMAIL, CONTACT_WHATSAPP_DISPLAY } from '@/lib/contactConfig';
 import styles from './SubmitMaterialClient.module.css';
+
+function normalizeCode(raw) {
+  return String(raw || '')
+    .toUpperCase()
+    .replace(/^UIL[-_\s]*/i, '')
+    .replace(/[^A-Z0-9]/g, '');
+}
+
+const DEFAULT_LIVE_COURSES = COURSE_LIST.map((c) => ({
+  id: c.id,
+  code: c.code,
+  normalizedCode: normalizeCode(c.code),
+  title: c.title,
+  totalCbt:
+    getCourseQuestions(c, 'a').length +
+    getCourseQuestions(c, 'b').length +
+    getCourseQuestions(c, 'c').length,
+  theoryCount: getCourseTheoryQuestions(c).length,
+  materialsCount: Array.isArray(c.materials) ? c.materials.length : 0,
+  url: `/${c.id}`,
+}));
 
 const FORMAT_OPTIONS = [
   {
@@ -61,6 +85,28 @@ export default function SubmitMaterialClient() {
   const [errMsg, setErrMsg] = useState('');
   const [submittedData, setSubmittedData] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [liveCourses, setLiveCourses] = useState(DEFAULT_LIVE_COURSES);
+  const [inReviewCourses, setInReviewCourses] = useState([]);
+  const [isUpdateForExisting, setIsUpdateForExisting] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/submit-material', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.liveCourses?.length) setLiveCourses(data.liveCourses);
+        if (Array.isArray(data?.inReviewCourses)) setInReviewCourses(data.inReviewCourses);
+      })
+      .catch(() => {});
+  }, []);
+
+  const normEntered = normalizeCode(courseCode);
+  const matchedLive = normEntered.length >= 4
+    ? liveCourses.find((c) => c.normalizedCode === normEntered)
+    : null;
+  const matchedReview = !matchedLive && normEntered.length >= 4
+    ? inReviewCourses.find((c) => c.normalizedCode === normEntered)
+    : null;
+  const existingCourseMatch = matchedLive || matchedReview || null;
 
   useEffect(() => {
     if (user) {
@@ -148,6 +194,20 @@ export default function SubmitMaterialClient() {
       setErrMsg('Please enter the course code (e.g. GNS 211 or COS 201).');
       return;
     }
+    if (existingCourseMatch && !isUpdateForExisting) {
+      setErrMsg(
+        matchedLive
+          ? `${matchedLive.code} is already live on the portal. Open it above instead, or check the missing-handout box to add something new.`
+          : `${courseCode.trim().toUpperCase()} has already been submitted and is currently under review.`
+      );
+      return;
+    }
+    if (existingCourseMatch && isUpdateForExisting && notes.trim().length < 12) {
+      setErrMsg(
+        'Please describe which NEW missing handout or past question you are adding (at least 12 characters).'
+      );
+      return;
+    }
     if (uploadingCount > 0) {
       setErrMsg('Please wait for current file uploads to finish.');
       return;
@@ -173,6 +233,7 @@ export default function SubmitMaterialClient() {
           driveLinks: validLinks,
           uploadedFiles,
           notes: notes.trim(),
+          isUpdateForExisting: Boolean(existingCourseMatch && isUpdateForExisting),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -201,6 +262,7 @@ export default function SubmitMaterialClient() {
     setDriveLinks(['']);
     setUploadedFiles([]);
     setNotes('');
+    setIsUpdateForExisting(false);
     setErrMsg('');
     setSubmittedData(null);
   };
@@ -251,7 +313,28 @@ export default function SubmitMaterialClient() {
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className={styles.card}>
+          <>
+            <div className={styles.catalogNotice}>
+              <div className={styles.catalogHeading}>
+                Courses already ready on the portal (check before uploading to avoid duplicates):
+              </div>
+              <div className={styles.coursePills}>
+                {liveCourses.map((c) => (
+                  <Link key={c.id} href={c.url} className={styles.liveCoursePill}>
+                    <span>{c.code}</span>
+                    <span style={{ color: 'var(--success)' }}>Live ({c.totalCbt} Qs)</span>
+                    <ExternalLink size={11} />
+                  </Link>
+                ))}
+                {inReviewCourses.map((c) => (
+                  <span key={c.normalizedCode} className={styles.inReviewPill}>
+                    {c.code} · {c.status === 'reviewed' ? 'Reviewed' : 'In Review'}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className={styles.card}>
             <span className={styles.sectionLabel}>1. Exam Format</span>
             <div className={styles.grid3} role="radiogroup" aria-label="Exam Format">
               {FORMAT_OPTIONS.map((opt) => (
@@ -278,7 +361,10 @@ export default function SubmitMaterialClient() {
                   type="text"
                   required
                   value={courseCode}
-                  onChange={(e) => setCourseCode(e.target.value)}
+                  onChange={(e) => {
+                    setCourseCode(e.target.value);
+                    setIsUpdateForExisting(false);
+                  }}
                   placeholder="e.g. GNS 211 or CSC 201"
                   className={styles.input}
                 />
@@ -295,6 +381,45 @@ export default function SubmitMaterialClient() {
                 />
               </label>
             </div>
+
+            {existingCourseMatch && (
+              <div className={styles.dupCallout} role="alert">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <AlertTriangle size={17} style={{ color: '#d97706', flexShrink: 0 }} />
+                    <div>
+                      {matchedLive ? (
+                        <>
+                          <strong>{matchedLive.code} is already live!</strong> ({matchedLive.totalCbt} CBT Qs ·{' '}
+                          {matchedLive.theoryCount} Written · {matchedLive.materialsCount} PDFs)
+                        </>
+                      ) : (
+                        <>
+                          <strong>{matchedReview.code} has already been submitted</strong> (currently under review)
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {matchedLive && (
+                    <Link href={matchedLive.url} className="btn-primary btn-sm">
+                      <span>Open {matchedLive.code} Study Hub &rarr;</span>
+                    </Link>
+                  )}
+                </div>
+
+                <label className={styles.dupCheckLabel}>
+                  <input
+                    type="checkbox"
+                    checked={isUpdateForExisting}
+                    onChange={(e) => setIsUpdateForExisting(e.target.checked)}
+                    style={{ marginTop: 2 }}
+                  />
+                  <span>
+                    I have a <strong>NEW missing handout / past question</strong> that is not already on the portal
+                  </span>
+                </label>
+              </div>
+            )}
 
             <div className={styles.grid2}>
               <label className={styles.field}>
@@ -459,12 +584,19 @@ export default function SubmitMaterialClient() {
 
             <label className={styles.field} style={{ marginBottom: '16px' }}>
               <span className={styles.sectionLabel}>
-                Exam Date, Focus Topics or Lecturer Notes
+                {existingCourseMatch && isUpdateForExisting
+                  ? 'Describe What Is Missing / New in This Upload *'
+                  : 'Exam Date, Focus Topics or Lecturer Notes'}
               </span>
               <textarea
+                required={Boolean(existingCourseMatch && isUpdateForExisting)}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Tell us when the exam is, which chapters are covered, or whether you want CBT drills or Written theory answers generated..."
+                placeholder={
+                  existingCourseMatch && isUpdateForExisting
+                    ? 'Briefly explain which NEW lecture note, slide, or past question is missing from the portal...'
+                    : 'Tell us when the exam is, which chapters are covered, or whether you want CBT drills or Written theory answers generated...'
+                }
                 className={styles.textarea}
               />
             </label>
@@ -478,13 +610,20 @@ export default function SubmitMaterialClient() {
               <button
                 type="submit"
                 className="btn-primary"
-                disabled={busy || uploadingCount > 0}
+                disabled={busy || uploadingCount > 0 || Boolean(existingCourseMatch && !isUpdateForExisting)}
               >
                 <Send size={14} />
-                <span>{busy ? 'Submitting...' : 'Submit Materials for Prep →'}</span>
+                <span>
+                  {busy
+                    ? 'Submitting...'
+                    : existingCourseMatch && !isUpdateForExisting
+                    ? 'Already on Portal (Check Box Above to Add Missing File)'
+                    : 'Submit Materials for Prep →'}
+                </span>
               </button>
             </div>
           </form>
+          </>
         )}
       </div>
     </div>

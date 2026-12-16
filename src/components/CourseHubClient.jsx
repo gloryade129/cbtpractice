@@ -3,6 +3,25 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  Check,
+  Clock,
+  Copy,
+  FileText,
+  Layers,
+  ListChecks,
+  PenTool,
+  RotateCcw,
+  Share2,
+  Shuffle,
+  Target,
+  Trophy,
+  UserCheck,
+} from 'lucide-react';
 import { getCourse, getCourseQuestions, formatExamFormatLabel } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import { computeReadiness, formatTime } from '@/lib/cbtUtils';
@@ -17,7 +36,6 @@ function formatAttemptDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  // Shift to Africa/Lagos (UTC+1) deterministically so SSR and client match byte-for-byte.
   const wat = new Date(d.getTime() + 3600 * 1000);
   const dd = String(wat.getUTCDate()).padStart(2, '0');
   const mon = MONTHS[wat.getUTCMonth()];
@@ -38,7 +56,6 @@ export default function CourseHubClient({ course: initialCourse }) {
 
   const { progress, resetCourseProgress, isCoursePinned, togglePinCourse } = useCbt();
   const pinned = isCoursePinned(course.id);
-  const [hoveredMod, setHoveredMod] = useState(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -102,16 +119,7 @@ export default function CourseHubClient({ course: initialCourse }) {
   const nextMod =
     course.modules.find((m) => (cs.moduleBest?.[getScoreKey(m.id)] || 0) < threshold) ||
     course.modules[0];
-  const unpassedMods = course.modules.filter(
-    (m) => (cs.moduleBest?.[getScoreKey(m.id)] || 0) < threshold
-  );
-  const weakestMod = unpassedMods.length
-    ? [...unpassedMods].sort(
-        (a, b) =>
-          (cs.moduleBest?.[getScoreKey(a.id)] || 0) -
-          (cs.moduleBest?.[getScoreKey(b.id)] || 0)
-      )[0]
-    : null;
+
   const ringRadius = 27;
   const ringCirc = Number((2 * Math.PI * ringRadius).toFixed(2));
   const ringOffset = Number(
@@ -123,447 +131,434 @@ export default function CourseHubClient({ course: initialCourse }) {
     ? {
         label: mockPassed
           ? `Retake ${course.mockCount}-Q Timed Mock`
-          : `Step 3: Take ${course.mockCount}-Q Timed Mock →`,
+          : `Step 3: Take ${course.mockCount}-Q Timed Mock`,
         href: `/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`,
         routeLabel: 'Timed CBT Mock',
       }
     : {
-        label: `Continue Step ${nextMod.number}: Read ${unitLabel} ${nextMod.number} Notes →`,
+        label: `Continue Step ${nextMod.number}: Read ${unitLabel} ${nextMod.number} Notes`,
         href: `/course/${course.id}/notes?mod=${nextMod.id}`,
         routeLabel: 'Study Notes',
       };
 
-  const setLabelTag =
+  const setLabelShort =
     activeSet === 'c' && hasSetC
-      ? `Set C (Master ${setCQuestions.length} Qs)`
+      ? 'Set C'
       : activeSet === 'b'
-      ? 'Set B (Simple Notes)'
+      ? 'Set B'
       : activeSet === 'mix'
       ? hasSetC
-        ? 'Mix A+B+C (Shuffled)'
-        : 'Mix A+B (Shuffled)'
-      : 'Set A (Original)';
+        ? 'Mix A+B+C'
+        : 'Mix A+B'
+      : 'Set A';
+
+  const heroTintClass =
+    course.id === 'ift211'
+      ? styles.heroBannerPeach
+      : course.id === 'mcm201'
+      ? styles.heroBannerSky
+      : '';
 
   return (
     <AuthGate course={course}>
       <div className={styles.page}>
-        <section className={styles.hero}>
-          <div className={styles.breadcrumbRow}>
-            <span className="sr-meta">
-              {course.department} • {course.level} • {formatExamFormatLabel(course.examFormat)} • {setLabelTag}
-            </span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className={styles.wrap}>
+          {/* Top Navigation Bar */}
+          <div className={styles.topBar}>
+            <Link href="/courses" className={styles.backPill}>
+              <ArrowLeft size={15} />
+              <span>All Courses</span>
+            </Link>
+
+            <div className={styles.topActions}>
               <button
                 type="button"
                 onClick={() => togglePinCourse(course.id)}
-                className="btn-secondary btn-sm"
+                className={`${styles.pillBtn} ${pinned ? styles.pillBtnActive : ''}`}
                 aria-pressed={pinned}
               >
-                <span>{pinned ? 'Pinned to Home' : 'Pin to Home'}</span>
+                <Bookmark size={14} />
+                <span>{pinned ? 'Pinned' : 'Pin Course'}</span>
               </button>
-              <button type="button" onClick={copyCourseLink} className="btn-secondary btn-sm">
-                <span>{copied ? `${course.code} Link Copied` : `Copy ${course.code} Link`}</span>
+
+              <button type="button" onClick={copyCourseLink} className={styles.pillBtn}>
+                {copied ? <Check size={14} /> : <Share2 size={14} />}
+                <span>{copied ? `${course.code} Link Copied` : 'Share Link'}</span>
               </button>
             </div>
           </div>
 
-          <div className={styles.heroGrid}>
-            <div>
-              <h1 className={styles.title}>
-                <span className="line-mask">
-                  <span className="line-reveal">{course.code}:</span>
+          {/* Prototype Screen #2 Pastel Course Hero */}
+          <section className={`${styles.heroBanner} ${heroTintClass}`}>
+            <div className={styles.heroAbstractShape} aria-hidden="true" />
+            <div className={styles.heroTopRow}>
+              <div>
+                <span className={styles.courseEyebrow}>
+                  {course.department} · {course.level} · {formatExamFormatLabel(course.examFormat)}
                 </span>
-                <span className="line-mask">
-                  <span className="line-reveal" style={{ animationDelay: '100ms' }}>
-                    {course.title}
-                  </span>
-                </span>
-              </h1>
-              <p className={styles.lecturers}>{course.lecturers}</p>
+                <h1 className={styles.courseTitle}>
+                  {course.code}: {course.title}
+                </h1>
 
-              <StepBar
-                courseId={course.id}
-                moduleId={nextMod.id}
-                activeStep={allModsPassed ? 3 : 1}
-              />
-
-              <div className={styles.actionsWrap}>
-                <Link
-                  href={continueAction.href}
-                  data-route-label={continueAction.routeLabel}
-                  className={`btn-primary ${styles.primaryCta}`}
-                >
-                  <span>{continueAction.label}</span>
-                </Link>
-
-                <div className={styles.examSpotlightGrid}>
-                  <Link
-                    href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
-                    data-route-label="Timed CBT Mock"
-                    className={`${styles.examCard} ${styles.examCardPrimary}`}
-                  >
-                    <div className={styles.examCardTop}>
-                      <span className={styles.examKicker}>Timed Exam Mode</span>
-                    </div>
-                    <strong className={styles.examCardTitle}>
-                      Timed CBT Mock (
-                      {activeSet === 'c' && hasSetC
-                        ? 'Set C'
-                        : activeSet === 'b'
-                        ? 'Set B'
-                        : 'Set A'}
-                      )
-                    </strong>
-                    <span className={styles.examCardSub}>
-                      {course.mockCount} Qs &bull; {course.mockMinutes || 25} Min &bull; Hall Simulation &rarr;
+                <div className={styles.readinessMetaRow}>
+                  <span className={styles.readinessLine}>
+                    <Trophy size={15} />
+                    <span>
+                      Quiz readiness: {readiness}% out of 100% ({passedMods}/{course.modules.length}{' '}
+                      {unitLabel.toLowerCase()}s mastered)
                     </span>
-                  </Link>
-
-                  {course.theoryQuestions?.length > 0 && (
-                    <Link
-                      href={`/course/${course.id}/theory`}
-                      data-route-label="Written Exam"
-                      className={`${styles.examCard} ${styles.examCardSecondary}`}
-                    >
-                      <div className={styles.examCardTop}>
-                        <span className={styles.examKicker}>Essay &amp; Theory Mode</span>
-                      </div>
-                      <strong className={styles.examCardTitle}>
-                        Written / Theory Exam ({course.theoryQuestions.length} Qs)
-                      </strong>
-                      <span className={styles.examCardSub}>
-                        Model Answers &amp; Marking Guide &rarr;
-                      </span>
-                    </Link>
-                  )}
+                  </span>
                 </div>
 
-                <div className={styles.actionGrid}>
-                  <Link
-                    href={`/course/${course.id}/materials`}
-                    data-route-label="Course Materials"
-                    className={styles.actionTile}
-                  >
-                    <span className={styles.actionTileTitle}>Original PDFs</span>
-                    <span className={styles.actionTileSub}>Built-in Reader &amp; Drive</span>
-                  </Link>
-
-                  <Link
-                    href={`/course/${course.id}/drill?mod=all&set=${activeSet}`}
-                    data-route-label="Mixed Shuffled Drill"
-                    className={styles.actionTile}
-                  >
-                    <span className={styles.actionTileTitle}>Mixed Drill</span>
-                    <span className={styles.actionTileSub}>20 Shuffled Questions</span>
-                  </Link>
-
-                  <Link
-                    href={`/course/${course.id}/drill?mode=weak`}
-                    data-route-label="Weak-Spot Drill"
-                    className={styles.actionTile}
-                  >
-                    <span className={styles.actionTileTitle}>Weak Spots ({weakCount})</span>
-                    <span className={styles.actionTileSub}>Missed &amp; Flagged Qs</span>
-                  </Link>
+                <div className={styles.lecturerLine}>
+                  <UserCheck size={15} />
+                  <span>{course.lecturers}</span>
                 </div>
+
+                {course.summary && <p className={styles.courseSummary}>{course.summary}</p>}
               </div>
-            </div>
 
-            <FadeInSection delay={120} className={styles.gatePanel}>
-              <div className={styles.gateTop}>
-                <div className={styles.ringWrap}>
-                  <svg className={styles.ringSvg} viewBox="0 0 64 64" aria-hidden="true">
-                    <circle className={styles.ringTrack} cx="32" cy="32" r={ringRadius} />
+              <div className={styles.ringCard}>
+                <div className={styles.ringBox}>
+                  <svg className={styles.ringSvg} viewBox="0 0 68 68" aria-hidden="true">
+                    <circle className={styles.ringTrack} cx="34" cy="34" r={ringRadius} />
                     <circle
                       className={styles.ringFill}
-                      cx="32"
-                      cy="32"
+                      cx="34"
+                      cy="34"
                       r={ringRadius}
                       strokeDasharray={ringCirc}
                       strokeDashoffset={ringOffset}
                     />
                   </svg>
-                  <div>
-                    <span className="sr-meta">Course Readiness</span>
-                    <div className={styles.readinessNum}>{readiness}%</div>
-                  </div>
+                  <div className={styles.ringNum}>{readiness}%</div>
                 </div>
-                <div className={styles.kpiCol}>
-                  <div>
-                    <span className="sr-meta">
-                      {unitLabel}s &ge;{threshold}%
-                    </span>
-                    <div className="sr-mono" style={{ fontSize: '1.15rem', fontWeight: 600 }}>
-                      {passedMods} / {course.modules.length}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="sr-meta">Best Mock</span>
-                    <div className="sr-mono" style={{ fontSize: '1.15rem', fontWeight: 600 }}>
-                      {bestMock !== null ? `${bestMock}%` : '—'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.gateList}>
-                <div className={`${styles.gateItem} ${allModsPassed ? styles.gatePassed : ''}`}>
-                  <span>{allModsPassed ? '✓' : '1.'}</span>
-                  <span>
-                    Read notes &amp; pass all {course.modules.length} {unitLabel.toLowerCase()} drills
-                    at &ge;{threshold}% ({passedMods}/{course.modules.length})
+                <div className={styles.ringTextCol}>
+                  <span className={styles.ringLabel}>Mastery Target {threshold}%</span>
+                  <span className={styles.ringScoreNote}>
+                    {allModsPassed ? 'Exam Ready' : `${course.modules.length - passedMods} left`}
                   </span>
-                </div>
-                <div className={`${styles.gateItem} ${mockPassed ? styles.gatePassed : ''}`}>
-                  <span>{mockPassed ? '✓' : '2.'}</span>
-                  <span>
-                    Pass full {course.mockCount}-Q timed mock at &ge;{threshold}% (
-                    {bestMock !== null ? `Best ${bestMock}%` : 'Pending'})
+                  <span className={styles.ringSubNote}>
+                    {bestMock !== null ? `Best mock: ${bestMock}%` : 'No mock yet'}
                   </span>
                 </div>
               </div>
+            </div>
 
-              {(weakCount > 0 || weakestMod) && (
-                <div className={styles.spotlightBox}>
-                  <div>
-                    <span className={styles.spotlightTitle}>
-                      {weakCount > 0
-                        ? `Focus Spotlight: ${weakCount} Missed/Flagged Qs`
-                        : `Focus Spotlight: ${unitLabel} ${weakestMod.number} (${
-                            cs.moduleBest?.[getScoreKey(weakestMod.id)] || 0
-                          }% / ${threshold}%)`}
-                    </span>
-                    <p className={styles.spotlightDesc}>
-                      {weakCount > 0
-                        ? 'Clear your missed or flagged questions right away.'
-                        : weakestMod.title}
-                    </p>
-                  </div>
-                  <Link
-                    href={
-                      weakCount > 0
-                        ? `/course/${course.id}/drill?mode=weak`
-                        : `/course/${course.id}/drill?mod=${weakestMod.id}&set=${activeSet}`
-                    }
-                    data-route-label="Focus Drill"
-                    className="btn-primary btn-sm"
-                  >
-                    <span>{weakCount > 0 ? 'Drill Weak Spots →' : 'Drill Topic →'}</span>
-                  </Link>
+            <div style={{ marginTop: 18, position: 'relative', zIndex: 1 }}>
+              <StepBar
+                courseId={course.id}
+                moduleId={nextMod.id}
+                activeStep={allModsPassed ? 3 : 1}
+              />
+            </div>
+          </section>
+
+          {/* 3 Pastel Stat Tiles (Prototype Screen #2) */}
+          <section className={styles.statsRow} aria-label="Course overview stats">
+            <div className={`${styles.statTile} ${styles.statTileSky}`}>
+              <BookOpen size={17} className={styles.statIcon} />
+              <div className={styles.statVal}>{course.modules.length}</div>
+              <div className={styles.statName}>{unitLabel}s</div>
+              <div className={styles.statHint}>{passedMods} mastered</div>
+            </div>
+
+            <div className={`${styles.statTile} ${styles.statTileLav}`}>
+              <ListChecks size={17} className={styles.statIcon} />
+              <div className={styles.statVal}>{activeQuestions.length}</div>
+              <div className={styles.statName}>CBT Questions</div>
+              <div className={styles.statHint}>{setLabelShort} active</div>
+            </div>
+
+            <div className={`${styles.statTile} ${styles.statTilePeach}`}>
+              <Clock size={17} className={styles.statIcon} />
+              <div className={styles.statVal}>
+                {course.theoryQuestions?.length || course.materials?.length || 0}
+              </div>
+              <div className={styles.statName}>
+                {course.theoryQuestions?.length ? 'Theory + PDFs' : 'Study PDFs'}
+              </div>
+              <div className={styles.statHint}>{course.materials?.length || 0} original files</div>
+            </div>
+          </section>
+
+          {/* Exam Spotlight Cards */}
+          <section className={styles.spotlightGrid}>
+            <Link
+              href={`/course/${course.id}/mock?set=${activeSet === 'mix' ? 'a' : activeSet}`}
+              data-route-label="Timed CBT Mock"
+              className={styles.examCardPrimary}
+            >
+              <div>
+                <div className={styles.examCardTop}>
+                  <span className={styles.examTagDark}>Timed CBT Mock</span>
+                  <Clock size={16} />
                 </div>
-              )}
-            </FadeInSection>
-          </div>
-        </section>
-
-        {/* Question Variant Selector Banner */}
-        <section className={styles.setSection}>
-          <div className={styles.setBanner}>
-            <div>
-              <span className="sr-meta" style={{ color: 'var(--accent)' }}>
-                Question Bank Variant • Separate Progress
+                <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                  Start Timed CBT Mock ({setLabelShort === 'Mix A+B' || setLabelShort === 'Mix A+B+C' ? 'Set A' : setLabelShort})
+                </h2>
+                <p className={styles.examCardSub}>
+                  {course.mockCount} exam questions · {course.mockMinutes || 25} mins countdown · Full score breakdown
+                </p>
+              </div>
+              <span className={styles.examCtaRow}>
+                Launch Timed Simulation <ArrowRight size={15} />
               </span>
-              <h2 className={styles.setBannerTitle}>
-                {activeSet === 'c' && hasSetC
-                  ? 'Set C Active — Master CBT Pack (80 Qs, Classes 1–4)'
-                  : activeSet === 'b'
-                  ? 'Set B Active — Simple Notes Edition (Direct from Your Notes)'
-                  : activeSet === 'mix'
-                  ? `Mix ${hasSetC ? 'A+B+C' : 'A+B'} Active — Fresh Shuffled 15-Q Batches Every Try`
-                  : hasSetC
-                  ? 'New: Set C (80 Master Qs), Set B & Mixed Shuffled Drills Available'
-                  : 'New: Set B (Simple Notes) & Mix A+B Shuffled Drills Available'}
-              </h2>
-              <p className={styles.setBannerSub}>
-                Every drill shuffles question order &amp; A–D choices. Choose{' '}
-                <strong>{hasSetC ? 'Mix All (A+B+C)' : 'Mix A+B'}</strong> for a fresh randomized
-                15-question batch on every attempt.
+            </Link>
+
+            {course.theoryQuestions?.length > 0 ? (
+              <Link
+                href={`/course/${course.id}/theory`}
+                data-route-label="Written Exam"
+                className={styles.examCardTheory}
+              >
+                <div>
+                  <div className={styles.examCardTop}>
+                    <span className={styles.examTagLight}>Essay &amp; Theory Mode</span>
+                    <PenTool size={16} />
+                  </div>
+                  <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                    Written / Theory Exam ({course.theoryQuestions.length} Qs)
+                  </h2>
+                  <p className={styles.examCardSub}>
+                    Structured essay prompts with marking guides and model exam answers.
+                  </p>
+                </div>
+                <span className={styles.examCtaRow}>
+                  Open Written Guide <ArrowRight size={15} />
+                </span>
+              </Link>
+            ) : (
+              <Link href={continueAction.href} className={styles.examCardTheory}>
+                <div>
+                  <div className={styles.examCardTop}>
+                    <span className={styles.examTagLight}>Recommended Next Step</span>
+                    <BookOpen size={16} />
+                  </div>
+                  <h2 className={styles.examCardTitle} style={{ marginTop: 10 }}>
+                    {continueAction.label}
+                  </h2>
+                  <p className={styles.examCardSub}>
+                    Jump straight to the next {unitLabel.toLowerCase()} waiting for your attention.
+                  </p>
+                </div>
+                <span className={styles.examCtaRow}>
+                  Continue Studying <ArrowRight size={15} />
+                </span>
+              </Link>
+            )}
+          </section>
+
+          {/* Quick Utility Actions */}
+          <div className={styles.quickRow}>
+            <Link
+              href={`/course/${course.id}/materials`}
+              data-route-label="Course Materials"
+              className={styles.quickActionBtn}
+            >
+              <FileText size={15} />
+              <span>Original PDFs ({course.materials?.length || 0})</span>
+            </Link>
+
+            <Link
+              href={`/course/${course.id}/drill?mod=all&set=${activeSet}`}
+              data-route-label="Mixed Shuffled Drill"
+              className={styles.quickActionBtn}
+            >
+              <Shuffle size={15} />
+              <span>Mixed Shuffled Drill (20 Qs)</span>
+            </Link>
+
+            <Link
+              href={`/course/${course.id}/drill?mode=weak`}
+              data-route-label="Weak-Spot Drill"
+              className={styles.quickActionBtn}
+            >
+              <Target size={15} />
+              <span>Weak Spots ({weakCount})</span>
+            </Link>
+
+            <Link
+              href={continueAction.href}
+              data-route-label={continueAction.routeLabel}
+              className={styles.quickActionBtn}
+            >
+              <Layers size={15} />
+              <span>{continueAction.label}</span>
+            </Link>
+          </div>
+
+          {/* Question Bank Variant Bar */}
+          <section className={styles.variantBar} aria-label="Question Set Selector">
+            <div>
+              <h2 className={styles.variantTitle}>Question Bank Variant</h2>
+              <p className={styles.variantNote}>
+                Leaderboard scores merge across Set A, Set B{hasSetC ? ', and Set C' : ''}.
               </p>
             </div>
 
-            <div className={styles.setToggleGroup} role="group" aria-label="Question Set Variant">
+            <div className={styles.setToggleGroup} role="group" aria-label="Select question variant">
               <button
                 type="button"
                 onClick={() => switchSet('a')}
-                className={`${styles.setBtn} ${activeSet === 'a' ? styles.setBtnActive : ''}`}
+                className={`${styles.setToggleBtn} ${activeSet === 'a' ? styles.setToggleBtnActive : ''}`}
               >
-                <span>Set A — Original ({setAQuestions.length} Qs)</span>
+                Set A ({setAQuestions.length})
               </button>
               <button
                 type="button"
                 onClick={() => switchSet('b')}
-                className={`${styles.setBtn} ${activeSet === 'b' ? styles.setBtnActive : ''}`}
+                className={`${styles.setToggleBtn} ${activeSet === 'b' ? styles.setToggleBtnActive : ''}`}
               >
-                <span>Set B — Simple Notes ({setBQuestions.length} Qs)</span>
+                Set B ({setBQuestions.length})
               </button>
               {hasSetC && (
                 <button
                   type="button"
                   onClick={() => switchSet('c')}
-                  className={`${styles.setBtn} ${activeSet === 'c' ? styles.setBtnActive : ''}`}
+                  className={`${styles.setToggleBtn} ${activeSet === 'c' ? styles.setToggleBtnActive : ''}`}
                 >
-                  <span>Set C — Master CBT ({setCQuestions.length} Qs)</span>
+                  Set C ({setCQuestions.length})
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => switchSet('mix')}
-                className={`${styles.setBtn} ${activeSet === 'mix' ? styles.setBtnActive : ''}`}
+                className={`${styles.setToggleBtn} ${activeSet === 'mix' ? styles.setToggleBtnActive : ''}`}
               >
-                <span>
-                  {hasSetC ? `Mix All (${mixQuestions.length} Qs)` : `Mix A+B (${mixQuestions.length} Qs)`}
-                </span>
+                Mix All ({mixQuestions.length})
               </button>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Step-by-Step Module Index List */}
-        <section className={styles.modulesSection}>
-          <div className={styles.sectionHead}>
-            <span className="sr-meta">
-              Step-by-Step {unitLabel}s ({course.modules.length}) — {setLabelTag}
-            </span>
-            <span className="sr-meta">{activeQuestions.length} Total Questions</span>
-          </div>
+          {/* Modules / Chapters Checklist */}
+          <FadeInSection>
+            <div className={styles.sectionHeaderRow}>
+              <h2 className={styles.sectionTitle}>
+                {unitLabel}s ({passedMods}/{course.modules.length} done)
+              </h2>
+              <span className={styles.passBadge}>Pass threshold: {threshold}%</span>
+            </div>
 
-          <div
-            className={`${styles.modList} ${hoveredMod ? styles.modListHover : ''}`}
-            onMouseLeave={() => setHoveredMod(null)}
-          >
-            {course.modules.map((mod, idx) => {
-              const scoreKey = getScoreKey(mod.id);
-              const best = cs.moduleBest?.[scoreKey] || 0;
-              const attempts = cs.moduleAttempts?.[scoreKey] || 0;
-              const passed = best >= threshold;
-              const rawCount = activeQuestions.filter((q) => q.moduleId === mod.id).length;
-              const qLabel = activeSet === 'mix' ? '15 SHUFFLED QS' : `${rawCount} QS`;
+            <div className={styles.modList}>
+              {course.modules.map((mod, idx) => {
+                const modQs = activeQuestions.filter((q) => q.moduleId === mod.id);
+                const key = getScoreKey(mod.id);
+                const best = cs.moduleBest?.[key] || 0;
+                const attempts = cs.moduleAttempts?.[key] || 0;
+                const passed = best >= threshold;
+                const thumbClass =
+                  idx % 3 === 0 ? styles.modThumb0 : idx % 3 === 1 ? styles.modThumb1 : styles.modThumb2;
 
-              return (
-                <div
-                  key={mod.id}
-                  className={styles.modRow}
-                  style={{ '--project-accent': course.accent }}
-                  onMouseEnter={() => setHoveredMod(mod.id)}
-                >
-                  <span className={styles.num}>STEP {String(idx + 1).padStart(2, '0')}</span>
+                return (
+                  <div key={mod.id} className={styles.modRow}>
+                    <div className={`${styles.modThumb} ${thumbClass}`}>
+                      {unitLabel === 'Chapter' ? 'CH' : 'M'}
+                      {mod.number}
+                    </div>
 
-                  <svg
-                    className={styles.arc}
-                    viewBox="0 0 14 44"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                    aria-hidden="true"
-                  >
-                    <path d="M1 1C7 1 7 15 13 22C7 29 7 43 1 43" />
-                  </svg>
+                    <div className={styles.modMain}>
+                      <h3 className={styles.modTitle}>{mod.title}</h3>
+                      <div className={styles.modMeta}>
+                        <span>{modQs.length} Qs</span>
+                        <span>·</span>
+                        <span>
+                          {passed
+                            ? `Mastered at ${best}%`
+                            : attempts > 0
+                            ? `Best ${best}% (${attempts} ${attempts === 1 ? 'try' : 'tries'})`
+                            : 'Not started yet'}
+                        </span>
+                      </div>
+                    </div>
 
-                  <div className={styles.modMain}>
-                    <h2 className={styles.modTitle}>{mod.title}</h2>
-                    <p className={styles.modSub}>{mod.subtitle}</p>
+                    <div className={styles.modRight}>
+                      <Link
+                        href={`/course/${course.id}/notes?mod=${mod.id}`}
+                        data-route-label="Study Notes"
+                        className={styles.readPdfBtn}
+                      >
+                        Notes
+                      </Link>
+                      <Link
+                        href={`/course/${course.id}/drill?mod=${mod.id}&set=${activeSet}`}
+                        data-route-label="Module Drill"
+                        className={styles.practiceBtn}
+                      >
+                        Practice
+                      </Link>
+                      <span
+                        className={passed ? styles.checkCircleDone : styles.checkCirclePending}
+                        aria-label={passed ? 'Mastered' : 'Incomplete'}
+                      >
+                        <Check size={14} strokeWidth={3} />
+                      </span>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          </FadeInSection>
 
-                  <div className={styles.modStats}>
-                    <span className={`sr-mono ${styles.modPct}`}>{best}%</span>
-                    <span className={styles.modStatus}>
-                      {passed
-                        ? 'MASTERED ✓'
-                        : attempts > 0
-                        ? `BEST ${best}% • RETRY TO 85%`
-                        : `${qLabel} • NOT STARTED`}
-                    </span>
-                  </div>
+          {/* Mock History */}
+          <section className={styles.historyCard}>
+            <div className={styles.historyHeader}>
+              <div>
+                <h2 className={styles.sectionTitle} style={{ fontSize: '1.1rem' }}>
+                  Recent Timed Mock History
+                </h2>
+                <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>
+                  Your best mock runs and pass status for {course.code}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.dangerPillBtn}
+                onClick={() => {
+                  if (window.confirm(`Reset saved scores and history for ${course.code}?`)) {
+                    resetCourseProgress(course.id);
+                  }
+                }}
+              >
+                <RotateCcw size={13} />
+                <span>Reset Progress</span>
+              </button>
+            </div>
 
-                  <div className={styles.modBtns}>
-                    <Link
-                      href={`/course/${course.id}/notes?mod=${mod.id}`}
-                      data-route-label="Study Notes"
-                      className="btn-secondary btn-sm"
-                    >
-                      1. Read Notes
-                    </Link>
-                    <Link
-                      href={`/course/${course.id}/drill?mod=${mod.id}&set=${activeSet}`}
-                      data-route-label="Module Drill"
-                      className="btn-primary btn-sm"
-                    >
-                      2. Practice Drill (
-                      {activeSet === 'c' && hasSetC
-                        ? 'Set C'
-                        : activeSet === 'b'
-                        ? 'Set B'
-                        : activeSet === 'mix'
-                        ? hasSetC
-                          ? 'Mix All'
-                          : 'Mix A+B'
-                        : 'Set A'}
-                      )
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Mock History */}
-        <section className={styles.historySection}>
-          <div className={styles.sectionHead}>
-            <span className="sr-meta">Recent Timed Mock History</span>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => {
-                if (window.confirm(`Reset saved scores and history for ${course.code}?`)) {
-                  resetCourseProgress(course.id);
-                }
-              }}
-            >
-              Reset Course Progress
-            </button>
-          </div>
-
-          {!cs.mockHistory?.length ? (
-            <p className={styles.emptyNote}>
-              No timed mock attempts recorded yet. Finish the {unitLabel.toLowerCase()} notes &amp;
-              drills above, then take your 45-question timed mock.
-            </p>
-          ) : (
-            <table className="study-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Variant</th>
-                  <th>Score</th>
-                  <th>Accuracy</th>
-                  <th>Time Used</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            {!cs.mockHistory?.length ? (
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--muted)' }}>
+                No timed mock attempts recorded yet. Study the {unitLabel.toLowerCase()}s above, then try your{' '}
+                {course.mockCount}-question timed mock.
+              </p>
+            ) : (
+              <div className={styles.historyRows}>
                 {cs.mockHistory.slice(0, 10).map((h, i) => (
-                  <tr key={h.id || h.date + i}>
-                    <td>{formatAttemptDate(h.date)}</td>
-                    <td className="sr-mono">
-                      {h.setId === 'c' ? 'Set C (Master)' : h.setId === 'b' ? 'Set B (Simple)' : 'Set A'}
-                    </td>
-                    <td className="sr-mono">
-                      {h.score} / {h.total}
-                    </td>
-                    <td className="sr-mono">
-                      <strong>{h.pct}%</strong>
-                    </td>
-                    <td className="sr-mono">{formatTime(h.durationSec)}</td>
-                    <td className="sr-mono">
-                      {h.pct >= threshold ? 'PASSED (≥85%)' : 'REVIEW NEEDED'}
-                    </td>
-                  </tr>
+                  <div key={h.id || `${h.date}-${i}`} className={styles.historyRow}>
+                    <div>
+                      <strong>
+                        {h.setId === 'c'
+                          ? 'Set C (Master)'
+                          : h.setId === 'b'
+                          ? 'Set B (Simple)'
+                          : 'Set A'}
+                      </strong>{' '}
+                      <span style={{ color: 'var(--muted)' }}>· {formatAttemptDate(h.date)}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <span>
+                        {h.score} / {h.total}
+                      </span>
+                      <span className={h.pct >= threshold ? styles.historyScoreGood : styles.historyScoreLow}>
+                        {h.pct}%
+                      </span>
+                      <span style={{ color: 'var(--muted)' }}>{formatTime(h.timeUsedSec || 0)}</span>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </AuthGate>
   );

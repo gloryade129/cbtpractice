@@ -13,6 +13,7 @@ import EmailVerificationOverlay from '@/components/studio/EmailVerificationOverl
 import MobileBottomBar from '@/components/studio/MobileBottomBar';
 import FeedbackModal from '@/components/studio/FeedbackModal';
 import WelcomeGuideModal from '@/components/studio/WelcomeGuideModal';
+import MonetizationSurveyModal from '@/components/studio/MonetizationSurveyModal';
 import WhatsAppBotWidget from '@/components/studio/WhatsAppBotWidget';
 
 export const viewport = {
@@ -74,6 +75,7 @@ export default function RootLayout({ children }) {
             <AuthModal />
             <EmailVerificationOverlay />
             <WelcomeGuideModal />
+            <MonetizationSurveyModal />
             <FeedbackModal />
             <WhatsAppBotWidget />
             <MobileBottomBar />

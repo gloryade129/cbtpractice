@@ -15,6 +15,7 @@ import {
   readAdminSessionFromCookies,
   resolveAllSystemAlerts,
   saveAlertSettings,
+  setPricingSurveyEnabled,
 } from '@/lib/serverStore';
 import { runSystemHealthCheck, sendTestSystemAlert } from '@/lib/systemAlerts';
 
@@ -270,6 +271,17 @@ export async function POST(request) {
         details: 'Resolved all open backend system alerts from dashboard.',
       }).catch(() => {});
       return NextResponse.json({ ok: true, resolvedCount });
+    }
+
+    if (action === 'toggle_pricing_survey') {
+      const enabled = await setPricingSurveyEnabled(Boolean(body.enabled));
+      await logAdminAction({
+        adminEmail: admin.email,
+        action: 'toggle_pricing_survey',
+        target: enabled ? 'ON' : 'OFF',
+        details: `Pricing survey popup switched ${enabled ? 'ON' : 'OFF'}.`,
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, pricingSurveyEnabled: enabled });
     }
 
     return NextResponse.json({ error: 'Unknown admin action.' }, { status: 400 });

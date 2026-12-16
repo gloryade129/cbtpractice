@@ -249,14 +249,29 @@
 }
 
 .card {
-  --card-accent: #171717;
-  border: 1px solid var(--hair-strong);
-  border-top: 3px solid var(--card-accent);
-  background: var(--surface);
-  padding: 20px;
+  --card-accent: #7b5bf5;
+  border-radius: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-top: 4px solid var(--card-accent);
+  background: #ffffff;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.045);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.07);
+}
+
+:global([data-theme='dark']) .card {
+  background: #1a1d27;
+  border-color: rgba(255, 255, 255, 0.09);
+  border-top-color: var(--card-accent);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
 }
 
 .cardTop {
@@ -277,45 +292,58 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 28px;
-  padding: 4px 10px;
+  min-height: 30px;
+  padding: 4px 11px;
   border-radius: 999px;
-  border: 1px solid var(--hair-strong);
-  background: var(--card-bg);
-  color: var(--ink);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f5f6fa;
+  color: #111827;
   font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
+  transition: all 150ms ease;
+}
+
+:global([data-theme='dark']) .pinBtn {
+  background: #252936;
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .pinBtnActive {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--card-bg));
+  border-color: rgba(123, 91, 245, 0.45);
+  color: #5b3df5;
+  background: #ede7fb;
+}
+
+:global([data-theme='dark']) .pinBtnActive {
+  background: rgba(123, 91, 245, 0.22);
+  color: #dcd3ff;
+  border-color: rgba(167, 139, 250, 0.5);
 }
 
 .cardTitle {
   margin: 2px 0 0;
-  font-size: clamp(1.22rem, 1.8vw, 1.55rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: clamp(1.22rem, 1.8vw, 1.48rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.18;
 }
 
 .cardFaculty {
   margin: 0;
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.02rem;
+  font-size: 1rem;
   color: var(--ink-soft);
 }
 
 .cardSummary {
   margin: 0 0 4px;
   font-size: 13.5px;
-  line-height: 1.52;
+  line-height: 1.54;
   color: var(--text-secondary);
 }
 
@@ -323,26 +351,33 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .progressTrack {
-  height: 6px;
+  height: 7px;
   width: 100%;
-  background: var(--hair);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
   overflow: hidden;
+}
+
+:global([data-theme='dark']) .progressTrack {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .progressFill {
   height: 100%;
+  border-radius: 999px;
   background: var(--card-accent);
 }
 
 .cardActions {
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 13px;
   border-top: 1px solid var(--hair);
   display: flex;
   flex-wrap: wrap;
@@ -350,9 +385,10 @@
 }
 
 .emptyBox {
-  border: 1px solid var(--hair-strong);
+  border-radius: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   background: var(--surface);
-  padding: 32px 20px;
+  padding: 36px 22px;
   text-align: center;
 }
 
@@ -370,10 +406,10 @@
 
 .expandBanner {
   margin-top: 28px;
-  border: 1px solid var(--ink);
-  border-left: 4px solid var(--accent);
-  background: var(--surface);
-  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(123, 91, 245, 0.16);
+  background: linear-gradient(135deg, #ede7fb 0%, #f5f1fe 100%);
+  padding: 22px 24px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -381,10 +417,15 @@
   gap: 16px;
 }
 
+:global([data-theme='dark']) .expandBanner {
+  background: linear-gradient(135deg, #25203b 0%, #1d1a30 100%);
+  border-color: rgba(167, 139, 250, 0.24);
+}
+
 .expandTitle {
   margin: 4px 0;
   font-size: clamp(1.15rem, 1.8vw, 1.45rem);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .expandSub {

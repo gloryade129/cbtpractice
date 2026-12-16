@@ -254,6 +254,19 @@ async function ensureSchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS cbt_pricing_surveys (
+          user_uid TEXT PRIMARY KEY,
+          user_email TEXT NOT NULL,
+          user_name TEXT,
+          willingness TEXT NOT NULL,
+          desired_features JSONB NOT NULL DEFAULT '[]'::jsonb,
+          suggestion TEXT,
+          course_context TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -1049,6 +1062,8 @@ export async function getAdminOverview() {
     dailySignupRows,
     systemAlertRows,
     alertSettings,
+    pricingSurvey,
+    pricingSurveyEnabled,
   ] = await Promise.all([
     sql`
       SELECT
@@ -1153,6 +1168,8 @@ export async function getAdminOverview() {
     `,
     getSystemAlerts(50),
     getAlertSettings(),
+    getPricingSurveySummary(),
+    getPricingSurveyEnabled(),
   ]);
 
   const totalUsers = userStatsRes[0]?.total_users || 0;
@@ -1188,12 +1205,30 @@ export async function getAdminOverview() {
     auditLogs: auditLogRows,
     systemAlerts: systemAlertRows || [],
     alertSettings,
+    pricingSurvey: {
+      ...pricingSurvey,
+      projectedMonthlyNgn:
+        pricingSurvey.totalResponses > 0
+          ? Math.round((pricingSurvey.estimatedMonthlyNgn / pricingSurvey.totalResponses) * totalUsers)
+          : 0,
+    },
+    pricingSurveyEnabled,
     dailySignups: (dailySignupRows || []).map((r) => ({
       dayLabel: String(r.day_label || '').trim(),
       dateStr: String(r.date_str || ''),
       count: Number(r.count || 0),
     })),
     changelog: [
+      {
+        version: 'v5.0',
+        date: '16 Dec 2026',
+        title: 'Pastel Student UX Upgrade, 1-Time Pricing Survey & /submit Duplicate Guard',
+        highlights: [
+          'Redesigned student Home, Course Hub, Catalog & Mobile Bottom Dock with soft-pastel learning cards, 3-tile stats, checkmark module rows & a sleek dark dock.',
+          'Added 1-time ₦200–₦300/month Monetization Survey popup for verified students + Pricing Survey Analytics & ON/OFF control in /admin.',
+          'Added smart duplicate-course & duplicate-file detection on /submit so students only upload genuinely missing handouts.',
+        ],
+      },
       {
         version: 'v4.7',
         date: '15 Dec 2026',
@@ -1914,4 +1949,137 @@ export async function saveAlertSettings(patch = {}) {
       updated_at = NOW()
   `;
   return next;
+}
+
+// ==================== PRICING SURVEY & SUBMISSION CATALOG ====================
+
+export async function getPricingSurveyEnabled() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT value FROM cbt_admin_settings
+    WHERE key = 'pricing_survey_enabled'
+    LIMIT 1
+  `;
+  if (!rows[0] || typeof rows[0].value?.enabled !== 'boolean') {
+    return true;
+  }
+  return rows[0].value.enabled;
+}
+
+export async function setPricingSurveyEnabled(enabled) {
+  await ensureSchema();
+  const sql = getSql();
+  const flag = Boolean(enabled);
+  await sql`
+    INSERT INTO cbt_admin_settings (key, value, updated_at)
+    VALUES ('pricing_survey_enabled', ${JSON.stringify({ enabled: flag })}::jsonb, NOW())
+    ON CONFLICT (key) DO UPDATE SET
+      value = EXCLUDED.value,
+      updated_at = NOW()
+  `;
+  return flag;
+}
+
+export async function hasUserCompletedPricingSurvey(userUid) {
+  if (!userUid) return false;
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT 1 FROM cbt_pricing_surveys
+    WHERE user_uid = ${String(userUid)}
+    LIMIT 1
+  `;
+  return Boolean(rows[0]);
+}
+
+export async function savePricingSurveyResponse({
+  userUid,
+  userEmail,
+  userName = '',
+  willingness,
+  desiredFeatures = [],
+  suggestion = '',
+  courseContext = '',
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const features = Array.isArray(desiredFeatures) ? desiredFeatures.slice(0, 2) : [];
+  const rows = await sql`
+    INSERT INTO cbt_pricing_surveys (
+      user_uid, user_email, user_name, willingness, desired_features, suggestion, course_context
+    )
+    VALUES (
+      ${String(userUid)},
+      ${normalizeEmail(userEmail)},
+      ${String(userName || '').slice(0, 120)},
+      ${String(willingness)},
+      ${JSON.stringify(features)}::jsonb,
+      ${String(suggestion || '').slice(0, 600)},
+      ${String(courseContext || '').slice(0, 60)}
+    )
+    ON CONFLICT (user_uid) DO UPDATE SET
+      willingness = EXCLUDED.willingness,
+      desired_features = EXCLUDED.desired_features,
+      suggestion = EXCLUDED.suggestion,
+      course_context = EXCLUDED.course_context,
+      updated_at = NOW()
+    RETURNING user_uid, willingness, desired_features, created_at
+  `;
+  return rows[0];
+}
+
+export async function getPricingSurveySummary() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT user_uid, user_email, user_name, willingness, desired_features, suggestion, course_context, created_at
+    FROM cbt_pricing_surveys
+    ORDER BY created_at DESC
+    LIMIT 250
+  `;
+  const byTier = { yes_300: 0, yes_200: 0, semester_500: 0, no_free: 0 };
+  const featureCounts = {};
+  let estimatedMonthlyNgn = 0;
+
+  for (const r of rows) {
+    const t = r.willingness;
+    if (Object.prototype.hasOwnProperty.call(byTier, t)) {
+      byTier[t] += 1;
+    }
+    if (t === 'yes_300') estimatedMonthlyNgn += 300;
+    else if (t === 'yes_200') estimatedMonthlyNgn += 200;
+    else if (t === 'semester_500') estimatedMonthlyNgn += 125;
+
+    const feats = Array.isArray(r.desired_features) ? r.desired_features : [];
+    for (const f of feats) {
+      featureCounts[f] = (featureCounts[f] || 0) + 1;
+    }
+  }
+
+  const totalResponses = rows.length;
+  const willingCount = byTier.yes_300 + byTier.yes_200 + byTier.semester_500;
+  const willingPct = totalResponses ? Math.round((willingCount / totalResponses) * 100) : 0;
+
+  return {
+    totalResponses,
+    willingCount,
+    willingPct,
+    byTier,
+    featureCounts,
+    estimatedMonthlyNgn,
+    recentResponses: rows.slice(0, 60),
+  };
+}
+
+export async function getExistingSubmissionCatalog() {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, course_code, course_title, status, drive_links, uploaded_files, created_at
+    FROM cbt_material_submissions
+    ORDER BY created_at DESC
+    LIMIT 200
+  `;
+  return rows;
 }

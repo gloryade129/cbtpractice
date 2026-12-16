@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   Bell,
   CheckCircle2,
   ExternalLink,
@@ -508,6 +509,34 @@ function AdminClientInner() {
     }
   };
 
+  const togglePricingSurveyAction = async (nextEnabled) => {
+    setHealthBusy('pricing_survey');
+    try {
+      const res = await fetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'toggle_pricing_survey', enabled: nextEnabled }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        setData((prev) =>
+          prev ? { ...prev, pricingSurveyEnabled: Boolean(json.pricingSurveyEnabled) } : prev
+        );
+        showToast(
+          json.pricingSurveyEnabled
+            ? 'Pricing Survey popup turned ON for verified students.'
+            : 'Pricing Survey popup paused (OFF).'
+        );
+      } else {
+        showToast(json.error || 'Unable to update Pricing Survey toggle.', true);
+      }
+    } catch {
+      showToast('Network error updating Pricing Survey toggle.', true);
+    } finally {
+      setHealthBusy('');
+    }
+  };
+
   const openEmailComposer = ({
     toEmail = '',
     toName = '',
@@ -828,6 +857,14 @@ function AdminClientInner() {
       label: 'Email Relays',
       Icon: Server,
       badge: `${activeRelaysCount}/${brevoAccounts.length || 4}`,
+    },
+    {
+      id: 'survey',
+      tab: 'survey',
+      sub: null,
+      label: 'Pricing Survey',
+      Icon: BarChart3,
+      badge: data?.pricingSurvey?.totalResponses || null,
     },
     {
       id: 'alerts',
@@ -2587,6 +2624,233 @@ function AdminClientInner() {
           </div>
         )}
 
+        {/* ==================== PRICING SURVEY & MONETIZATION POLL ==================== */}
+        {tab === 'survey' && (() => {
+          const survey = data?.pricingSurvey || {
+            totalResponses: 0,
+            willingCount: 0,
+            willingPct: 0,
+            byTier: { yes_300: 0, yes_200: 0, semester_500: 0, no_free: 0 },
+            featureCounts: {},
+            estimatedMonthlyNgn: 0,
+            projectedMonthlyNgn: 0,
+            recentResponses: [],
+          };
+          const surveyOn = data?.pricingSurveyEnabled !== false;
+          const tierRows = [
+            { id: 'yes_300', label: 'Yes — ₦300 / month', count: survey.byTier?.yes_300 || 0, accent: '#7b5bf5' },
+            { id: 'yes_200', label: 'Yes — ₦200 / month', count: survey.byTier?.yes_200 || 0, accent: '#2563eb' },
+            { id: 'semester_500', label: 'Prefer ₦500 / Semester', count: survey.byTier?.semester_500 || 0, accent: '#0d9488' },
+            { id: 'no_free', label: 'No — Keep it free only', count: survey.byTier?.no_free || 0, accent: '#64748b' },
+          ];
+          const featureMeta = [
+            { id: 'more_courses', label: 'More Courses & Departments' },
+            { id: 'written_guides', label: 'Written Exam Model Answers' },
+            { id: 'offline_pdfs', label: 'Offline PDF Handout Packs' },
+            { id: 'ai_tutor', label: 'Step-by-Step Answer Explanations' },
+            { id: 'exam_drops', label: 'Past Questions & Verified Notes' },
+          ].map((f) => ({
+            ...f,
+            count: survey.featureCounts?.[f.id] || 0,
+          })).sort((a, b) => b.count - a.count);
+          const maxFeat = Math.max(1, ...featureMeta.map((f) => f.count));
+          const tierLabelMap = {
+            yes_300: '₦300/mo',
+            yes_200: '₦200/mo',
+            semester_500: '₦500/sem',
+            no_free: 'Free only',
+          };
+
+          return (
+            <>
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <div>
+                    <h2 className={styles.cardTitle}>₦200–₦300/Month Monetization Survey Popup</h2>
+                    <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--ad-muted)' }}>
+                      Prompts verified students once on the Study Portal before practicing. Responses never repeat once submitted.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={healthBusy === 'pricing_survey'}
+                    onClick={() => togglePricingSurveyAction(!surveyOn)}
+                    className={surveyOn ? styles.darkCtaBtn : styles.softActionBtn}
+                    style={{
+                      minHeight: 38,
+                      padding: '0 16px',
+                      borderRadius: 999,
+                      background: surveyOn ? '#7b5bf5' : undefined,
+                      borderColor: surveyOn ? '#7b5bf5' : undefined,
+                      color: surveyOn ? '#ffffff' : undefined,
+                    }}
+                  >
+                    {healthBusy === 'pricing_survey'
+                      ? 'Saving…'
+                      : surveyOn
+                      ? 'Popup Status: ON (Click to Pause)'
+                      : 'Popup Status: OFF (Click to Turn ON)'}
+                  </button>
+                </div>
+
+                <div className={styles.kpiGrid}>
+                  <div className={styles.kpiCard}>
+                    <span className={styles.kpiLabel}>Total Responses</span>
+                    <div className={styles.kpiValue}>{survey.totalResponses}</div>
+                    <span className={styles.kpiSub}>
+                      Verified student votes recorded
+                    </span>
+                  </div>
+
+                  <div className={styles.kpiCard}>
+                    <span className={styles.kpiLabel}>Willing to Pay</span>
+                    <div className={styles.kpiValue}>{survey.willingPct}%</div>
+                    <span className={styles.kpiSub}>
+                      {survey.willingCount} of {survey.totalResponses} respondents open to paying
+                    </span>
+                  </div>
+
+                  <div className={styles.kpiCard}>
+                    <span className={styles.kpiLabel}>Projected Monthly Revenue</span>
+                    <div className={styles.kpiValue}>
+                      ₦{(survey.projectedMonthlyNgn || 0).toLocaleString()}
+                    </div>
+                    <span className={styles.kpiSub}>
+                      Direct sample sum: ₦{(survey.estimatedMonthlyNgn || 0).toLocaleString()}/mo across {stats.totalUsers || 0} registered students
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.twoCol}>
+                <div className={styles.card}>
+                  <div className={styles.cardHeader}>
+                    <h2 className={styles.cardTitle}>Pricing Preference Breakdown</h2>
+                    <span className={styles.countPill}>{survey.totalResponses} votes</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {tierRows.map((row) => {
+                      const pct = survey.totalResponses
+                        ? Math.round((row.count / survey.totalResponses) * 100)
+                        : 0;
+                      return (
+                        <div key={row.id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                            <strong>{row.label}</strong>
+                            <span style={{ color: 'var(--ad-muted)' }}>
+                              {row.count} ({pct}%)
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              height: 9,
+                              borderRadius: 999,
+                              background: 'rgba(148, 163, 184, 0.2)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                height: '100%',
+                                width: `${pct}%`,
+                                background: row.accent,
+                                borderRadius: 999,
+                                transition: 'width 260ms ease',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.card}>
+                  <div className={styles.cardHeader}>
+                    <h2 className={styles.cardTitle}>Most Requested Value Features</h2>
+                    <span className={styles.countPill}>Top 2 Picks</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {featureMeta.map((f) => {
+                      const pct = Math.round((f.count / maxFeat) * 100);
+                      return (
+                        <div key={f.id} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                            <strong>{f.label}</strong>
+                            <span style={{ color: 'var(--ad-muted)' }}>{f.count} votes</span>
+                          </div>
+                          <div
+                            style={{
+                              height: 9,
+                              borderRadius: 999,
+                              background: 'rgba(148, 163, 184, 0.2)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                height: '100%',
+                                width: `${pct}%`,
+                                background: '#7b5bf5',
+                                borderRadius: 999,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.card}>
+                <div className={styles.cardHeader}>
+                  <h2 className={styles.cardTitle}>Recent Student Survey Responses &amp; Notes</h2>
+                  <span className={styles.countPill}>
+                    {survey.recentResponses?.length || 0} shown
+                  </span>
+                </div>
+                {!survey.recentResponses?.length ? (
+                  <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ad-muted)' }}>
+                    No pricing survey responses yet. Verified students will see the 15-second popup automatically.
+                  </p>
+                ) : (
+                  <div className={styles.peopleList}>
+                    {survey.recentResponses.map((r) => (
+                      <div key={r.id} className={styles.softItemCard} style={{ padding: '12px 15px' }}>
+                        <div className={styles.itemTop}>
+                          <div>
+                            <strong>{r.user_name || r.user_email}</strong>{' '}
+                            <span style={{ fontSize: 12, color: 'var(--ad-muted)' }}>
+                              ({r.user_email})
+                            </span>
+                          </div>
+                          <span className={styles.countPill}>
+                            {tierLabelMap[r.willingness] || r.willingness}
+                          </span>
+                        </div>
+                        {Array.isArray(r.desired_features) && r.desired_features.length > 0 && (
+                          <div style={{ fontSize: 12, color: 'var(--ad-muted)', marginTop: 4 }}>
+                            Features wanted: {r.desired_features.join(', ')}
+                          </div>
+                        )}
+                        {r.suggestion && (
+                          <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.5 }}>
+                            “{r.suggestion}”
+                          </p>
+                        )}
+                        <div style={{ fontSize: 11.5, color: 'var(--ad-muted)', marginTop: 6 }}>
+                          {formatDateTime(r.created_at)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          );
+        })()}
+
         {/* ==================== SYSTEM, COURSE MATRIX & CHANGELOG ==================== */}
         {tab === 'system' && (
           <>
@@ -2711,7 +2975,7 @@ function AdminClientInner() {
           type="button"
           onClick={() => setDrawerOpen(true)}
           className={`${styles.bottomTabBtn} ${
-            tab === 'emails' || tab === 'relays' || tab === 'alerts' || tab === 'system'
+            tab === 'emails' || tab === 'relays' || tab === 'survey' || tab === 'alerts' || tab === 'system'
               ? styles.bottomTabBtnActive
               : ''
           }`}
