@@ -101,7 +101,7 @@ function MobileBottomBarInner() {
         </Link>
 
         <Link
-          href="/leaderboard"
+          href={matchedCourse ? `/leaderboard?course=${matchedCourse.id}` : '/leaderboard'}
           data-route-label="Leaderboard"
           className={`${styles.tab} ${pathname === '/leaderboard' && !profileOpen ? styles.tabActive : ''}`}
         >

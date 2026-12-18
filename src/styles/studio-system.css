@@ -20,11 +20,11 @@
   --footer-stone: #bcbcb4;
   --header-glass: rgba(242, 242, 240, 0.84);
   --backdrop-scrim: rgba(23, 23, 23, 0.56);
-  --field: #171717;
-  --accent: #db5a06;
-  --accent-blue: #2563eb;
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.08);
+  --field: #111111;
+  --accent: #18181b;
+  --accent-blue: #3f3f46;
+  --success: #18181b;
+  --success-soft: rgba(24, 24, 27, 0.08);
   --danger: #b91c1c;
   --danger-soft: rgba(185, 28, 28, 0.08);
 
@@ -32,7 +32,9 @@
   --page-top: clamp(82px, 11vh, 124px);
   --ease: cubic-bezier(0.76, 0, 0.24, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --micro: 220ms;
+  --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-rubber: cubic-bezier(0.22, 1.35, 0.36, 1);
+  --micro: 240ms;
   --standard: 640ms;
   --cinematic: 1100ms;
 
@@ -58,9 +60,9 @@
   --footer-stone: #1a1a18;
   --header-glass: rgba(20, 20, 19, 0.86);
   --backdrop-scrim: rgba(0, 0, 0, 0.72);
-  --accent: #f97316;
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.12);
+  --accent: #fafafa;
+  --success: #e4e4e7;
+  --success-soft: rgba(228, 228, 231, 0.12);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
   color-scheme: dark;

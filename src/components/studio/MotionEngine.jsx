@@ -49,6 +49,8 @@ function resolveRouteLabel(urlObj, anchorEl) {
   if (cleanPath === '/mcm201' || cleanPath === '/course/mcm201') return 'UIL-MCM 201';
   if (cleanPath === '/ift211' || cleanPath === '/course/ift211') return 'UIL-IFT 211';
   if (cleanPath === '/cos201' || cleanPath === '/course/cos201') return 'COS 201';
+  if (cleanPath === '/cyb101' || cleanPath === '/course/cyb101') return 'CYB 101';
+  if (cleanPath === '/ent211' || cleanPath === '/course/ent211') return 'ENT 211';
   if (cleanPath.endsWith('/materials')) return 'Course PDFs';
   if (cleanPath.endsWith('/theory')) return 'Written Theory';
   if (cleanPath.endsWith('/notes')) return 'Study Notes';

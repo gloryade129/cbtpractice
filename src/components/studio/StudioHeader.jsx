@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
-import { detectCourseFromPathname } from '@/data/courses';
+import { ChevronDown, Moon, Sun } from 'lucide-react';
+import { COURSE_LIST, detectCourseFromPathname } from '@/data/courses';
 import { useCbt } from '@/context/CbtProvider';
 import styles from './StudioHeader.module.css';
 
@@ -26,8 +26,34 @@ export default function StudioHeader() {
   const [clockText, setClockText] = useState('--:--:--');
   const [dotPos, setDotPos] = useState({ left: 0, visible: false });
   const [isDark, setIsDark] = useState(false);
+  const [coursesMenuOpen, setCoursesMenuOpen] = useState(false);
+  const dropdownRef = useRef(null);
 
-  const navItems = GLOBAL_NAV_ITEMS;
+  const matchedCourse = detectCourseFromPathname(pathname);
+  const navItems = useMemo(
+    () =>
+      GLOBAL_NAV_ITEMS.map((item) =>
+        item.key === 'leaderboard' && matchedCourse
+          ? { ...item, href: `/leaderboard?course=${matchedCourse.id}` }
+          : item
+      ),
+    [matchedCourse]
+  );
+
+  useEffect(() => {
+    setCoursesMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!coursesMenuOpen) return undefined;
+    const onDocClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setCoursesMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [coursesMenuOpen]);
 
   const isItemActive = useCallback(
     (item) => {
@@ -178,6 +204,62 @@ export default function StudioHeader() {
             <nav ref={navRef} className={styles.nav} aria-label="Primary">
               {navItems.map((item) => {
                 const active = isItemActive(item);
+                if (item.key === 'courses') {
+                  return (
+                    <div
+                      key={item.key}
+                      ref={dropdownRef}
+                      className={styles.dropdownWrap}
+                    >
+                      <button
+                        type="button"
+                        ref={(el) => {
+                          linkRefs.current[item.key] = el;
+                        }}
+                        onClick={() => setCoursesMenuOpen((v) => !v)}
+                        aria-expanded={coursesMenuOpen}
+                        className={`${styles.navLink} ${styles.dropdownTrigger} ${
+                          active ? styles.navLinkActive : ''
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown
+                          size={13}
+                          style={{
+                            transform: coursesMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                          }}
+                        />
+                      </button>
+
+                      {coursesMenuOpen && (
+                        <div className={styles.dropdownMenu} role="menu" aria-label="Course shortcuts">
+                          <Link
+                            href="/courses"
+                            onClick={() => setCoursesMenuOpen(false)}
+                            className={styles.dropdownItem}
+                          >
+                            <span>All Courses Directory</span>
+                            <span className={styles.dropdownMeta}>{COURSE_LIST.length} active</span>
+                          </Link>
+                          <div className={styles.dropdownDivider} />
+                          {COURSE_LIST.map((c) => (
+                            <Link
+                              key={c.id}
+                              href={`/${c.id}`}
+                              onClick={() => setCoursesMenuOpen(false)}
+                              className={styles.dropdownItem}
+                            >
+                              <span>{c.code}</span>
+                              <span className={styles.dropdownMeta}>{c.level}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 return (
                   <Link
                     key={item.key}

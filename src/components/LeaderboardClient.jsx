@@ -25,6 +25,13 @@ export default function LeaderboardClient() {
     }
   }, [paramCourse]);
 
+  const selectCourse = (nextId) => {
+    setCourseId(nextId);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/leaderboard?course=${nextId}`);
+    }
+  };
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -79,24 +86,22 @@ export default function LeaderboardClient() {
           </span>
           <h1 className={styles.title}>{activeCourse.code} Leaderboard</h1>
           <p className={styles.sub}>
-            Ranked by highest 45-question timed mock score, then fastest completion time.
+            Ranked by highest {activeCourse.mockCount || 45}-question timed mock score, then fastest completion time.
           </p>
         </div>
 
-        {!isScoped && (
-          <div className={styles.switcher}>
-            {COURSE_LIST.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCourseId(c.id)}
-                className={courseId === c.id ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
-              >
-                {c.code}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className={styles.switcher}>
+          {COURSE_LIST.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => selectCourse(c.id)}
+              className={courseId === c.id ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+            >
+              {c.code}
+            </button>
+          ))}
+        </div>
       </div>
 
       {!user && (

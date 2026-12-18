@@ -125,8 +125,82 @@
   transform: translateX(-50%);
   pointer-events: none;
   transition:
-    left 640ms var(--ease),
+    left 560ms cubic-bezier(0.34, 1.56, 0.64, 1),
     opacity 220ms var(--ease-out);
+}
+
+.dropdownWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dropdownTrigger {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  gap: 5px;
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: -10px;
+  min-width: 248px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--hair-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.14);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: hdrElasticDrop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes hdrElasticDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dropdownItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: var(--ink) !important;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 140ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dropdownItem:hover {
+  background: var(--surface);
+  transform: translateX(3px);
+}
+
+.dropdownMeta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dropdownDivider {
+  height: 1px;
+  background: var(--hair);
+  margin: 4px 6px;
 }
 
 .clock {

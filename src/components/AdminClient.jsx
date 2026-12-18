@@ -9,6 +9,8 @@ import {
   BarChart3,
   Bell,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   Eye,
   EyeOff,
@@ -116,12 +118,12 @@ function ProgressRing({ pct = 0, tone = 'indigo', size = 26 }) {
   const offset = c - (clamped / 100) * c;
   const color =
     tone === 'berry'
-      ? '#c84b7a'
+      ? '#3f3f46'
       : tone === 'green'
-      ? '#16a34a'
+      ? '#18181b'
       : tone === 'amber'
-      ? '#d97706'
-      : '#6d78d8';
+      ? '#52525b'
+      : '#27272a';
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -182,6 +184,7 @@ function AdminClientInner() {
   const [tab, setTab] = useState('overview');
   const [subFilter, setSubFilter] = useState('submissions');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [navGroupsOpen, setNavGroupsOpen] = useState({ inbox: true, ops: true });
   const [chartMode, setChartMode] = useState('signups');
   const [trackerMode, setTrackerMode] = useState('students');
   const [trackerSearch, setTrackerSearch] = useState('');
@@ -1058,29 +1061,98 @@ function AdminClientInner() {
 
         <div className={styles.navDivider} />
 
-        <nav className={styles.navGroup} aria-label="Operations & Relays">
-          {secondaryNav.map((item) => {
-            const active = isSecondaryActive(item);
-            const Icon = item.Icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                title={collapsed ? item.label : undefined}
-                onClick={() => selectView(item.tab, item.sub)}
-                className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
-              >
-                <span className={styles.navLeft}>
-                  <Icon size={16} />
-                  {!collapsed && <span>{item.label}</span>}
-                </span>
-                {!collapsed && item.badge !== null && (
-                  <span className={styles.navCount}>{item.badge}</span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+        {collapsed ? (
+          <nav className={styles.navGroup} aria-label="Operations & Relays">
+            {secondaryNav.map((item) => {
+              const active = isSecondaryActive(item);
+              const Icon = item.Icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.label}
+                  onClick={() => selectView(item.tab, item.sub)}
+                  className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
+                >
+                  <span className={styles.navLeft}>
+                    <Icon size={16} />
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <nav className={styles.navGroup} aria-label="Operations & Relays">
+            <button
+              type="button"
+              onClick={() => setNavGroupsOpen((p) => ({ ...p, inbox: !p.inbox }))}
+              className={styles.navDropdownBtn}
+              aria-expanded={navGroupsOpen.inbox}
+            >
+              <span>Submissions &amp; Inbox</span>
+              {navGroupsOpen.inbox ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+            {navGroupsOpen.inbox && (
+              <div className={styles.navDropdownMenu}>
+                {secondaryNav
+                  .filter((i) => i.tab === 'submissions')
+                  .map((item) => {
+                    const active = isSecondaryActive(item);
+                    const Icon = item.Icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectView(item.tab, item.sub)}
+                        className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
+                      >
+                        <span className={styles.navLeft}>
+                          <Icon size={16} />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== null && <span className={styles.navCount}>{item.badge}</span>}
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setNavGroupsOpen((p) => ({ ...p, ops: !p.ops }))}
+              className={styles.navDropdownBtn}
+              aria-expanded={navGroupsOpen.ops}
+              style={{ marginTop: 6 }}
+            >
+              <span>Platform &amp; Controls</span>
+              {navGroupsOpen.ops ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+            {navGroupsOpen.ops && (
+              <div className={styles.navDropdownMenu}>
+                {secondaryNav
+                  .filter((i) => i.tab !== 'submissions')
+                  .map((item) => {
+                    const active = isSecondaryActive(item);
+                    const Icon = item.Icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectView(item.tab, item.sub)}
+                        className={`${styles.navBtn} ${active ? styles.navBtnActive : ''}`}
+                      >
+                        <span className={styles.navLeft}>
+                          <Icon size={16} />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== null && <span className={styles.navCount}>{item.badge}</span>}
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+          </nav>
+        )}
       </div>
 
       <div className={styles.sideFooter}>
@@ -1295,6 +1367,8 @@ function AdminClientInner() {
             </button>
           </div>
         )}
+
+        <div key={`${tab}-${subFilter}`} className={styles.tabStage}>
 
         {latestOpenAlert && (
           <div className={styles.alertBanner} role="alert">
@@ -2948,6 +3022,7 @@ function AdminClientInner() {
             </div>
           </>
         )}
+        </div>
       </main>
 
       {/* Mobile Fixed 5-Tab Bottom Bar */}

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
+import { COURSE_IDS } from '@/data/courses';
 import { fetchLeaderboard } from '@/lib/serverStore';
 import { reportBackendFailure } from '@/lib/systemAlerts';
 
-const VALID_COURSES = ['mcm201', 'ift211', 'cos201'];
+const VALID_COURSES = COURSE_IDS;
 
 export async function GET(request) {
   try {
