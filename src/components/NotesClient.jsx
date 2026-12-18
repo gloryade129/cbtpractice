@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Clock, Search, X } from 'lucide-react';
 import { getCourse } from '@/data/courses';
 import AuthGate from '@/components/studio/AuthGate';
 import StepBar from '@/components/studio/StepBar';
@@ -14,6 +14,33 @@ const FONT_STEPS = [0.92, 1.0, 1.12, 1.22];
 
 function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function splitNotesIntoSections(html) {
+  if (!html) return { overviewHtml: '', sections: [] };
+  const parts = html.split(/(<h3\b[^>]*>[\s\S]*?<\/h3>)/gi);
+  const overviewHtml = (parts[0] || '').trim();
+  const sections = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const headingTag = parts[i] || '';
+    const bodyHtml = (parts[i + 1] || '').trim();
+    const title = headingTag
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&rarr;/g, '→')
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+    if (title || bodyHtml) {
+      sections.push({ id: `s-${sections.length}`, title: title || `Topic ${sections.length + 1}`, bodyHtml });
+    }
+  }
+  return { overviewHtml, sections };
+}
+
+function estimateReadMins(html) {
+  const plain = String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = plain ? plain.split(' ').length : 0;
+  return Math.max(1, Math.round(words / 180));
 }
 
 function highlightSafeHtml(html, rawQuery) {
@@ -61,6 +88,7 @@ export default function NotesClient({ course: initialCourse }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [fontIdx, setFontIdx] = useState(1);
   const [readPct, setReadPct] = useState(0);
+  const [openTopicIds, setOpenTopicIds] = useState({ 's-0': true });
 
   const activeMat =
     materials.find((m) => m.id === activeMatId) || materials[0] || null;
@@ -109,7 +137,37 @@ export default function NotesClient({ course: initialCourse }) {
     [currentMod.summaryHtml, searchQuery]
   );
 
-  const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+  const { overviewHtml, sections } = useMemo(
+    () => splitNotesIntoSections(highlightedHtml),
+    [highlightedHtml]
+  );
+
+  const readMins = useMemo(
+    () => estimateReadMins(currentMod.summaryHtml),
+    [currentMod.summaryHtml]
+  );
+
+  useEffect(() => {
+    setOpenTopicIds({ 's-0': true });
+  }, [currentMod.id]);
+
+  const unitLabel = course.id === 'ift211' || course.id === 'ent211' ? 'Chapter' : 'Module';
+
+  const allExpanded = sections.length > 0 && sections.every((s) => Boolean(openTopicIds[s.id]));
+  const toggleAllTopics = () => {
+    if (allExpanded) {
+      setOpenTopicIds({});
+    } else {
+      const next = {};
+      sections.forEach((s) => {
+        next[s.id] = true;
+      });
+      setOpenTopicIds(next);
+    }
+  };
+  const toggleTopic = (id) => {
+    setOpenTopicIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const selectMod = (modId) => {
     router.replace(`/course/${course.id}/notes?mod=${modId}`, { scroll: false });
@@ -154,7 +212,7 @@ export default function NotesClient({ course: initialCourse }) {
                 onClick={() => selectMod(m.id)}
                 className={`${styles.pill} ${m.id === currentMod.id ? styles.pillActive : ''}`}
               >
-                {course.id === 'ift211' ? `Ch. ${m.number}` : `Mod. ${m.number}`}:{' '}
+                {course.id === 'ift211' || course.id === 'ent211' ? `Ch. ${m.number}` : `Mod. ${m.number}`}:{' '}
                 {m.shortTitle || m.title}
               </button>
             ))}
@@ -246,11 +304,81 @@ export default function NotesClient({ course: initialCourse }) {
         <div className={`${styles.workspace} ${studyMode === 'split' ? styles.workspaceSplit : ''}`}>
           {studyMode !== 'pdf' && (
             <article className={styles.articleWrap}>
-              <div
-                className="notes-body"
-                style={{ '--notes-font-size': `${FONT_STEPS[fontIdx]}rem` }}
-                dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-              />
+              {sections.length > 0 && (
+                <div className={styles.notesMetaBar}>
+                  <span className={styles.notesMetaInfo}>
+                    <Clock size={14} />
+                    <span>
+                      ~{readMins} min quick study · {sections.length} focused topic cards
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleAllTopics}
+                    className={styles.expandAllBtn}
+                  >
+                    <BookOpen size={13} />
+                    <span>{allExpanded ? 'Collapse All Topics' : 'Expand All Topics'}</span>
+                  </button>
+                </div>
+              )}
+
+              {sections.length === 0 ? (
+                <div
+                  className="notes-body"
+                  style={{ '--notes-font-size': `${FONT_STEPS[fontIdx]}rem` }}
+                  dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+                />
+              ) : (
+                <>
+                  {overviewHtml && (
+                    <div
+                      className={`${styles.overviewCard} notes-body`}
+                      style={{ '--notes-font-size': `${FONT_STEPS[fontIdx]}rem` }}
+                      dangerouslySetInnerHTML={{ __html: overviewHtml }}
+                    />
+                  )}
+
+                  <div className={styles.topicStack}>
+                    {sections.map((sec, idx) => {
+                      const hasSearchHit =
+                        searchQuery.trim().length >= 2 &&
+                        (sec.bodyHtml.includes('<mark>') || sec.title.toLowerCase().includes(searchQuery.trim().toLowerCase()));
+                      const isOpen = Boolean(openTopicIds[sec.id]) || hasSearchHit;
+
+                      return (
+                        <section
+                          key={sec.id}
+                          className={`${styles.topicCard} ${isOpen ? styles.topicCardOpen : ''}`}
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => toggleTopic(sec.id)}
+                            className={styles.topicHeaderBtn}
+                          >
+                            <span className={styles.topicHeaderLeft}>
+                              <span className={styles.topicNumBadge}>
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span className={styles.topicTitleText}>{sec.title}</span>
+                            </span>
+                            {isOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+                          </button>
+
+                          {isOpen && (
+                            <div
+                              className={`${styles.topicBody} notes-body`}
+                              style={{ '--notes-font-size': `${FONT_STEPS[fontIdx]}rem` }}
+                              dangerouslySetInnerHTML={{ __html: sec.bodyHtml }}
+                            />
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               <div className={styles.bottomCta}>
                 <div>

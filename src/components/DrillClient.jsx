@@ -42,7 +42,7 @@ export default function DrillClient({ course: initialCourse }) {
   const modIndex = course.modules.findIndex((m) => m.id === activeModId);
   const modObj = course.modules[modIndex] || course.modules[0];
   const nextMod = modIndex >= 0 && modIndex + 1 < course.modules.length ? course.modules[modIndex + 1] : null;
-  const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+  const unitLabel = course.id === 'ift211' || course.id === 'ent211' ? 'Chapter' : 'Module';
   const stepModId = isAllMode ? course.modules[0].id : activeModId;
 
   const startSession = useCallback(

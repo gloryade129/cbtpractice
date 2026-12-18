@@ -175,7 +175,7 @@ export default function MockClient({ course: initialCourse }) {
             </h1>
             <p style={{ fontSize: '16px', lineHeight: 1.6, color: '#202020' }}>
               Simulates real Unilorin CBT exam hall conditions with stratified questions across all{' '}
-              {course.modules.length} {course.id === 'ift211' ? 'chapters' : 'modules'} and
+              {course.modules.length} {course.id === 'ift211' || course.id === 'ent211' ? 'chapters' : 'modules'} and
               shuffled A–D choices. Your score automatically updates the Coursemate Leaderboard.
             </p>
 

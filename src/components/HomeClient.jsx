@@ -9,6 +9,7 @@ import {
   Bell,
   Binary,
   BookOpen,
+  Briefcase,
   Calendar,
   Clock,
   Cpu,
@@ -50,13 +51,14 @@ function renderCourseIcon(courseId) {
   if (courseId === 'ift211') return <Binary size={24} />;
   if (courseId === 'mcm201') return <Radio size={24} />;
   if (courseId === 'cyb101') return <ShieldCheck size={24} />;
+  if (courseId === 'ent211') return <Briefcase size={24} />;
   return <BookOpen size={24} />;
 }
 
 function computeNextStep(progress) {
   for (const course of COURSE_LIST) {
     const cs = progress?.[course.id] || {};
-    const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+    const unitLabel = course.id === 'ift211' || course.id === 'ent211' ? 'Chapter' : 'Module';
     const nextMod = course.modules.find(
       (m) => (cs.moduleBest?.[m.id] || 0) < course.masteryThreshold
     );
@@ -230,7 +232,7 @@ export default function HomeClient() {
                   course.modules.find(
                     (m) => (cs.moduleBest?.[m.id] || 0) < course.masteryThreshold
                   ) || course.modules[0];
-                const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+                const unitLabel = course.id === 'ift211' || course.id === 'ent211' ? 'Chapter' : 'Module';
                 const pinned = isCoursePinned(course.id);
 
                 return (

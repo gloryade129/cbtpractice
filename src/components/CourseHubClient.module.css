@@ -45,7 +45,7 @@
 
 .backPill:hover {
   transform: translateY(-1px);
-  border-color: #7b5bf5;
+  border-color: #18181b;
 }
 
 :global([data-theme='dark']) .backPill {
@@ -79,7 +79,7 @@
 }
 
 .pillBtn:hover {
-  border-color: #7b5bf5;
+  border-color: #18181b;
 }
 
 :global([data-theme='dark']) .pillBtn {
@@ -89,15 +89,15 @@
 }
 
 .pillBtnActive {
-  background: #ede7fb;
-  border-color: rgba(123, 91, 245, 0.45);
-  color: #5b3df5;
+  background: #f4f4f5;
+  border-color: rgba(24, 24, 27, 0.45);
+  color: #18181b;
 }
 
 :global([data-theme='dark']) .pillBtnActive {
-  background: rgba(123, 91, 245, 0.24);
-  border-color: rgba(167, 139, 250, 0.5);
-  color: #e9e4ff;
+  background: rgba(24, 24, 27, 0.24);
+  border-color: rgba(161, 161, 170, 0.5);
+  color: #f4f4f5;
 }
 
 /* Prototype Screen #2 Pastel Hero Banner */
@@ -106,36 +106,36 @@
   overflow: hidden;
   border-radius: 26px;
   padding: clamp(20px, 3.2vw, 30px);
-  background: linear-gradient(135deg, #ede7fb 0%, #e4dbfa 58%, #f3eefe 100%);
+  background: linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 58%, #fafafa 100%);
   color: #111827;
-  border: 1px solid rgba(123, 91, 245, 0.14);
+  border: 1px solid rgba(24, 24, 27, 0.14);
   margin-bottom: 18px;
 }
 
 .heroBannerPeach {
-  background: linear-gradient(135deg, #fcefe6 0%, #f8e2d2 58%, #fdf5ef 100%);
-  border-color: rgba(234, 88, 12, 0.14);
+  background: linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 58%, #fafafa 100%);
+  border-color: rgba(113, 113, 122, 0.14);
 }
 
 .heroBannerSky {
-  background: linear-gradient(135deg, #e6f1fe 0%, #d8e9fd 58%, #f0f7ff 100%);
-  border-color: rgba(37, 99, 235, 0.14);
+  background: linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 58%, #fafafa 100%);
+  border-color: rgba(113, 113, 122, 0.14);
 }
 
 :global([data-theme='dark']) .heroBanner {
-  background: linear-gradient(135deg, #25203b 0%, #1d1a30 62%, #191826 100%);
-  border-color: rgba(167, 139, 250, 0.2);
+  background: linear-gradient(135deg, #1f1f23 0%, #18181b 62%, #141417 100%);
+  border-color: rgba(161, 161, 170, 0.2);
   color: #f4f5f8;
 }
 
 :global([data-theme='dark']) .heroBannerPeach {
-  background: linear-gradient(135deg, #33231c 0%, #261b16 62%, #1d1715 100%);
-  border-color: rgba(251, 146, 60, 0.22);
+  background: linear-gradient(135deg, #202024 0%, #19191c 62%, #141416 100%);
+  border-color: rgba(161, 161, 170, 0.22);
 }
 
 :global([data-theme='dark']) .heroBannerSky {
-  background: linear-gradient(135deg, #1b283a 0%, #16202e 62%, #151b26 100%);
-  border-color: rgba(96, 165, 250, 0.22);
+  background: linear-gradient(135deg, #1f2024 0%, #18191d 62%, #141518 100%);
+  border-color: rgba(161, 161, 170, 0.22);
 }
 
 .heroAbstractShape {
@@ -150,7 +150,7 @@
 }
 
 :global([data-theme='dark']) .heroAbstractShape {
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.18) 0%, rgba(167, 139, 250, 0) 72%);
+  background: radial-gradient(circle, rgba(161, 161, 170, 0.18) 0%, rgba(161, 161, 170, 0) 72%);
 }
 
 .heroTopRow {
@@ -286,7 +286,7 @@
 
 .ringFill {
   fill: none;
-  stroke: #7b5bf5;
+  stroke: #18181b;
   stroke-width: 6.5;
   stroke-linecap: round;
   transition: stroke-dashoffset 450ms ease;
@@ -365,36 +365,36 @@
 }
 
 .statTileSky {
-  background: #e6f1fe;
+  background: #f4f4f5;
   color: #111827;
 }
 
 .statTileLav {
-  background: #ede7fb;
+  background: #f4f4f5;
   color: #111827;
 }
 
 .statTilePeach {
-  background: #fcefe6;
+  background: #f4f4f5;
   color: #111827;
 }
 
 :global([data-theme='dark']) .statTileSky {
-  background: #1b283a;
+  background: #1f2024;
   color: #f4f5f8;
-  border-color: rgba(96, 165, 250, 0.18);
+  border-color: rgba(161, 161, 170, 0.18);
 }
 
 :global([data-theme='dark']) .statTileLav {
-  background: #25203b;
+  background: #1f1f23;
   color: #f4f5f8;
-  border-color: rgba(167, 139, 250, 0.18);
+  border-color: rgba(161, 161, 170, 0.18);
 }
 
 :global([data-theme='dark']) .statTilePeach {
-  background: #33231c;
+  background: #202024;
   color: #f4f5f8;
-  border-color: rgba(251, 146, 60, 0.18);
+  border-color: rgba(161, 161, 170, 0.18);
 }
 
 .statIcon {
@@ -449,7 +449,7 @@
   gap: 12px;
   padding: 20px;
   border-radius: 22px;
-  background: linear-gradient(135deg, #1b1d28 0%, #2a2444 100%);
+  background: linear-gradient(135deg, #1b1d28 0%, #27272a 100%);
   color: #ffffff !important;
   text-decoration: none;
   box-shadow: 0 12px 26px rgba(17, 24, 39, 0.12);
@@ -484,7 +484,7 @@
 
 .examCardTheory:hover {
   transform: translateY(-2px);
-  border-color: #7b5bf5;
+  border-color: #18181b;
 }
 
 :global([data-theme='dark']) .examCardTheory {
@@ -508,8 +508,8 @@
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(167, 139, 250, 0.22);
-  color: #e9e4ff;
+  background: rgba(161, 161, 170, 0.22);
+  color: #f4f4f5;
 }
 
 .examTagLight {
@@ -520,13 +520,13 @@
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #ede7fb;
-  color: #5b3df5;
+  background: #f4f4f5;
+  color: #18181b;
 }
 
 :global([data-theme='dark']) .examTagLight {
-  background: rgba(123, 91, 245, 0.22);
-  color: #d8cfff;
+  background: rgba(24, 24, 27, 0.22);
+  color: #e4e4e7;
 }
 
 .examCardTitle {
@@ -576,7 +576,7 @@
 }
 
 .quickActionBtn:hover {
-  border-color: #7b5bf5;
+  border-color: #18181b;
   transform: translateY(-1px);
 }
 
@@ -639,7 +639,7 @@
 }
 
 .setToggleBtn:hover {
-  border-color: #7b5bf5;
+  border-color: #18181b;
 }
 
 :global([data-theme='dark']) .setToggleBtn {
@@ -649,8 +649,8 @@
 }
 
 .setToggleBtnActive {
-  background: #7b5bf5 !important;
-  border-color: #7b5bf5 !important;
+  background: #18181b !important;
+  border-color: #18181b !important;
   color: #ffffff !important;
 }
 
@@ -675,13 +675,13 @@
   font-weight: 600;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #ede7fb;
-  color: #5b3df5;
+  background: #f4f4f5;
+  color: #18181b;
 }
 
 :global([data-theme='dark']) .passBadge {
-  background: rgba(123, 91, 245, 0.22);
-  color: #d8cfff;
+  background: rgba(24, 24, 27, 0.22);
+  color: #e4e4e7;
 }
 
 .modList {
@@ -705,7 +705,7 @@
 }
 
 .modRow:hover {
-  border-color: rgba(123, 91, 245, 0.45);
+  border-color: rgba(24, 24, 27, 0.45);
   transform: translateY(-1px);
 }
 
@@ -735,13 +735,13 @@
   flex-shrink: 0;
 }
 
-.modThumb0 { background: #ede7fb; color: #5b3df5; }
-.modThumb1 { background: #fcefe6; color: #c2410c; }
-.modThumb2 { background: #e6f1fe; color: #1d4ed8; }
+.modThumb0 { background: #f4f4f5; color: #18181b; }
+.modThumb1 { background: #f4f4f5; color: #27272a; }
+.modThumb2 { background: #f4f4f5; color: #27272a; }
 
-:global([data-theme='dark']) .modThumb0 { background: rgba(123, 91, 245, 0.25); color: #dcd3ff; }
-:global([data-theme='dark']) .modThumb1 { background: rgba(251, 146, 60, 0.22); color: #fed7aa; }
-:global([data-theme='dark']) .modThumb2 { background: rgba(96, 165, 250, 0.22); color: #bfdbfe; }
+:global([data-theme='dark']) .modThumb0 { background: rgba(24, 24, 27, 0.25); color: #e4e4e7; }
+:global([data-theme='dark']) .modThumb1 { background: rgba(161, 161, 170, 0.22); color: #e4e4e7; }
+:global([data-theme='dark']) .modThumb2 { background: rgba(161, 161, 170, 0.22); color: #e4e4e7; }
 
 .modMain {
   min-width: 0;
@@ -797,7 +797,7 @@
 }
 
 :global([data-theme='dark']) .practiceBtn {
-  background: #7b5bf5;
+  background: #18181b;
   color: #ffffff !important;
 }
 
@@ -830,7 +830,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #7b5bf5;
+  background: #18181b;
   color: #ffffff;
   display: inline-flex;
   align-items: center;

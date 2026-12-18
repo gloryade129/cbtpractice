@@ -397,7 +397,7 @@ export function sessionCookieOptions(maxAge = SESSION_MAX_AGE_SEC) {
   };
 }
 
-const COURSE_IDS = ['mcm201', 'ift211', 'cos201', 'cyb101'];
+const COURSE_IDS = ['mcm201', 'ift211', 'cos201', 'cyb101', 'ent211'];
 
 export function emptyCourseProgress() {
   return {

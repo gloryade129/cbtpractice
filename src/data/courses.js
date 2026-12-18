@@ -2,12 +2,15 @@ import { mcm201Course as mcm201Base } from './mcm201';
 import { ift211Course as ift211Base } from './ift211';
 import { cos201Course as cos201Base } from './cos201';
 import { cyb101Course as cyb101Base } from './cyb101';
+import { ent211Course as ent211Base } from './ent211';
 import { mcm201SetBQuestions } from './mcm201SetB';
 import { ift211SetBQuestions } from './ift211SetB';
 import { cos201SetBQuestions } from './cos201SetB';
 import { cos201SetCQuestions } from './cos201SetC';
 import { cyb101SetBQuestions } from './cyb101SetB';
 import { cyb101SetCQuestions } from './cyb101SetC';
+import { ent211SetBQuestions } from './ent211SetB';
+import { ent211SetCQuestions } from './ent211SetC';
 import { THEORY_BANK } from './theoryBank';
 
 const COURSE_MATERIALS = {
@@ -196,6 +199,17 @@ const COURSE_MATERIALS = {
       badge: 'Full 40-Page PDF',
     },
   ],
+  ent211: [
+    {
+      id: 'ent-pdf',
+      title: 'ENT 211 — Contemporary Entrepreneurship Development (2nd Ed., TEC Unilorin, pp. 1–151)',
+      kind: 'pdf',
+      localUrl: '/materials/ent211-notes.pdf',
+      driveUrl: 'https://drive.google.com/file/d/1WYqkbZj7q6mkKJT4OQO5_ANEaDA5WrlA/view?usp=drive_link',
+      pages: 151,
+      badge: 'Full 151-Page PDF',
+    },
+  ],
 };
 
 const COURSE_CATALOG_META = {
@@ -238,6 +252,16 @@ const COURSE_CATALOG_META = {
     semester: 'Harmattan',
     examFormat: 'written',
     tags: ['Cybersecurity', 'Computer Security', 'InfoSec', 'CIS', '100L'],
+  },
+  ent211: {
+    facultyId: 'tec',
+    faculty: 'Technical & Entrepreneurship Centre (TEC)',
+    departmentId: 'entrepreneurship',
+    department: 'Entrepreneurship (General)',
+    level: '200L',
+    semester: 'Harmattan',
+    examFormat: 'cbt',
+    tags: ['Entrepreneurship', 'TEC', 'SMEs', 'E-Commerce', '200L'],
   },
 };
 
@@ -294,17 +318,19 @@ const mcm201Course = attachQuestionSets(mcm201Base, mcm201SetBQuestions);
 const ift211Course = attachQuestionSets(ift211Base, ift211SetBQuestions);
 const cos201Course = attachQuestionSets(cos201Base, cos201SetBQuestions, cos201SetCQuestions);
 const cyb101Course = attachQuestionSets(cyb101Base, cyb101SetBQuestions, cyb101SetCQuestions);
+const ent211Course = attachQuestionSets(ent211Base, ent211SetBQuestions, ent211SetCQuestions);
 
-export { mcm201Course, ift211Course, cos201Course, cyb101Course };
+export { mcm201Course, ift211Course, cos201Course, cyb101Course, ent211Course };
 
 export const COURSES = {
   mcm201: mcm201Course,
   ift211: ift211Course,
   cos201: cos201Course,
   cyb101: cyb101Course,
+  ent211: ent211Course,
 };
 
-export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course, cyb101Course];
+export const COURSE_LIST = [mcm201Course, ift211Course, cos201Course, cyb101Course, ent211Course];
 export const COURSE_IDS = COURSE_LIST.map((c) => c.id);
 
 export function getCourse(courseId) {

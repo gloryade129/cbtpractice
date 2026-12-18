@@ -249,7 +249,7 @@
 }
 
 .card {
-  --card-accent: #7b5bf5;
+  --card-accent: #18181b;
   border-radius: 22px;
   border: 1px solid rgba(15, 23, 42, 0.07);
   border-top: 4px solid var(--card-accent);
@@ -313,15 +313,15 @@
 }
 
 .pinBtnActive {
-  border-color: rgba(123, 91, 245, 0.45);
-  color: #5b3df5;
-  background: #ede7fb;
+  border-color: rgba(24, 24, 27, 0.45);
+  color: #18181b;
+  background: #f4f4f5;
 }
 
 :global([data-theme='dark']) .pinBtnActive {
-  background: rgba(123, 91, 245, 0.22);
-  color: #dcd3ff;
-  border-color: rgba(167, 139, 250, 0.5);
+  background: rgba(24, 24, 27, 0.22);
+  color: #e4e4e7;
+  border-color: rgba(161, 161, 170, 0.5);
 }
 
 .cardTitle {
@@ -407,8 +407,8 @@
 .expandBanner {
   margin-top: 28px;
   border-radius: 22px;
-  border: 1px solid rgba(123, 91, 245, 0.16);
-  background: linear-gradient(135deg, #ede7fb 0%, #f5f1fe 100%);
+  border: 1px solid rgba(24, 24, 27, 0.16);
+  background: linear-gradient(135deg, #f4f4f5 0%, #f4f4f5 100%);
   padding: 22px 24px;
   display: flex;
   flex-wrap: wrap;
@@ -418,8 +418,8 @@
 }
 
 :global([data-theme='dark']) .expandBanner {
-  background: linear-gradient(135deg, #25203b 0%, #1d1a30 100%);
-  border-color: rgba(167, 139, 250, 0.24);
+  background: linear-gradient(135deg, #1f1f23 0%, #18181b 100%);
+  border-color: rgba(161, 161, 170, 0.24);
 }
 
 .expandTitle {

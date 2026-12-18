@@ -59,7 +59,7 @@ const ACTIVITY_LABELS = {
   browsing: 'Browsing',
 };
 
-const AVATAR_TONES = ['#fde8ef', '#ede7fb', '#e5edfd', '#e6f7ef', '#fef3e2'];
+const AVATAR_TONES = ['#fde8ef', '#f4f4f5', '#e5edfd', '#e6f7ef', '#fef3e2'];
 
 function getInitials(name, email) {
   const clean = String(name || '').trim();
@@ -2638,9 +2638,9 @@ function AdminClientInner() {
           };
           const surveyOn = data?.pricingSurveyEnabled !== false;
           const tierRows = [
-            { id: 'yes_300', label: 'Yes — ₦300 / month', count: survey.byTier?.yes_300 || 0, accent: '#7b5bf5' },
-            { id: 'yes_200', label: 'Yes — ₦200 / month', count: survey.byTier?.yes_200 || 0, accent: '#2563eb' },
-            { id: 'semester_500', label: 'Prefer ₦500 / Semester', count: survey.byTier?.semester_500 || 0, accent: '#0d9488' },
+            { id: 'yes_300', label: 'Yes — ₦300 / month', count: survey.byTier?.yes_300 || 0, accent: '#18181b' },
+            { id: 'yes_200', label: 'Yes — ₦200 / month', count: survey.byTier?.yes_200 || 0, accent: '#3f3f46' },
+            { id: 'semester_500', label: 'Prefer ₦500 / Semester', count: survey.byTier?.semester_500 || 0, accent: '#52525b' },
             { id: 'no_free', label: 'No — Keep it free only', count: survey.byTier?.no_free || 0, accent: '#64748b' },
           ];
           const featureMeta = [
@@ -2680,8 +2680,8 @@ function AdminClientInner() {
                       minHeight: 38,
                       padding: '0 16px',
                       borderRadius: 999,
-                      background: surveyOn ? '#7b5bf5' : undefined,
-                      borderColor: surveyOn ? '#7b5bf5' : undefined,
+                      background: surveyOn ? '#18181b' : undefined,
+                      borderColor: surveyOn ? '#18181b' : undefined,
                       color: surveyOn ? '#ffffff' : undefined,
                     }}
                   >
@@ -2791,7 +2791,7 @@ function AdminClientInner() {
                               style={{
                                 height: '100%',
                                 width: `${pct}%`,
-                                background: '#7b5bf5',
+                                background: '#18181b',
                                 borderRadius: 999,
                               }}
                             />

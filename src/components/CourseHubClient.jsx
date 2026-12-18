@@ -125,7 +125,7 @@ export default function CourseHubClient({ course: initialCourse }) {
   const ringOffset = Number(
     (ringCirc * (1 - Math.min(100, Math.max(0, readiness)) / 100)).toFixed(2)
   );
-  const unitLabel = course.id === 'ift211' ? 'Chapter' : 'Module';
+  const unitLabel = course.id === 'ift211' || course.id === 'ent211' ? 'Chapter' : 'Module';
 
   const continueAction = allModsPassed
     ? {
